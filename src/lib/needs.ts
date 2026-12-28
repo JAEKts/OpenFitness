@@ -68,8 +68,8 @@ export function workOut({ sex, age, heightCm, weightKg, dayFactor, workoutsWeek,
   const burn = rest + day + workouts;
 
   const wanted = tens((((weightKg * rate) / 100) * kcalPerKg) / 7);
-  // Losing never goes below resting needs, or below where the plans of the US National Heart, Lung,
-  // and Blood Institute start: 1,500 kcal for men and 1,200 for women.
+  // Losing never goes below resting needs, or below the low end of the US obesity guideline (AHA, ACC
+  // and The Obesity Society, 2013): 1,500 kcal for men and 1,200 for women.
   const advised = sex === 'male' ? 1500 : 1200;
   const change = Math.max(wanted, Math.min(0, Math.max(rest, advised) - burn));
   const held = change === wanted ? null : rest >= advised ? 'rest' : 'advice';

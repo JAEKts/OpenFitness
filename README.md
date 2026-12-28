@@ -133,7 +133,7 @@ The setup adds up four parts and shows each one. The sum is in [`src/lib/needs.t
 - **Your body at rest:** the [Mifflin-St Jeor formula](https://pubmed.ncbi.nlm.nih.gov/2305711/), which was made from 498 adults. Under 18, the app gives no number.
 - **Your day:** what you do apart from workouts takes that to 1.4, 1.6, 1.8 or 2 times as much, the [four activity levels](https://www.efsa.europa.eu/en/efsajournal/pub/3005) the European Food Safety Authority uses.
 - **Your workouts:** 3 kcal an hour for each kilogram you weigh. The [Compendium of Physical Activities](https://pacompendium.com/conditioning-exercise) puts most lifting at 3.5 to 5 times resting, and your day already counts 1.4 of that.
-- **Your goal:** 7,700 kcal for each kilogram to gain or lose. Losing never goes below what your body needs at rest, or the [1,500 kcal for men and 1,200 for women](https://www.nhlbi.nih.gov/health/educational/lose_wt/eat/calories) where the plans of the US National Heart, Lung, and Blood Institute start.
+- **Your goal:** 7,700 kcal for each kilogram to gain or lose. Losing never goes below what your body needs at rest, or the [1,500 kcal for men and 1,200 for women](https://pmc.ncbi.nlm.nih.gov/articles/PMC5819889/table/T4) at the low end of the US obesity guideline.
 
 Protein is 1.6 g for each kilogram, because [49 pooled studies](https://pubmed.ncbi.nlm.nih.gov/28698222/) found no extra muscle above that. It stops at 35% of the calories.
 

@@ -36,7 +36,7 @@ adb shell cmd uimode night yes
 adb shell am force-stop app.openfitness
 adb shell am start -W -n app.openfitness/.MainActivity > /dev/null
 sleep 5
-adb exec-out screencap -p > "$results/30-dark-mode.png"
+adb exec-out screencap -p > "$results/31-dark-mode.png"
 adb shell cmd uimode night no
 
 adb logcat -d > "$results/phone-log.txt"

@@ -30,8 +30,11 @@ export function getTargets(db: Db, day: Day): Targets | null {
   return targets.kcal > 0 ? targets : null;
 }
 
-/** Sets the targets from a day on, or with null stops using them from that day. */
-export function setTargets(db: Db, day: Day, targets: Targets | null) {
+/**
+ * Sets the targets from a day on, or with null stops using them from that day. `source` tells the
+ * ones the app worked out from the ones you chose.
+ */
+export function setTargets(db: Db, day: Day, targets: Targets | null, source: 'auto' | 'user' = 'user') {
   db.runSync(
     `UPDATE nutrient_target SET deleted_at = ?
      WHERE valid_from >= ? AND day_type = 'any' AND deleted_at IS NULL AND nutrient_id IN (203, 204, 205, 208)`,
@@ -40,11 +43,12 @@ export function setTargets(db: Db, day: Day, targets: Targets | null) {
   );
   for (const name of Object.keys(codes) as (keyof Targets)[]) {
     db.runSync(
-      `INSERT INTO nutrient_target (id, nutrient_id, min_amount, valid_from, source) VALUES (?, ?, ?, ?, 'user')`,
+      'INSERT INTO nutrient_target (id, nutrient_id, min_amount, valid_from, source) VALUES (?, ?, ?, ?, ?)',
       newId(db),
       codes[name],
       targets?.[name] ?? 0, // zero means none
       day,
+      source,
     );
   }
 }

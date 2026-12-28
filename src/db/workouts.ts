@@ -1,4 +1,4 @@
-import type { Day } from '../lib/dates.ts';
+import { addDays, type Day } from '../lib/dates.ts';
 import { copyExercises, getExercises, type LoggedSet } from './sets.ts';
 import { newId, now, type Db } from './types.ts';
 
@@ -33,6 +33,18 @@ export function currentWorkout(db: Db): Workout | null {
 
 export const hasWorkouts = (db: Db) =>
   db.getFirstSync('SELECT 1 FROM workout WHERE deleted_at IS NULL AND finished_at IS NOT NULL LIMIT 1') !== null;
+
+/** Workouts a week over the last four weeks, or null when the log doesn't go back that far. */
+export function usualWorkouts(db: Db, day: Day): number | null {
+  const from = addDays(day, -28);
+  const { first, count } = db.getFirstSync<{ first: Day | null; count: number }>(
+    `SELECT min(log_date) AS first, count(CASE WHEN log_date > ? THEN 1 END) AS count
+     FROM workout WHERE deleted_at IS NULL AND finished_at IS NOT NULL AND log_date <= ?`,
+    from,
+    day,
+  )!;
+  return first !== null && first <= from ? Math.round(count / 4) : null;
+}
 
 /** What to start with: nothing, a template, or a workout you've done before. */
 export type StartFrom = { holder: 'template' | 'workout'; id: string };

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import {
   type Macro,
   macroKcal,
   macros,
+  proteinIsCapped,
   suggestMacros,
   toGrams,
   toPercent,
@@ -52,7 +54,8 @@ export default function TargetsPage() {
   const [net, setNet] = useState(savedNet);
 
   const energy = kcal ?? 0;
-  const suggested = suggestMacros(energy, weighIn && convertWeight(weighIn.value, weighIn.unit, 'kg'));
+  const weightKg = weighIn && convertWeight(weighIn.value, weighIn.unit, 'kg');
+  const suggested = suggestMacros(energy, weightKg);
   const shown = own ?? (by === 'grams' ? suggested : each(toPercent(suggested, energy), Math.round));
   const grams = by === 'grams' ? shown : toGrams(shown, energy);
   const left = Math.round(energy - macroKcal(grams));
@@ -81,9 +84,17 @@ export default function TargetsPage() {
             kcal a day
           </Txt>
         </View>
-        {energy === 0 && (
-          <Txt quiet>What you want to eat each day. Next, share it out between protein, carbs and fat.</Txt>
-        )}
+        <Txt quiet>
+          {energy === 0
+            ? 'What you want to eat each day. Next, share it out between protein, carbs and fat.'
+            : 'The same every day, from today until you change it.'}
+        </Txt>
+        <Button
+          look="plain"
+          icon="calculator-outline"
+          label={saved ? 'Work it out again' : 'Work it out for me'}
+          onPress={() => router.push('/setup')}
+        />
       </View>
 
       {energy > 0 && (
@@ -138,9 +149,11 @@ export default function TargetsPage() {
             {own === null && (
               <Txt quiet>
                 A starting point:{' '}
-                {weighIn
-                  ? `${unit === 'kg' ? '1.6 g of protein for each kilogram' : '0.7 g of protein for each pound'} you weigh`
-                  : 'a quarter from protein'}
+                {weightKg === null
+                  ? 'a quarter from protein'
+                  : proteinIsCapped(energy, weightKg)
+                    ? '35% from protein'
+                    : `${unit === 'kg' ? '1.6 g of protein for each kilogram' : '0.7 g of protein for each pound'} you weigh`}
                 , 30% from fat, and the rest from carbs. Change what you like.
               </Txt>
             )}

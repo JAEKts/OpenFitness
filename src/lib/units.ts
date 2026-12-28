@@ -15,6 +15,18 @@ export function showWeight(value: number, from: WeightUnit, to: WeightUnit, deci
   return `${showNumber(convertWeight(value, from, to), decimals)} ${to}`;
 }
 
+/** Heights are stored in centimetres. People who weigh themselves in pounds think in feet and inches. */
+export function toFeet(cm: number): { feet: number; inches: number } {
+  const inches = Math.round(cm / 2.54);
+  return { feet: Math.floor(inches / 12), inches: inches % 12 };
+}
+export const fromFeet = (feet: number, inches: number) => (feet * 12 + inches) * 2.54;
+
+export function showHeight(cm: number, unit: WeightUnit): string {
+  const { feet, inches } = toFeet(cm);
+  return unit === 'kg' ? `${showNumber(cm)} cm` : `${feet} ft ${inches} in`;
+}
+
 /** Only the US lifts in pounds. The UK mixes units, but its gyms use kilograms. */
 export function unitForRegion(system: string | null | undefined, region?: string | null): WeightUnit {
   // Phones say which system they use. Browsers don't, so there it goes by country.

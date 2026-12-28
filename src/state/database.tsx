@@ -5,6 +5,7 @@ import { importDatabaseFromAssetAsync, openDatabaseAsync, type SQLiteDatabase } 
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { endSetup, needsSetup } from '@/db/profile';
 import { setUp } from '@/db/setup';
 import type { Db } from '@/db/types';
 import { unitForRegion } from '@/lib/units';
@@ -149,6 +150,7 @@ export function useBackup() {
     restore: async (copy: SQLiteDatabase) => {
       await putBack(data.db, copy);
       prepare(data); // the copy can be from an older version of the app
+      if (needsSetup(data.db)) endSetup(data.db); // whoever made it has started already
       refresh();
     },
   };

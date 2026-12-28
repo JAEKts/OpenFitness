@@ -1,5 +1,7 @@
+import { type Day, today } from '../lib/dates.ts';
+import type { Sex } from '../lib/needs.ts';
 import type { WeightUnit } from '../lib/units.ts';
-import type { Db } from './types.ts';
+import { now, type Db } from './types.ts';
 
 export function getWeightUnit(db: Db): WeightUnit {
   return db.getFirstSync<{ unit: WeightUnit }>('SELECT weight_unit AS unit FROM profile WHERE id = 1')!.unit;
@@ -16,4 +18,46 @@ export function getNetCarbs(db: Db): boolean {
 
 export function setNetCarbs(db: Db, net: boolean) {
   db.runSync('UPDATE profile SET net_carbs = ? WHERE id = 1', net ? 1 : 0);
+}
+
+/** The answers from the setup. Null for anything that hasn't been answered. */
+export type About = {
+  sex: Sex | null;
+  age: number | null;
+  heightCm: number | null;
+  /** How active a normal day is, one of `dayKinds`. */
+  dayFactor: number | null;
+  workoutsWeek: number | null;
+};
+
+export function getAbout(db: Db, on: Day = today()): About {
+  const row = db.getFirstSync<Omit<About, 'age'> & { born: Day | null }>(
+    `SELECT sex, birth_date AS born, height_cm AS heightCm, workouts_week AS workoutsWeek,
+            CASE WHEN workouts_week IS NOT NULL THEN activity_factor END AS dayFactor
+     FROM profile WHERE id = 1`,
+  )!;
+  const { born, ...about } = row;
+  if (born === null) return { ...about, age: null };
+  const birthdayToCome = on.slice(5) < born.slice(5);
+  return { ...about, age: Number(on.slice(0, 4)) - Number(born.slice(0, 4)) - (birthdayToCome ? 1 : 0) };
+}
+
+/** Only an age is asked for, so the birthday saved is the day you answered, that many years ago. */
+export function saveBody(db: Db, { sex, age, heightCm }: { sex: Sex | null; age: number; heightCm: number }) {
+  db.runSync('UPDATE profile SET sex = ?, height_cm = ? WHERE id = 1', sex, heightCm);
+  if (getAbout(db).age === age) return;
+  const [year, monthAndDay] = [today().slice(0, 4), today().slice(5)];
+  db.runSync('UPDATE profile SET birth_date = ? WHERE id = 1', `${Number(year) - age}-${monthAndDay}`);
+}
+
+export function saveActivity(db: Db, dayFactor: number, workoutsWeek: number) {
+  db.runSync('UPDATE profile SET activity_factor = ?, workouts_week = ? WHERE id = 1', dayFactor, workoutsWeek);
+}
+
+/** The setup comes up once, until it's finished or skipped. */
+export const needsSetup = (db: Db) =>
+  db.getFirstSync('SELECT 1 FROM profile WHERE id = 1 AND setup_at IS NULL') !== null;
+
+export function endSetup(db: Db) {
+  db.runSync('UPDATE profile SET setup_at = ? WHERE id = 1', now());
 }

@@ -17,12 +17,17 @@ export function toGrams(percent: Grams, kcal: number): Grams {
   return { protein: grams('protein'), carbs: grams('carbs'), fat: grams('fat') };
 }
 
+const mostProtein = (kcal: number) => (kcal * 0.35) / 4;
+
+/** Whether 1.6 g for each kilogram would be over 35% of the energy, the top of the recommended range. */
+export const proteinIsCapped = (kcal: number, bodyWeightKg: number) => bodyWeightKg * 1.6 > mostProtein(kcal);
+
 /**
  * A starting point: 1.6 g of protein for each kilogram of body weight, or a quarter of the energy
  * without a weigh-in. Fat brings 30% of the energy, and carbs the rest.
  */
 export function suggestMacros(kcal: number, bodyWeightKg: number | null): Grams {
-  const protein = Math.round(Math.min(bodyWeightKg ? bodyWeightKg * 1.6 : (kcal * 0.25) / 4, (kcal * 0.35) / 4));
+  const protein = Math.round(bodyWeightKg ? Math.min(bodyWeightKg * 1.6, mostProtein(kcal)) : (kcal * 0.25) / 4);
   const fat = Math.round((kcal * 0.3) / 9);
   return { protein, fat, carbs: Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4)) };
 }

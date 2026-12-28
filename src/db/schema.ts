@@ -473,4 +473,8 @@ ALTER TABLE profile ADD COLUMN net_carbs INTEGER NOT NULL DEFAULT 0 CHECK (net_c
 ALTER TABLE exercise ADD COLUMN kind TEXT NOT NULL DEFAULT 'strength' CHECK (kind IN ('strength','cardio','stretch'));
 CREATE INDEX workout_started ON workout(started_at);
 `,
+  /* 3: the answers from the setup, and when it was finished or skipped */ `
+ALTER TABLE profile ADD COLUMN workouts_week INTEGER CHECK (workouts_week BETWEEN 0 AND 14);
+ALTER TABLE profile ADD COLUMN setup_at TEXT;
+`,
 ];

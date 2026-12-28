@@ -6,6 +6,7 @@ What works now:
 
 - **Workouts.** Templates with their own weights and reps, last time's numbers beside every set, warm-up, drop and failure sets, and a history with a calendar and your records.
 - **Exercises.** 950 of them, from A to Z or by muscle group, most with instructions, and each with every set you've done. You can add your own.
+- **Calories.** A short setup works out how much to eat from your size, your days, your workouts and your goal, and shows the sum. Or enter your own number.
 - **Food.** 13,000 foods from USDA, and a day measured against your calorie and macro targets, with total or net carbs.
 - **Body weight.** One weigh-in a day.
 - **Your data.** Import your workouts from [Strong](https://www.strong.app). Save a copy of everything as one SQLite file, and restore it on any phone.
@@ -108,7 +109,7 @@ Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs
 
 ### Try a change first
 
-In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
 
 ### The signing key
 
@@ -124,6 +125,19 @@ gh workflow run android.yml --repo JAEKts/OpenFitness
 The last line starts a build, which publishes the first release.
 
 Keep `openfitness-key.pem` in your password manager, and never in this repository. If it's lost, updates stop: everyone has to uninstall the app, which deletes their data. If someone else gets it, they can sign an update that phones will accept. Making a second key overwrites the first, so do this only once.
+
+## How the calories are worked out
+
+The setup adds up four parts and shows each one. The sum is in [`src/lib/needs.ts`](src/lib/needs.ts).
+
+- **Your body at rest:** the [Mifflin-St Jeor formula](https://pubmed.ncbi.nlm.nih.gov/2305711/), which was made from 498 adults. Under 18, the app gives no number.
+- **Your day:** what you do apart from workouts takes that to 1.4, 1.6, 1.8 or 2 times as much, the [four activity levels](https://www.efsa.europa.eu/en/efsajournal/pub/3005) the European Food Safety Authority uses.
+- **Your workouts:** 3 kcal an hour for each kilogram you weigh. The [Compendium of Physical Activities](https://pacompendium.com/conditioning-exercise) puts most lifting at 3.5 to 5 times resting, and your day already counts 1.4 of that.
+- **Your goal:** 7,700 kcal for each kilogram to gain or lose. Losing never goes below what your body needs at rest, or the [1,500 kcal for men and 1,200 for women](https://www.nhlbi.nih.gov/health/educational/lose_wt/eat/calories) where the plans of the US National Heart, Lung, and Blood Institute start.
+
+Protein is 1.6 g for each kilogram, because [49 pooled studies](https://pubmed.ncbi.nlm.nih.gov/28698222/) found no extra muscle above that. It stops at 35% of the calories.
+
+It's a starting point, and can be a few hundred calories off for any one person. Working out what you really burn from your own food, weight and workouts comes later.
 
 ## Find your way around
 

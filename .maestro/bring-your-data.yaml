@@ -1,13 +1,18 @@
 # Brings workouts over from a Strong file, saves a copy of everything, deletes a workout and gets it
-# back from the copy. All of it goes through the phone's own file screens.
+# back from the copy. Then it starts over, as if on a new phone, and gets everything back from that copy.
+# All of it goes through the phone's own file screens.
 # Needs tests/fixtures/strong.csv in the phone's Download folder, which scripts/one-day.sh puts there.
 appId: app.openfitness
 ---
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: Breakfast
+    visible: Set up OpenFitness
     timeout: 90000
+- scrollUntilVisible:
+    element: Skip for now
+- tapOn: Skip for now
+- assertVisible: Breakfast
 
 - tapOn: Workouts
 - tapOn: Import from Strong
@@ -83,3 +88,29 @@ appId: app.openfitness
 - tapOn: History
 - assertVisible: 3 workouts
 - takeScreenshot: 28-restored
+
+# A new phone
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Restore a copy from another phone
+- tapOn: Restore a copy from another phone
+- extendedWaitUntil:
+    visible: openfitness-.*\.db
+    timeout: 30000
+- tapOn: openfitness-.*\.db
+- extendedWaitUntil:
+    visible: Restore this copy\?
+    timeout: 20000
+- takeScreenshot: 29-new-phone
+- tapOn: Restore it
+- extendedWaitUntil:
+    visible: Breakfast
+    timeout: 20000
+- tapOn: Workouts
+- tapOn: History
+- assertVisible: 3 workouts
+- takeScreenshot: 30-new-phone-restored

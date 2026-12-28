@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -7,7 +7,7 @@ import { LoadedBar } from '@/components/loaded-bar';
 import { Big, Button, Header, IconButton, type IconName, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { addTotals, type Entry, getEntries, getMeals, type Meal } from '@/db/diary';
-import { getNetCarbs, getWeightUnit } from '@/db/profile';
+import { getNetCarbs, getWeightUnit, needsSetup } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getTargets } from '@/db/targets';
 import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
@@ -22,8 +22,9 @@ import { useTheme } from '@/theme';
 
 export default function Today() {
   const { day, isToday, setDay } = useLogTarget();
-  const { meals, entries, workouts, weighIn, unit, targets, net } = useQuery(
+  const { isNew, meals, entries, workouts, weighIn, unit, targets, net } = useQuery(
     ({ db }) => ({
+      isNew: needsSetup(db),
       meals: getMeals(db),
       entries: getEntries(db, day),
       workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, 'workout', workout.id) })),
@@ -37,6 +38,7 @@ export default function Today() {
   const totals = addTotals(entries, net);
   const carbsName = net ? 'net carbs' : 'carbs';
 
+  if (isNew) return <Redirect href="/setup" />;
   return (
     <Page
       header={
@@ -63,9 +65,9 @@ export default function Today() {
           <LoadedBar totals={totals} carbsName={carbsName} />
           <Button
             look="plain"
-            icon="flag-outline"
-            label="Set a calorie target"
-            onPress={() => router.push('/targets')}
+            icon="calculator-outline"
+            label="Work out your calories"
+            onPress={() => router.push('/setup')}
           />
         </>
       )}

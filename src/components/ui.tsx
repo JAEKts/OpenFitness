@@ -173,31 +173,36 @@ export function LinkRow({ label, detail, onPress }: { label: string; detail?: st
   );
 }
 
-/** A line you can tick, on its own or in a list. */
+/** A line you can tick, on its own or in a list. With `oneOf`, only one line in the list can be. */
 export function CheckRow({
   label,
   detail,
   checked,
+  oneOf = false,
   disabled = false,
   onChange,
 }: {
   label: string;
   detail?: string;
   checked: boolean;
+  oneOf?: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const theme = useTheme();
+  const [on, off] = oneOf
+    ? (['radio-button-on', 'radio-button-off'] as const)
+    : (['checkbox', 'square-outline'] as const);
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      accessibilityRole={oneOf ? 'radio' : 'checkbox'}
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       aria-checked={checked}
       aria-disabled={disabled}
       disabled={disabled}
       onPress={() => onChange(!checked)}
       style={({ pressed }) => [styles.check, { opacity: disabled ? 0.5 : pressed ? 0.6 : 1 }]}>
-      <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? theme.ink : theme.quiet} />
+      <Ionicons name={checked ? on : off} size={24} color={checked ? theme.ink : theme.quiet} />
       <View style={styles.title}>
         <Txt>{label}</Txt>
         {detail !== undefined && (

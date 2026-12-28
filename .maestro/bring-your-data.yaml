@@ -64,12 +64,10 @@ appId: app.openfitness
 - tapOn: Today
 - tapOn: Settings
 - tapOn: Restore a copy
+# The phone opens the folder used last, which is where the copy went.
 - extendedWaitUntil:
-    visible: Show roots
+    visible: openfitness-.*\.db
     timeout: 30000
-- tapOn: Show roots
-- tapOn: Android SDK built.*
-- tapOn: Documents
 - takeScreenshot: 26-choose-copy
 - tapOn: openfitness-.*\.db
 - extendedWaitUntil:

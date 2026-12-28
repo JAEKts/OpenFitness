@@ -10,7 +10,12 @@ name: Android app
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', LICENSE]
+    paths-ignore: # changes that don't reach the app
+      - '**.md'
+      - LICENSE
+      - .maestro/**
+      - scripts/one-day.sh
+      - .github/workflows/virtual-phone.yml
   pull_request:
     paths-ignore: ['**.md', LICENSE]
   workflow_dispatch:
@@ -28,65 +33,9 @@ defaults:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      APP_BUILD: ${{ github.run_number }} # app.config.ts turns this into the version
-      EXPO_NO_TELEMETRY: 1
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
-          cache-dependency-path: package-lock.json
-
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-
-      - name: Keep USDA's files between builds
-        uses: actions/cache@v6
-        with:
-          path: data/usda
-          key: usda-${{ hashFiles('scripts/build-reference.ts') }}
-      - run: npm run foods
-
-      - name: Number this build
-        id: version
-        run: |
-          version=$(npx expo config --type public --json | jq -er .version)
-          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
-
-      - name: Create the Android project
-        run: npx expo prebuild --platform android --no-install
-
-      # Every Pixel, and nearly every other phone, is arm64-v8a. Each type added here takes longer.
-      - name: Build the app
-        working-directory: android
-        env:
-          NODE_ENV: production
-        run: >-
-          ./gradlew :app:assembleRelease --no-daemon
-          -PreactNativeArchitectures=arm64-v8a
-          -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: before-signing
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/build.yml
+    with:
+      architecture: arm64-v8a # every Pixel, and nearly every other phone
 
   release:
     needs: build
@@ -113,7 +62,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: steps.key.outputs.found
         with:
-          name: before-signing
+          name: app-arm64-v8a
 
       # The build signs with a key that comes with React Native, which anyone can have. This swaps it.
       - name: Sign it with the app's own key

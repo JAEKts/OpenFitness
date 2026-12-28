@@ -98,16 +98,24 @@ npm run ios -- --device --configuration Release
 
 Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs the tests, downloads USDA's foods, builds the app, signs it and publishes it. Build 12 becomes version 0.1.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files alone don't start a build.
 
+### Try a change first
+
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services, logs [one day](.maestro/one-day.yaml) in the app, restarts it to check that nothing was lost, and saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+
 ### The signing key
 
-Android only accepts an update signed with the same key as the app it replaces. Make the key once, on your own computer, and give GitHub a copy:
+Android only accepts an update signed with the same key as the app it replaces. Make the key once, on your own computer, and give GitHub a copy. This needs [GitHub's command line tool](https://cli.github.com) and works from any folder:
 
 ```sh
-openssl req -x509 -newkey rsa:4096 -days 10000 -nodes -subj /CN=OpenFitness -keyout ~/openfitness-key.pem -out ~/openfitness-key.pem
-gh secret set ANDROID_SIGNING_KEY --repo JAEKts/OpenFitness < ~/openfitness-key.pem
+gh auth login --web --git-protocol https &&
+openssl req -x509 -newkey rsa:4096 -days 10000 -nodes -subj /CN=OpenFitness -keyout ~/openfitness-key.pem -out ~/openfitness-key.pem &&
+gh secret set ANDROID_SIGNING_KEY --repo JAEKts/OpenFitness < ~/openfitness-key.pem &&
+gh workflow run android.yml --repo JAEKts/OpenFitness
 ```
 
-Keep `openfitness-key.pem` in your password manager, and never in this repository. If it's lost, updates stop: everyone has to uninstall the app, which deletes their data. If someone else gets it, they can sign an update that phones will accept. Running the first command again makes a different key and overwrites the old one.
+The last line starts a build, which publishes the first release.
+
+Keep `openfitness-key.pem` in your password manager, and never in this repository. If it's lost, updates stop: everyone has to uninstall the app, which deletes their data. If someone else gets it, they can sign an update that phones will accept. Making a second key overwrites the first, so do this only once.
 
 ## Find your way around
 
@@ -118,8 +126,9 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 | `src/db` | The database design and every query |
 | `src/lib` | Plain functions with no screens or database: dates, units, search, wording |
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging |
-| `scripts` | Builds `assets/reference.db`, the built-in list of foods and exercises |
+| `scripts` | Builds `assets/reference.db`, the built-in list of foods and exercises, and runs the virtual phone test |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database |
+| `.maestro` | The day that the virtual phone logs |
 
 Three rules keep the data trustworthy:
 

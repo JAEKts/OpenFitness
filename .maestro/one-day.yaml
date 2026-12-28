@@ -1,0 +1,74 @@
+# Logs one day in the app on a virtual phone, then restarts it to check that nothing was lost.
+# GitHub runs this from .github/workflows/virtual-phone.yml. To run it on your own computer, install
+# Maestro (https://maestro.dev), start an emulator with the app on it, and run: maestro test .maestro
+appId: app.openfitness
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Breakfast
+    timeout: 90000
+- takeScreenshot: 01-first-start
+
+# Body weight. The number box has the focus as soon as the screen opens.
+- scrollUntilVisible:
+    element: Weigh in
+- tapOn: Weigh in
+- assertVisible: Mornings before breakfast.*
+- inputText: '180.5'
+- takeScreenshot: 02-weigh-in
+- tapOn: Save
+- assertVisible: 180\.5 (lb|kg)
+
+# Breakfast, from USDA's real food list
+- scrollUntilVisible:
+    element: Add food to breakfast
+    direction: UP
+- tapOn: Add food to breakfast
+- tapOn: Search foods
+- inputText: egg
+- extendedWaitUntil:
+    visible: Egg, whole, boiled or poached
+    timeout: 20000
+- takeScreenshot: 03-food-search
+- tapOn: Egg, whole, boiled or poached
+- tapOn: 1 large, .*
+- tapOn: More
+- takeScreenshot: 04-amount
+- tapOn: Add to breakfast
+- tapOn: Today
+- assertVisible: Egg, whole, boiled or poached
+- takeScreenshot: 05-breakfast-logged
+
+# A workout with one set
+- scrollUntilVisible:
+    element: Start workout
+- tapOn: Start workout
+- tapOn: Add exercise
+- tapOn: Search exercises
+- inputText: squat
+- tapOn: Barbell Squat
+- tapOn: Set 1 weight in .*
+- inputText: '225'
+- tapOn: Set 1 reps
+- inputText: '5'
+- tapOn: Set 1 done
+- takeScreenshot: 06-set-done
+- hideKeyboard
+- tapOn: Finish workout
+- extendedWaitUntil:
+    visible: Barbell Squat
+    timeout: 10000
+- takeScreenshot: 07-workout-finished
+
+# Everything has to survive a restart
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Egg, whole, boiled or poached
+    timeout: 60000
+- takeScreenshot: 08-after-restart
+- scrollUntilVisible:
+    element: 180\.5 (lb|kg)
+- assertVisible: Barbell Squat
+- takeScreenshot: 09-after-restart-lower

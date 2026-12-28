@@ -1,0 +1,201 @@
+/**
+ * Builds assets/reference.db, the read-only list of foods and exercises that ships with the app.
+ *
+ *   npm run foods                  downloads USDA's two lists (about 10 MB) and builds everything
+ *   npm run foods -- --no-foods    exercises only
+ *
+ * "npm install" runs it with --if-missing, so a fresh copy of the project has the exercises at once
+ * and a list you've already built is left alone. The result isn't kept in git.
+ *
+ * Downloads are kept in data/usda. If the download fails, get the two zip files from
+ * https://fdc.nal.usda.gov/download-datasets in a browser, put them there, and run it again.
+ */
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+import { plain, singular } from '../src/lib/text.ts';
+import type { Tracking } from '../src/lib/tracking.ts';
+import { readStandardReference, readSurveyFoods, unzip, type UsdaFood, type UsdaNutrient } from './usda.ts';
+
+const root = join(import.meta.dirname, '..');
+const site = 'https://fdc.nal.usda.gov/fdc-datasets';
+const downloads = {
+  /** Foods as people eat them, 2021 to 2023. */
+  survey: `${site}/FoodData_Central_survey_food_json_2024-10-31.zip`,
+  /** Plain ingredients. USDA's final release of this list, from 2018. */
+  standard: `${site}/FoodData_Central_sr_legacy_food_csv_2018-04.zip`,
+};
+
+/** Energy, protein, carbohydrate and fat. Every food in the app has to have all four. */
+const essentials = [208, 203, 205, 204];
+
+const schema = `
+CREATE TABLE nutrient (id INTEGER PRIMARY KEY, name TEXT NOT NULL, unit TEXT NOT NULL, position INTEGER NOT NULL) STRICT;
+CREATE TABLE food (
+  id         INTEGER PRIMARY KEY,  -- USDA's FDC id
+  name       TEXT NOT NULL,
+  source     TEXT NOT NULL,        -- usda_fndds (foods as eaten) or usda_sr (plain ingredients)
+  category   TEXT,
+  kcal       REAL NOT NULL,        -- per 100 g, repeated here for the search list
+  search     TEXT NOT NULL,        -- the name in plain lower case, then the flipped name
+  head       TEXT NOT NULL,        -- the name up to its first comma, singular: "bean"
+  flipped    TEXT NOT NULL         -- the way people say it: "black bean" for "Beans, black"
+) STRICT;
+CREATE TABLE food_portion (
+  food_id INTEGER NOT NULL, position INTEGER NOT NULL, name TEXT NOT NULL, grams REAL NOT NULL,
+  PRIMARY KEY (food_id, position)
+) STRICT, WITHOUT ROWID;
+CREATE TABLE food_nutrient (
+  food_id INTEGER NOT NULL, nutrient_id INTEGER NOT NULL, per_100 REAL NOT NULL,
+  PRIMARY KEY (food_id, nutrient_id)
+) STRICT, WITHOUT ROWID;
+CREATE TABLE exercise (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, tracking TEXT NOT NULL, equipment TEXT, instructions TEXT
+) STRICT;
+CREATE TABLE exercise_muscle (
+  exercise_id TEXT NOT NULL, muscle TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (exercise_id, muscle)
+) STRICT, WITHOUT ROWID;`;
+
+type ListedExercise = {
+  id: string;
+  name: string;
+  force: string | null;
+  category: string;
+  equipment: string | null;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  instructions: string[];
+};
+
+/** The exercise list doesn't say how each one is measured, so work it out. */
+export function trackingFor({ name, category, equipment, force }: ListedExercise): Tracking {
+  const holds = /plank|side bridge|crucifix|isometric|plate pinch|hand squeeze|balance/i;
+  const inPlace = /butt kicks|high knees|jumping jacks|rope jumping|shadow boxing|stairmaster|step mill/i;
+  const ownWeight =
+    /\bdips?\b|pull-?ups?|chin|muscle up|inverted|bodyweight|suspended|push-?(up|off)|crunch|hyperextension|parallel bars|rope climb|london bridges|slides|ab roller/i;
+
+  if (/burpee/i.test(name)) return 'bodyweight_reps';
+  if (category === 'cardio') return inPlace.test(name) ? 'duration' : 'distance_duration';
+  if (category === 'stretching' || /battling ropes/i.test(name)) return 'duration';
+  if (force === 'static' && holds.test(name)) return 'duration';
+  // Added weight is optional for these, so it's the safer choice for bands and balls too.
+  if (['body only', 'bands', 'exercise ball'].includes(equipment ?? '')) return 'bodyweight_reps';
+  const bare = equipment === 'other' && !/weighted/i.test(name);
+  return bare && (category === 'plyometrics' || ownWeight.test(name)) ? 'bodyweight_reps' : 'weight_reps';
+}
+
+export type Lists = { survey: UsdaFood[]; standard: UsdaFood[]; nutrients: Map<number, UsdaNutrient> };
+
+/** What the food search looks at. USDA puts names back to front, so it needs both ways round. */
+function searchColumns(name: string) {
+  const cleaned = name.replace(/,? from raw\b/i, ''); // says how it was weighed, not that it's raw
+  const [first = '', second = ''] = cleaned.split(',');
+  const flipped = `${second} ${first}`;
+  const single = (text: string) => plain(text).split(' ').map(singular).join(' ');
+  return { search: ` ${plain(cleaned)} ${plain(flipped)} `, head: single(first), flipped: single(flipped) };
+}
+
+/** Writes the database, and returns how many foods had to be left out. */
+export function build(file: string, exercises: ListedExercise[], lists?: Lists): number {
+  rmSync(file, { force: true });
+  const db = new DatabaseSync(file);
+  db.exec(`${schema} BEGIN`);
+
+  const addExercise = db.prepare('INSERT INTO exercise VALUES (?, ?, ?, ?, ?)');
+  const addMuscle = db.prepare('INSERT OR IGNORE INTO exercise_muscle VALUES (?, ?, ?)');
+  for (const exercise of exercises) {
+    const id = `fed:${exercise.id}`;
+    const steps = exercise.instructions.join('\n') || null;
+    addExercise.run(id, exercise.name, trackingFor(exercise), exercise.equipment, steps);
+    for (const muscle of exercise.primaryMuscles) addMuscle.run(id, muscle, 'primary');
+    for (const muscle of exercise.secondaryMuscles) addMuscle.run(id, muscle, 'secondary');
+  }
+
+  let skipped = 0;
+  if (lists) {
+    const addNutrient = db.prepare('INSERT INTO nutrient VALUES (?, ?, ?, ?)');
+    for (const [id, { name, unit }] of lists.nutrients) addNutrient.run(id, name, unit, 1000 + id);
+
+    const addFood = db.prepare('INSERT INTO food VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const addPortion = db.prepare('INSERT INTO food_portion VALUES (?, ?, ?, ?)');
+    const addValue = db.prepare('INSERT INTO food_nutrient VALUES (?, ?, ?)');
+    const addAll = (foods: UsdaFood[], source: string) => {
+      for (const { fdcId, name, category, portions, nutrients } of foods) {
+        if (essentials.some((code) => !nutrients.has(code))) {
+          skipped++;
+          continue;
+        }
+        const { search, head, flipped } = searchColumns(name);
+        addFood.run(fdcId, name, source, category, nutrients.get(208)!, search, head, flipped);
+        portions.forEach((portion, i) => addPortion.run(fdcId, i, portion.name, portion.grams));
+        for (const [code, amount] of nutrients) if (amount >= 0) addValue.run(fdcId, code, amount);
+      }
+    };
+    addAll(lists.survey, 'usda_fndds');
+    addAll(lists.standard, 'usda_sr');
+  }
+  db.exec('COMMIT; VACUUM');
+  db.close();
+  return skipped;
+}
+
+/** Stops a half-read or changed file from quietly becoming the app's food list. */
+function check({ survey, standard }: Lists) {
+  const find = (foods: UsdaFood[], name: RegExp) => foods.find((food) => name.test(food.name));
+  const oil = find(standard, /^Oil, olive, salad or cooking$/i);
+  const problems = [
+    survey.length < 5000 && `only ${survey.length} survey foods (expected about 5,400)`,
+    standard.length < 7000 && `only ${standard.length} plain ingredients (expected about 7,800)`,
+    survey.filter((food) => food.portions.length > 0).length < 5000 && 'too few survey foods have portion sizes',
+    oil && Math.abs(oil.nutrients.get(208)! - 884) > 20 && `olive oil has ${oil.nutrients.get(208)} kcal per 100 g`,
+  ].filter(Boolean);
+  if (problems.length > 0) throw new Error(`The USDA files don't look right: ${problems.join('; ')}.`);
+}
+
+async function download(url: string): Promise<Buffer> {
+  const folder = join(root, 'data/usda');
+  const file = join(folder, basename(url));
+  if (!existsSync(file)) {
+    console.log(`Downloading ${basename(url)}`);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`The USDA site answered ${response.status} for ${url}`);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(`${file}.part`, Buffer.from(await response.arrayBuffer()));
+    renameSync(`${file}.part`, file);
+  }
+  return readFileSync(file);
+}
+
+async function main() {
+  const file = join(root, 'assets/reference.db');
+  const installing = process.argv.includes('--if-missing');
+  if (installing && existsSync(file)) return;
+
+  const exercises = JSON.parse(readFileSync(join(root, 'data/exercises.json'), 'utf8')) as ListedExercise[];
+  let lists: Lists | undefined;
+  if (!installing && !process.argv.includes('--no-foods')) {
+    const nutrients = new Map<number, UsdaNutrient>();
+    const survey = readSurveyFoods(unzip(await download(downloads.survey), /\.json$/), nutrients);
+    const standard = readStandardReference(await download(downloads.standard), nutrients);
+    lists = { survey, standard, nutrients };
+    check(lists);
+  }
+
+  // Build beside the old file and swap at the end, so a failure never leaves the app without a list.
+  const skipped = build(`${file}.new`, exercises, lists);
+  renameSync(`${file}.new`, file);
+
+  const foods = lists ? lists.survey.length + lists.standard.length - skipped : 0;
+  const size = (statSync(file).size / 1e6).toFixed(1);
+  console.log(`assets/reference.db is ready: ${exercises.length} exercises and ${foods.toLocaleString()} foods, ${size} MB.`);
+  if (skipped > 0) console.log(`Left out ${skipped} foods with no value for energy, protein, carbohydrate or fat.`);
+}
+
+if (import.meta.main ?? process.argv[1] === import.meta.filename) {
+  main().catch((error: Error) => {
+    console.error(`\n${error.message}\n`);
+    console.error('The food list was not changed. The top of scripts/build-reference.ts says how to add the files by hand.');
+    process.exit(1);
+  });
+}

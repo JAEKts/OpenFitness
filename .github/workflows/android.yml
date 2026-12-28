@@ -1,0 +1,139 @@
+# Builds the Android app on GitHub, so nobody has to build it at home.
+#
+#   push to main     tests, builds, signs, and publishes a release that phones can update to
+#   pull request     tests and builds only
+#
+# The two jobs are separate on purpose. "build" runs code from hundreds of npm packages, so it never
+# sees the signing key. "release" has the key and runs none of that code.
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', LICENSE]
+  pull_request:
+    paths-ignore: ['**.md', LICENSE]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      APP_BUILD: ${{ github.run_number }} # app.config.ts turns this into the version
+      EXPO_NO_TELEMETRY: 1
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+      - name: Keep USDA's files between builds
+        uses: actions/cache@v6
+        with:
+          path: data/usda
+          key: usda-${{ hashFiles('scripts/build-reference.ts') }}
+      - run: npm run foods
+
+      - name: Number this build
+        id: version
+        run: |
+          version=$(npx expo config --type public --json | jq -er .version)
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Create the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      # Every Pixel, and nearly every other phone, is arm64-v8a. Each type added here takes longer.
+      - name: Build the app
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: >-
+          ./gradlew :app:assembleRelease --no-daemon
+          -PreactNativeArchitectures=arm64-v8a
+          -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: before-signing
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      # Without a key there's nothing to release yet, which is normal in a new copy of this repository.
+      - name: Look for the signing key
+        id: key
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Built, but not released::There is no signing key yet. See 'The signing key' in the README."
+          fi
+
+      - uses: actions/download-artifact@v8
+        if: steps.key.outputs.found
+        with:
+          name: before-signing
+
+      # The build signs with a key that comes with React Native, which anyone can have. This swaps it.
+      - name: Sign it with the app's own key
+        if: steps.key.outputs.found
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          umask 077
+          trap 'rm -f key.pk8' EXIT
+          openssl pkcs8 -topk8 -nocrypt -outform DER -out key.pk8 <<< "$SIGNING_KEY"
+          openssl x509 -out cert.pem <<< "$SIGNING_KEY"
+          "$tools/apksigner" sign --key key.pk8 --cert cert.pem --out "openfitness-$VERSION.apk" app-release.apk
+          "$tools/apksigner" verify --print-certs "openfitness-$VERSION.apk"
+
+      - name: Publish the release
+        if: steps.key.outputs.found
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >-
+          gh release create "v$VERSION" "openfitness-$VERSION.apk"
+          --target "$GITHUB_SHA" --title "OpenFitness $VERSION" --generate-notes

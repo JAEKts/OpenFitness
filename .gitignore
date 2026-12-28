@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+expo-env.d.ts
+
+# generated phone projects
+/ios
+/android
+
+# USDA downloads, and the list built from them by "npm run foods"
+/data/usda/
+/assets/reference.db*
+
+# signing keys
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# local settings
+.env*.local
+
+.DS_Store
+*.tsbuildinfo

@@ -1,0 +1,3468 @@
+{
+ "SurveyFoods": [
+  {
+   "foodClass": "Survey",
+   "description": "Milk, NFS",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000000,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 3.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000001,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 2.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000002,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 4.9
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000003,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 52
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000004,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000005,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000006,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 60
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700000",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Milk, reduced fat",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280002,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 244,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280001,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 30.5,
+     "portionDescription": "1 fl oz",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280000,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 244,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700000,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Milk, whole",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000007,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 3.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000008,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 3.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000009,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 4.6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000010,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 61
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000011,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000012,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000013,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700001",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Milk, whole",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280005,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 244,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280004,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 30.5,
+     "portionDescription": "1 fl oz",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280003,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 244,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700001,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Yogurt, Greek, NS as to type of milk, plain",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000014,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 9.5
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000015,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000016,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 3.9
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000017,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 73
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000018,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000019,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000020,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700002",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Yogurt, Greek",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280008,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 150,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280007,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 150,
+     "portionDescription": "1 individual container",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280006,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 245,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700002,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Cheese, Cheddar",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000021,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 23.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000022,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 34
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000023,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 2.4
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000024,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 408
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000025,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000026,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000027,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700003",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Cheese",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280012,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10003",
+     "gramWeight": 28.35,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 4
+    },
+    {
+     "id": 280011,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 28.35,
+     "portionDescription": "1 oz",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280010,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 113,
+     "portionDescription": "1 cup, shredded",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280009,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 21,
+     "portionDescription": "1 slice",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700003,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Egg, whole, boiled or poached",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000028,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 12.6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000029,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 10.6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000030,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 1.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000031,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 155
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000032,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000033,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000034,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700004",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Eggs and omelets",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280017,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10004",
+     "gramWeight": 50,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 5
+    },
+    {
+     "id": 280016,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10003",
+     "gramWeight": 136,
+     "portionDescription": "1 cup, chopped",
+     "sequenceNumber": 4
+    },
+    {
+     "id": 280015,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 50,
+     "portionDescription": "1 large",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280014,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 44,
+     "portionDescription": "1 medium",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280013,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 37,
+     "portionDescription": "1 small",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700004,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Egg, white, cooked, no added fat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000035,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 10.9
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000036,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000037,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 0.7
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000038,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 52
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000039,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000040,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000041,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700005",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Eggs and omelets",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280019,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 33,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280018,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 33,
+     "portionDescription": "1 large",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700005,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Egg roll, with chicken or turkey",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000042,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 9.4
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000043,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 11.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000044,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 24
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000045,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 236
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000046,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000047,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000048,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700006",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Egg rolls, dumplings, sushi",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280021,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 90,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280020,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 90,
+     "portionDescription": "1 egg roll",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700006,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Eggplant, cooked, no added fat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000049,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 0.8
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000050,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000051,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 8.6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000052,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 33
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000053,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000054,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000055,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700007",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Other vegetables and combinations",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280023,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 99,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280022,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 99,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700007,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Chicken breast, baked, broiled, or roasted, skin not eaten, from raw",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000056,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 31
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000057,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 3.6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000058,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000059,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 165
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000060,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000061,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000062,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700008",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Chicken, whole pieces",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280028,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10004",
+     "gramWeight": 116,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 5
+    },
+    {
+     "id": 280027,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10003",
+     "gramWeight": 28.35,
+     "portionDescription": "1 oz, cooked",
+     "sequenceNumber": 4
+    },
+    {
+     "id": 280026,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 135,
+     "portionDescription": "1 cup, cooked, diced",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280025,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 174,
+     "portionDescription": "1 medium breast",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280024,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 116,
+     "portionDescription": "1 small breast",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700008,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Chicken breast, NS as to cooking method, skin eaten",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000063,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 29.8
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000064,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 7.8
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000065,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000066,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 197
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000067,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000068,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000069,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700009",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Chicken, whole pieces",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280030,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 140,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280029,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 196,
+     "portionDescription": "1 medium breast",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700009,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Chicken nuggets, from fast food",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000070,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 15
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000071,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 20
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000072,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 15
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000073,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 296
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000074,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000075,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000076,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700010",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Chicken patties, nuggets and tenders",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280032,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 96,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280031,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 16,
+     "portionDescription": "1 nugget",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700010,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Rice, white, cooked, no added fat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000077,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 2.7
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000078,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000079,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 28
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000080,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 129
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000081,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000082,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000083,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700011",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Rice",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280034,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 158,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280033,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 158,
+     "portionDescription": "1 cup, cooked",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700011,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Rice, brown, cooked, no added fat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000084,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 2.7
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000085,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000086,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 25.4
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000087,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 122
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000088,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000089,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000090,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700012",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Rice",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280036,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 195,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280035,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 195,
+     "portionDescription": "1 cup, cooked",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700012,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Rice cake",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000091,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 8.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000092,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 2.8
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000093,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 81.5
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000094,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 387
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000095,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000096,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000097,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700013",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Pretzels/snack mix",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280038,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 18,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280037,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 9,
+     "portionDescription": "1 regular",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700013,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Oatmeal, regular or quick, made with water, no added fat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000098,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 2.5
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000099,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 1.5
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000100,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 12
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000101,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 71
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000102,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 1.7
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000103,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000104,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700014",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Oatmeal",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280040,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 234,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280039,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 234,
+     "portionDescription": "1 cup, cooked",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700014,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Bread, whole wheat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000105,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 12.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000106,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 3.6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000107,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 43.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000108,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 254
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000109,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000110,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000111,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700015",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Yeast breads",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280043,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 64,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280042,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 43,
+     "portionDescription": "1 thick slice",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280041,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 32,
+     "portionDescription": "1 regular slice",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700015,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Peanut butter",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000112,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 22.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000113,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 51.4
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000114,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 22.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000115,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 598
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000116,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000117,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000118,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700016",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Nut and seeds",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280046,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 32,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280045,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 256,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280044,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 16,
+     "portionDescription": "1 tablespoon",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700016,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Banana, raw",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000119,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 0.7
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000120,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000121,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 23
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000122,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 97
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000123,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 1.7
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000124,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000125,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700017",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Bananas",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280050,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10003",
+     "gramWeight": 118,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 4
+    },
+    {
+     "id": 280049,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 136,
+     "portionDescription": "1 large",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280048,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 118,
+     "portionDescription": "1 medium",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280047,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 101,
+     "portionDescription": "1 small",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700017,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Apple, raw",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000126,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 0.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000127,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0.2
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000128,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 14.8
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000129,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 61
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000130,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 2.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000131,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000132,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700018",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Apples",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280054,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10003",
+     "gramWeight": 200,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 4
+    },
+    {
+     "id": 280053,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 110,
+     "portionDescription": "1 cup, sliced",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280052,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 200,
+     "portionDescription": "1 medium",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280051,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 165,
+     "portionDescription": "1 small",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700018,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Broccoli, cooked, no added fat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000133,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 2.4
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000134,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0.4
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000135,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 7.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000136,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 35
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000137,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000138,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000139,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700019",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Broccoli",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280056,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 156,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280055,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 156,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700019,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Potato, baked, peel eaten",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000140,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 2.5
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000141,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000142,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 21.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000143,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 93
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000144,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000145,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000146,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700020",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "White potatoes, baked or boiled",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280059,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 173,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280058,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 122,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280057,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 173,
+     "portionDescription": "1 medium",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700020,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Salmon, baked or broiled, no added fat",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000147,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 22.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000148,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 12.4
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000149,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000150,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 206
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000151,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000152,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000153,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700021",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Fish",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280063,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10003",
+     "gramWeight": 170,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 4
+    },
+    {
+     "id": 280062,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 28.35,
+     "portionDescription": "1 oz, cooked",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280061,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 170,
+     "portionDescription": "1 medium fillet",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280060,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 113,
+     "portionDescription": "1 small fillet",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700021,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Coffee, brewed",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000154,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 0.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000155,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000156,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000157,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000158,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000159,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000160,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700022",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Coffee",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280066,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 360,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280065,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 30,
+     "portionDescription": "1 fl oz",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280064,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 240,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700022,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Protein powder, whey based",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000161,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 78.1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000162,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 1.6
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000163,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 6.3
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000164,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 352
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000165,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000166,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000167,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700023",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Protein and nutritional powders",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280068,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 32,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280067,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 32,
+     "portionDescription": "1 scoop",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700023,
+   "dataType": "Survey (FNDDS)"
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Olive oil",
+   "foodNutrients": [
+    {
+     "type": "FoodNutrient",
+     "id": 33000168,
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "rank": 203,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000169,
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "rank": 204,
+      "unitName": "g"
+     },
+     "amount": 100
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000170,
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "rank": 205,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000171,
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "rank": 208,
+      "unitName": "kcal"
+     },
+     "amount": 900
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000172,
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "rank": 291,
+      "unitName": "g"
+     },
+     "amount": 0
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000173,
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "rank": 307,
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "type": "FoodNutrient",
+     "id": 33000174,
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "rank": 320,
+      "unitName": "µg"
+     },
+     "amount": 0
+    }
+   ],
+   "foodAttributes": [],
+   "foodCode": "12700024",
+   "startDate": "1/1/2021",
+   "endDate": "12/31/2023",
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Fats and oils",
+    "wweiaFoodCategoryCode": 1000
+   },
+   "foodPortions": [
+    {
+     "id": 280071,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10002",
+     "gramWeight": 14,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 3
+    },
+    {
+     "id": 280070,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10001",
+     "gramWeight": 224,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 2
+    },
+    {
+     "id": 280069,
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10000",
+     "gramWeight": 14,
+     "portionDescription": "1 tablespoon",
+     "sequenceNumber": 1
+    }
+   ],
+   "publicationDate": "10/31/2024",
+   "inputFoods": [],
+   "fdcId": 2700024,
+   "dataType": "Survey (FNDDS)"
+  }
+ ]
+}

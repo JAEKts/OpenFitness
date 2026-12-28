@@ -1,0 +1,202 @@
+import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { LoadedBar } from '@/components/loaded-bar';
+import { Big, Button, Header, IconButton, type IconName, Page, Rule, Txt } from '@/components/ui';
+import { getWeighIn } from '@/db/body';
+import { addTotals, type Entry, getEntries, getMeals, type Meal } from '@/db/diary';
+import { getWeightUnit } from '@/db/profile';
+import { getExercises, type LoggedExercise, startWorkout, type WorkoutSummary, workoutsOn } from '@/db/workouts';
+import { addDays, dayLabel, today, workoutName } from '@/lib/dates';
+import { showNumber } from '@/lib/numbers';
+import { amountText } from '@/lib/portions';
+import { summarise } from '@/lib/set-summary';
+import { showWeight, type WeightUnit } from '@/lib/units';
+import { useQuery, useSave } from '@/state/database';
+import { useLogTarget } from '@/state/log-target';
+import { useTheme } from '@/theme';
+
+export default function Today() {
+  const { day, isToday, setDay } = useLogTarget();
+  const { meals, entries, workouts, weighIn, unit } = useQuery(
+    ({ db }) => ({
+      meals: getMeals(db),
+      entries: getEntries(db, day),
+      workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, workout.id) })),
+      weighIn: getWeighIn(db, day),
+      unit: getWeightUnit(db),
+    }),
+    [day],
+  );
+  const totals = addTotals(entries);
+
+  return (
+    <Page
+      header={
+        <Header title={dayLabel(day)}>
+          <IconButton label="Day before" icon="chevron-back" onPress={() => setDay(addDays(day, -1))} />
+          {!isToday && (
+            <IconButton label="Day after" icon="chevron-forward" onPress={() => setDay(addDays(day, 1))} />
+          )}
+          <IconButton label="Settings" icon="settings-outline" onPress={() => router.push('/settings')} />
+        </Header>
+      }>
+      {!isToday && <Button look="plain" label="Go to today" onPress={() => setDay(today())} />}
+      <View style={styles.energy}>
+        <Big size={52}>
+          {showNumber(totals.kcal.amount)}
+          {totals.kcal.atLeast && '+'}
+        </Big>
+        <Txt kind="section" quiet>
+          kcal
+        </Txt>
+      </View>
+      <LoadedBar totals={totals} />
+
+      <View style={styles.sections}>
+        {meals.map((meal) => (
+          <MealSection key={meal.id} meal={meal} entries={entries.filter((entry) => entry.mealId === meal.id)} />
+        ))}
+        <WorkoutSection workouts={workouts} unit={unit} canStart={isToday} />
+        <View style={styles.section}>
+          <SectionHead
+            title="Body weight"
+            value={weighIn && showWeight(weighIn.value, weighIn.unit, unit)}
+            icon={weighIn ? 'create-outline' : 'add'}
+            action={weighIn ? 'Change body weight' : 'Weigh in'}
+            onPress={() => router.push('/weigh-in')}
+          />
+        </View>
+      </View>
+    </Page>
+  );
+}
+
+type HeadProps = { title: string; value?: string | null; icon: IconName; action: string; onPress: () => void };
+
+/** A section's first line. The whole line is the button, so it's easy to hit. */
+function SectionHead({ title, value, icon, action, onPress }: HeadProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${title}, ${value}. ${action}` : action}
+      onPress={onPress}
+      style={({ pressed }) => [styles.line, styles.head, pressed && styles.pressed]}>
+      <Txt kind="section" style={styles.grow}>
+        {title}
+      </Txt>
+      {value && <Big size={18}>{value}</Big>}
+      <View style={styles.action}>
+        <Ionicons name={icon} size={24} color={theme.ink} />
+      </View>
+    </Pressable>
+  );
+}
+
+function MealSection({ meal, entries }: { meal: Meal; entries: Entry[] }) {
+  const { setMealId } = useLogTarget();
+  const { kcal } = addTotals(entries);
+  return (
+    <>
+      <View style={styles.section}>
+        <SectionHead
+          title={meal.name}
+          value={entries.length > 0 ? showNumber(kcal.amount) + (kcal.atLeast ? '+' : '') : null}
+          icon="add"
+          action={`Add food to ${meal.name.toLowerCase()}`}
+          onPress={() => {
+            setMealId(meal.id);
+            router.navigate('/food');
+          }}
+        />
+        {entries.map((entry) => (
+          <Pressable
+            key={entry.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/amount', params: { entry: entry.id } })}
+            style={({ pressed }) => [styles.line, styles.entry, pressed && styles.pressed]}>
+            <View style={styles.grow}>
+              <Txt>{entry.name}</Txt>
+              <Txt kind="small" quiet>
+                {amountText(entry.portion, entry.quantity, entry.grams)}
+              </Txt>
+            </View>
+            <Txt style={styles.number}>{entry.kcal === null ? '–' : showNumber(entry.kcal)}</Txt>
+            <View style={styles.action} />
+          </Pressable>
+        ))}
+      </View>
+      <Rule />
+    </>
+  );
+}
+
+type Props = { workouts: (WorkoutSummary & { done: LoggedExercise[] })[]; unit: WeightUnit; canStart: boolean };
+
+function WorkoutSection({ workouts, unit, canStart }: Props) {
+  const save = useSave();
+  const running = workouts.some((workout) => workout.finishedAt === null);
+  if (workouts.length === 0 && !canStart) return null;
+  return (
+    <>
+      <View style={styles.section}>
+        {canStart && !running && (
+          <SectionHead
+            title="Workout"
+            icon="add"
+            action="Start workout"
+            onPress={() => {
+              const id = save(({ db }) => startWorkout(db, today(), workoutName(new Date())));
+              router.push({ pathname: '/workout/[id]', params: { id } });
+            }}
+          />
+        )}
+        {workouts.map((workout) => (
+          <Pressable
+            key={workout.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/workout/[id]', params: { id: workout.id } })}
+            style={({ pressed }) => [styles.workout, pressed && styles.pressed]}>
+            <View style={styles.line}>
+              <Txt kind="section" style={styles.grow}>
+                {workout.name}
+              </Txt>
+              <Txt quiet>{workout.finishedAt === null ? 'In progress' : minutes(workout)}</Txt>
+            </View>
+            {workout.done.map((exercise) => (
+              <View key={exercise.id}>
+                <Txt>{exercise.name}</Txt>
+                <Txt kind="small" quiet>
+                  {summarise(exercise, unit)}
+                </Txt>
+              </View>
+            ))}
+          </Pressable>
+        ))}
+      </View>
+      <Rule />
+    </>
+  );
+}
+
+function minutes({ startedAt, finishedAt }: WorkoutSummary): string {
+  const spent = Math.round((Date.parse(finishedAt!) - Date.parse(startedAt)) / 60_000);
+  return spent < 1 ? 'Under a minute' : `${spent} min`;
+}
+
+const styles = StyleSheet.create({
+  energy: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 4, marginBottom: 10 },
+  sections: { marginTop: 10 },
+  section: { paddingVertical: 4 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  head: { minHeight: 48 },
+  grow: { flex: 1 },
+  entry: { minHeight: 48, paddingVertical: 6 },
+  number: { fontVariant: ['tabular-nums'] },
+  // Empty on food lines, so every number on the page lines up in one column.
+  action: { width: 28, alignItems: 'flex-end' },
+  workout: { gap: 8, paddingVertical: 10 },
+  pressed: { opacity: 0.6 },
+});

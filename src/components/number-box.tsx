@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { StyleSheet, TextInput, type TextStyle } from 'react-native';
+
+import { editNumber, readClock, readNumber, showClock } from '@/lib/numbers';
+import { display, useTheme } from '@/theme';
+
+type Props = {
+  value: number | null;
+  /** Called as you type, whenever the text is a complete number, so nothing is lost if you leave. */
+  onChange: (value: number | null) => void;
+  /** Said by screen readers. The box itself has no visible label. */
+  label: string;
+  kind?: 'decimal' | 'whole' | 'clock';
+  size?: number;
+  /** Drops the box once a set is done, leaving just the number. */
+  settled?: boolean;
+  autoFocus?: boolean;
+  style?: TextStyle;
+};
+
+export function NumberBox({
+  value,
+  onChange,
+  label,
+  kind = 'decimal',
+  size = 22,
+  settled = false,
+  autoFocus,
+  style,
+}: Props) {
+  const theme = useTheme();
+  // What's being typed, which can be ahead of the value: "62." on the way to 62.5.
+  const [draft, setDraft] = useState<string | null>(null);
+  const clock = kind === 'clock';
+  const saved = clock ? (value === null ? '' : showClock(value)) : editNumber(value);
+
+  function type(text: string) {
+    if (clock) {
+      const seconds = readClock(text);
+      setDraft(seconds === null ? '' : showClock(seconds));
+      onChange(seconds);
+      return;
+    }
+    const clean = kind === 'whole' ? text.replace(/\D/g, '') : text;
+    setDraft(clean);
+    const number = readNumber(clean);
+    if (number !== undefined) onChange(number);
+  }
+
+  return (
+    <TextInput
+      accessibilityLabel={label}
+      value={draft ?? saved}
+      onChangeText={type}
+      onFocus={() => setDraft(saved)}
+      onBlur={() => setDraft(null)}
+      selectTextOnFocus
+      autoFocus={autoFocus}
+      keyboardType={kind === 'decimal' ? 'decimal-pad' : 'number-pad'}
+      maxLength={9}
+      maxFontSizeMultiplier={1.3}
+      style={[
+        styles.box,
+        { fontSize: size, color: theme.ink, backgroundColor: theme.field, borderColor: theme.line },
+        settled && styles.settled,
+        style,
+      ]}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  box: {
+    fontFamily: display,
+    minHeight: 48,
+    minWidth: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false, // Android's extra space would push the number off centre
+  },
+  settled: { backgroundColor: 'transparent', borderColor: 'transparent' },
+});

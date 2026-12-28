@@ -1,0 +1,149 @@
+# OpenFitness
+
+An open source app for iPhone and Android that logs workouts, food and body weight in one place. Later it will use all three to work out how many calories you really burn, and steer you towards your goal. It works offline, needs no account and uses no Google services.
+
+This is stage 1. You can log sets in an empty workout, search foods and log amounts, and weigh in. Your data stays on the phone, and nothing backs it up yet.
+
+## Get started
+
+You need [Node](https://nodejs.org) 22.18 or newer.
+
+```sh
+npm install
+npm run foods     # downloads USDA's food lists (about 10 MB) and builds the app's copy
+npm run web       # opens the app in your browser
+```
+
+The browser is the quickest way to look around. Skip `npm run foods` and everything but food search works.
+
+## Install it on Android
+
+GitHub builds the app after every change and publishes it on the [Releases page](https://github.com/JAEKts/OpenFitness/releases). You don't need a computer.
+
+1. On the phone, install [Obtainium](https://obtainium.imranr.dev), a free app that installs other apps straight from their GitHub pages and keeps them up to date.
+2. In Obtainium, choose Add app, enter `https://github.com/JAEKts/OpenFitness`, and install it.
+
+While this repository is private, Obtainium needs permission to read it first. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with read-only access to Contents, and paste it into "GitHub access token" in Obtainium's settings.
+
+Updates keep your data. The iPhone app isn't built this way yet.
+
+## Try your changes on a phone
+
+This runs the app inside Expo Go, Expo's free test app. Your computer has to stay on.
+
+**Android, including GrapheneOS**
+
+1. Install adb. On a Mac that's `brew install --cask android-platform-tools`, and on Arch Linux `sudo pacman -S android-tools`.
+2. On the phone, open Settings > About phone and tap Build number seven times. Then turn on USB debugging in Settings > System > Developer options.
+3. Unlock the phone, plug it in, and allow USB debugging. GrapheneOS ignores new USB connections while it's locked.
+4. Run `npm start` and press `a`. Expo installs Expo Go over USB, so you don't need the Play Store.
+
+**iPhone simulator**
+
+Install Xcode from the Mac App Store, run `npm start` and press `i`.
+
+## Build it yourself
+
+You only need this to test a change on a real phone before you push it. The result works without your computer and keeps its own data, separate from Expo Go's.
+
+Android won't install your own build over one from the Releases page, or the other way round, because the two are signed with different keys. You'd have to uninstall the app first, which deletes its data.
+
+**Android** needs JDK 17 and Android's SDK, on a Mac or Linux.
+
+On a Mac, run `brew install --cask zulu@17 android-studio` and follow [Expo's setup guide](https://docs.expo.dev/get-started/set-up-your-environment/).
+
+On Arch Linux, download "Command line tools only" from [Android's site](https://developer.android.com/studio#command-line-tools-only), then:
+
+```sh
+sudo pacman -S --needed nodejs npm jdk17-openjdk unzip
+mkdir -p ~/Android/Sdk/cmdline-tools
+unzip ~/Downloads/commandlinetools-linux*.zip -d ~/Android/Sdk/cmdline-tools
+mv ~/Android/Sdk/cmdline-tools/cmdline-tools ~/Android/Sdk/cmdline-tools/latest
+```
+
+Add these to `~/.bashrc` or `~/.zshrc`, and open a new terminal:
+
+```sh
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+export ANDROID_HOME=$HOME/Android/Sdk
+export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+```
+
+Accept the licenses with `sdkmanager --licenses`, then run `sdkmanager platform-tools`. The first build downloads the rest.
+
+Fish doesn't read those files. Run this once instead, which covers the licenses and `platform-tools` too:
+
+```fish
+set -Ux JAVA_HOME /usr/lib/jvm/java-17-openjdk
+set -Ux ANDROID_HOME ~/Android/Sdk
+fish_add_path ~/Android/Sdk/cmdline-tools/latest/bin
+sdkmanager --licenses
+sdkmanager platform-tools
+fish_add_path ~/Android/Sdk/platform-tools # last, because fish skips folders that don't exist yet
+```
+
+On either system, connect the phone as in steps 2 and 3 of "Try your changes on a phone", then run:
+
+```sh
+npm run android -- --variant release
+```
+
+**iPhone** needs Xcode. A free Apple Account works, but the app stops opening after 7 days until you install it again. Your data stays as long as you don't delete the app.
+
+```sh
+npm run ios -- --device --configuration Release
+```
+
+## How releases work
+
+Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs the tests, downloads USDA's foods, builds the app, signs it and publishes it. Build 12 becomes version 0.1.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files alone don't start a build.
+
+### The signing key
+
+Android only accepts an update signed with the same key as the app it replaces. Make the key once, on your own computer, and give GitHub a copy:
+
+```sh
+openssl req -x509 -newkey rsa:4096 -days 10000 -nodes -subj /CN=OpenFitness -keyout ~/openfitness-key.pem -out ~/openfitness-key.pem
+gh secret set ANDROID_SIGNING_KEY --repo JAEKts/OpenFitness < ~/openfitness-key.pem
+```
+
+Keep `openfitness-key.pem` in your password manager, and never in this repository. If it's lost, updates stop: everyone has to uninstall the app, which deletes their data. If someone else gets it, they can sign an update that phones will accept. Running the first command again makes a different key and overwrites the old one.
+
+## Find your way around
+
+| Folder | What's in it |
+| --- | --- |
+| `src/app` | The screens. Each file is one screen, and its path is its address |
+| `src/components` | Pieces the screens share, such as the loaded bar and the set rows |
+| `src/db` | The database design and every query |
+| `src/lib` | Plain functions with no screens or database: dates, units, search, wording |
+| `src/state` | Connects screens to the database, and tracks which day and meal you're logging |
+| `scripts` | Builds `assets/reference.db`, the built-in list of foods and exercises |
+| `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database |
+
+Three rules keep the data trustworthy:
+
+- **Never edit a migration that has shipped.** Add a new step to the end of `src/db/schema.ts`.
+- **No value means unknown, not zero.** Totals then show a plus sign, as in "120+ g".
+- **Foods are copied, not linked.** The first time you log one, it moves into your own database, so a new food list never changes old days.
+
+## Rename the app
+
+The name and IDs are in `app.json`. You can change the name whenever you like. Leave the IDs (`app.openfitness`) alone once anyone uses the app: with a new ID, phones treat it as a different app that has none of the old data.
+
+## License
+
+Copyright © 2026 the OpenFitness contributors.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It comes with no warranty. See [LICENSE](LICENSE).
+
+**App store exception.** As an additional permission under section 7 of that license, you may distribute this program through an app store whose terms add restrictions the license doesn't allow, as long as the complete source code of that version is also available under the license from somewhere without those restrictions.
+
+By contributing, you agree to license your work on these same terms, including the exception.
+
+## Credits
+
+- Foods: [USDA FoodData Central](https://fdc.nal.usda.gov), public domain
+- Exercises: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain
+- Numbers and titles: Archivo Black, SIL Open Font License
+- Icons: Ionicons, MIT License

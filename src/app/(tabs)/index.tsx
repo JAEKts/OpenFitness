@@ -2,57 +2,73 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Goals } from '@/components/goals';
 import { LoadedBar } from '@/components/loaded-bar';
 import { Big, Button, Header, IconButton, type IconName, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { addTotals, type Entry, getEntries, getMeals, type Meal } from '@/db/diary';
-import { getWeightUnit } from '@/db/profile';
-import { getExercises, type LoggedExercise, startWorkout, type WorkoutSummary, workoutsOn } from '@/db/workouts';
-import { addDays, dayLabel, today, workoutName } from '@/lib/dates';
+import { getNetCarbs, getWeightUnit } from '@/db/profile';
+import { getExercises, type LoggedExercise } from '@/db/sets';
+import { getTargets } from '@/db/targets';
+import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
+import { addDays, dayLabel, duration, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { amountText } from '@/lib/portions';
 import { summarise } from '@/lib/set-summary';
 import { showWeight, type WeightUnit } from '@/lib/units';
-import { useQuery, useSave } from '@/state/database';
+import { useQuery } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
 import { useTheme } from '@/theme';
 
 export default function Today() {
   const { day, isToday, setDay } = useLogTarget();
-  const { meals, entries, workouts, weighIn, unit } = useQuery(
+  const { meals, entries, workouts, weighIn, unit, targets, net } = useQuery(
     ({ db }) => ({
       meals: getMeals(db),
       entries: getEntries(db, day),
-      workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, workout.id) })),
+      workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, 'workout', workout.id) })),
       weighIn: getWeighIn(db, day),
       unit: getWeightUnit(db),
+      targets: getTargets(db, day),
+      net: getNetCarbs(db),
     }),
     [day],
   );
-  const totals = addTotals(entries);
+  const totals = addTotals(entries, net);
+  const carbsName = net ? 'net carbs' : 'carbs';
 
   return (
     <Page
       header={
         <Header title={dayLabel(day)}>
           <IconButton label="Day before" icon="chevron-back" onPress={() => setDay(addDays(day, -1))} />
-          {!isToday && (
-            <IconButton label="Day after" icon="chevron-forward" onPress={() => setDay(addDays(day, 1))} />
-          )}
+          {!isToday && <IconButton label="Day after" icon="chevron-forward" onPress={() => setDay(addDays(day, 1))} />}
           <IconButton label="Settings" icon="settings-outline" onPress={() => router.push('/settings')} />
         </Header>
       }>
       {!isToday && <Button look="plain" label="Go to today" onPress={() => setDay(today())} />}
-      <View style={styles.energy}>
-        <Big size={52}>
-          {showNumber(totals.kcal.amount)}
-          {totals.kcal.atLeast && '+'}
-        </Big>
-        <Txt kind="section" quiet>
-          kcal
-        </Txt>
-      </View>
-      <LoadedBar totals={totals} />
+      {targets ? (
+        <Goals totals={totals} targets={targets} carbsName={carbsName} />
+      ) : (
+        <>
+          <View style={styles.energy}>
+            <Big size={52}>
+              {showNumber(totals.kcal.amount)}
+              {totals.kcal.atLeast && '+'}
+            </Big>
+            <Txt kind="section" quiet>
+              kcal
+            </Txt>
+          </View>
+          <LoadedBar totals={totals} carbsName={carbsName} />
+          <Button
+            look="plain"
+            icon="flag-outline"
+            label="Set a calorie target"
+            onPress={() => router.push('/targets')}
+          />
+        </>
+      )}
 
       <View style={styles.sections}>
         {meals.map((meal) => (
@@ -136,7 +152,6 @@ function MealSection({ meal, entries }: { meal: Meal; entries: Entry[] }) {
 type Props = { workouts: (WorkoutSummary & { done: LoggedExercise[] })[]; unit: WeightUnit; canStart: boolean };
 
 function WorkoutSection({ workouts, unit, canStart }: Props) {
-  const save = useSave();
   const running = workouts.some((workout) => workout.finishedAt === null);
   if (workouts.length === 0 && !canStart) return null;
   return (
@@ -147,10 +162,7 @@ function WorkoutSection({ workouts, unit, canStart }: Props) {
             title="Workout"
             icon="add"
             action="Start workout"
-            onPress={() => {
-              const id = save(({ db }) => startWorkout(db, today(), workoutName(new Date())));
-              router.push({ pathname: '/workout/[id]', params: { id } });
-            }}
+            onPress={() => router.navigate({ pathname: '/workouts', params: { view: 'start' } })}
           />
         )}
         {workouts.map((workout) => (
@@ -163,7 +175,9 @@ function WorkoutSection({ workouts, unit, canStart }: Props) {
               <Txt kind="section" style={styles.grow}>
                 {workout.name}
               </Txt>
-              <Txt quiet>{workout.finishedAt === null ? 'In progress' : minutes(workout)}</Txt>
+              <Txt quiet>
+                {workout.finishedAt === null ? 'In progress' : duration(workout.startedAt, workout.finishedAt)}
+              </Txt>
             </View>
             {workout.done.map((exercise) => (
               <View key={exercise.id}>
@@ -179,11 +193,6 @@ function WorkoutSection({ workouts, unit, canStart }: Props) {
       <Rule />
     </>
   );
-}
-
-function minutes({ startedAt, finishedAt }: WorkoutSummary): string {
-  const spent = Math.round((Date.parse(finishedAt!) - Date.parse(startedAt)) / 60_000);
-  return spent < 1 ? 'Under a minute' : `${spent} min`;
 }
 
 const styles = StyleSheet.create({

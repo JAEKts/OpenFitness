@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { crc32, deflateRawSync } from 'node:zlib';
 
-import { build, type Lists } from '../scripts/build-reference.ts';
+import { build, type Lists, readExercises } from '../scripts/build-reference.ts';
 import { readStandardReference, readSurveyFoods, type UsdaNutrient } from '../scripts/usda.ts';
 import { setUp } from '../src/db/setup.ts';
 import type { Db } from '../src/db/types.ts';
@@ -14,7 +14,11 @@ export function wrap(file: DatabaseSync): Db {
   const flat = (params: unknown[]) => params.flat() as SQLInputValue[];
   const db = {
     execSync: (sql: string) => file.exec(sql),
-    getAllSync: (sql: string, ...params: unknown[]) => file.prepare(sql).all(...flat(params)).map((r) => ({ ...r })),
+    getAllSync: (sql: string, ...params: unknown[]) =>
+      file
+        .prepare(sql)
+        .all(...flat(params))
+        .map((r) => ({ ...r })),
     getFirstSync: (sql: string, ...params: unknown[]) => {
       const row = file.prepare(sql).get(...flat(params));
       return row ? { ...row } : null;
@@ -69,7 +73,7 @@ export function zip(files: Record<string, string>): Buffer {
   return Buffer.concat([...parts, ...index, end]);
 }
 
-const fixture = (name: string) => readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8');
+export const fixture = (name: string) => readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8');
 
 /** Rounded, made-up values in USDA's own file layouts. For tests only. */
 export function sampleLists(): Lists {
@@ -81,14 +85,14 @@ export function sampleLists(): Lists {
   return { survey, standard: readStandardReference(zip(files), nutrients), nutrients };
 }
 
-const exercises = JSON.parse(readFileSync(join(import.meta.dirname, '../data/exercises.json'), 'utf8'));
+export const emptyDatabase = () => wrap(new DatabaseSync(':memory:'));
 
 /** A fresh user database and food list, as on a phone's first run. */
 export function freshPhone() {
   const folder = mkdtempSync(join(tmpdir(), 'openfitness-'));
-  build(join(folder, 'reference.db'), exercises, sampleLists());
+  build(join(folder, 'reference.db'), readExercises(), sampleLists());
   const ref = wrap(new DatabaseSync(join(folder, 'reference.db'), { readOnly: true }));
-  const db = wrap(new DatabaseSync(':memory:'));
+  const db = emptyDatabase();
   setUp(db, ref, 'kg');
   return { db, ref, cleanUp: () => rmSync(folder, { recursive: true, force: true }) };
 }

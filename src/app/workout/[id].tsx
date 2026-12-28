@@ -3,34 +3,49 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Elapsed } from '@/components/elapsed';
-import { SetHeadings, SetRow } from '@/components/set-row';
+import { ExerciseSets } from '@/components/exercise-sets';
+import { workoutTotals } from '@/components/history';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
+import { records } from '@/db/history';
 import { getWeightUnit } from '@/db/profile';
+import { getExercises } from '@/db/sets';
+import { getTemplate, goesBeyondTemplate, updateTemplate } from '@/db/templates';
 import {
-  addSet,
-  discardWorkout,
+  currentWorkout,
   finishWorkout,
-  getExercises,
+  getSummary,
   getWorkout,
-  type LoggedExercise,
-  removeExercise,
-  removeSet,
+  lastTime,
+  removeWorkout,
+  startWorkout,
 } from '@/db/workouts';
-import { dayLabel } from '@/lib/dates';
+import { clockTime, dayLabel, today } from '@/lib/dates';
+import { goBack } from '@/lib/go-back';
 import { useQuery, useSave } from '@/state/database';
 
-type Asking =
-  | { about: 'finish' | 'nothing ticked' | 'workout' }
-  | { about: 'exercise'; exercise: LoggedExercise }
-  | { about: 'set'; id: string; number: number; name: string };
+/** What the page is asking about, one sheet at a time. */
+type Asking = 'finish' | 'nothing ticked' | 'options' | 'delete' | 'update template' | 'save template';
 
-export default function LiveWorkout() {
+export default function WorkoutPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const save = useSave();
   const [asking, setAsking] = useState<Asking | null>(null);
-  const { workout, exercises, unit } = useQuery(
-    ({ db }) => ({ workout: getWorkout(db, id), exercises: getExercises(db, id), unit: getWeightUnit(db) }),
+  const { workout, exercises, last, template, isNew, unit } = useQuery(
+    ({ db }) => {
+      const found = getWorkout(db, id);
+      const list = found ? getExercises(db, 'workout', id) : [];
+      const template = found?.templateId ? getTemplate(db, found.templateId) : null;
+      return {
+        workout: found,
+        exercises: list,
+        last: list.map(({ exerciseId }) => lastTime(db, exerciseId, found!)),
+        template,
+        /** Whether it went beyond the template. Only asked about once it's over. */
+        isNew: template !== null && goesBeyondTemplate(db, template.id, id),
+        unit: getWeightUnit(db),
+      };
+    },
     [id],
   );
   const running = workout?.finishedAt === null;
@@ -38,144 +53,180 @@ export default function LiveWorkout() {
   const unticked = sets.filter((set) => !set.done).length;
 
   const close = () => setAsking(null);
-  const leave = () => router.dismissTo('/');
-  const goAddExercise = () => router.push({ pathname: '/add-exercise', params: { workout: id } });
+  const leave = () => {
+    close();
+    router.dismissTo('/');
+  };
 
   function finish() {
     save(({ db }) => finishWorkout(db, id));
-    leave();
+    if (isNew) setAsking('update template');
+    else if (!template) setAsking('save template');
+    else leave();
   }
 
   function askToFinish() {
-    if (unticked === sets.length) setAsking({ about: 'nothing ticked' });
-    else if (unticked > 0) setAsking({ about: 'finish' });
+    if (unticked === sets.length) setAsking('nothing ticked');
+    else if (unticked > 0) setAsking('finish');
     else finish();
   }
 
-  function discard() {
-    leave();
-    save(({ db }) => discardWorkout(db, id));
+  function remove() {
+    // From today's page or from the history, whichever this was opened from.
+    if (running) leave();
+    else goBack();
+    save(({ db }) => removeWorkout(db, id));
+  }
+
+  function saveAsTemplate() {
+    close();
+    router.push({ pathname: '/name', params: { of: 'template-from', id } });
+  }
+
+  if (!workout) {
+    return (
+      <Page header={<Header back title="Workout" />}>
+        <Txt>This workout was deleted.</Txt>
+      </Page>
+    );
   }
 
   return (
     <Page
       header={
-        <Header back title={workout?.name ?? 'Workout'}>
-          <IconButton label="Workout options" icon="ellipsis-horizontal" onPress={() => setAsking({ about: 'workout' })} />
+        <Header back title={workout.name}>
+          <IconButton label="Workout options" icon="ellipsis-horizontal" onPress={() => setAsking('options')} />
         </Header>
       }>
-      {workout && (
-        <View style={styles.status}>
-          {running ? <Elapsed since={workout.startedAt} /> : <Txt quiet>{dayLabel(workout.day)}</Txt>}
-        </View>
-      )}
+      {running ? <Elapsed since={workout.startedAt} /> : <Finished id={id} />}
+      {workout.notes && <Txt style={styles.notes}>{workout.notes}</Txt>}
 
-      {exercises.map((exercise) => (
-        <View key={exercise.id} style={styles.exercise}>
-          <View style={styles.name}>
-            <Txt kind="section" style={styles.grow}>
-              {exercise.name}
-            </Txt>
-            <IconButton
-              label={`${exercise.name} options`}
-              icon="ellipsis-horizontal"
-              onPress={() => setAsking({ about: 'exercise', exercise })}
-            />
-          </View>
-          {exercise.sets.length > 0 && <SetHeadings tracking={exercise.tracking} unit={unit} />}
-          {exercise.sets.map((set, i) => (
-            <SetRow
-              key={set.id}
-              set={set}
-              number={i + 1}
-              tracking={exercise.tracking}
-              unit={unit}
-              onOptions={() => setAsking({ about: 'set', id: set.id, number: i + 1, name: exercise.name })}
-            />
-          ))}
-          <Button
-            look="plain"
-            icon="add"
-            label="Add set"
-            accessibilityLabel={`Add set to ${exercise.name}`}
-            onPress={() => save(({ db }) => addSet(db, exercise.id))}
-          />
-          <Rule />
-        </View>
+      {exercises.map((exercise, i) => (
+        <ExerciseSets key={exercise.id} holder="workout" exercise={exercise} lastSets={last[i]} unit={unit} />
       ))}
 
       <View style={styles.actions}>
-        {exercises.length === 0 && <Txt quiet>Add your first exercise, then log each set as you go.</Txt>}
+        {exercises.length === 0 && <Txt quiet>Add your first exercises, then log each set as you go.</Txt>}
         <Button
           icon="add"
-          label="Add exercise"
+          label="Add exercises"
           look={exercises.length === 0 ? 'filled' : 'outlined'}
-          onPress={goAddExercise}
+          onPress={() => router.push({ pathname: '/add-exercise', params: { holder: 'workout', id } })}
         />
         {running && exercises.length > 0 && <Button label="Finish workout" onPress={askToFinish} />}
       </View>
 
       <Sheet
-        open={asking?.about === 'finish'}
+        open={asking === 'finish'}
         onClose={close}
         title="Finish workout?"
         text={
-          unticked === 1 ? 'One set isn’t ticked, so it will be left out.' : `${unticked} sets aren’t ticked, so they will be left out.`
+          unticked === 1
+            ? 'One set isn’t ticked, so it will be left out.'
+            : `${unticked} sets aren’t ticked, so they will be left out.`
         }>
         <Button label="Finish workout" onPress={finish} />
         <Button look="outlined" label="Keep going" onPress={close} />
       </Sheet>
       <Sheet
-        open={asking?.about === 'nothing ticked'}
+        open={asking === 'nothing ticked'}
         onClose={close}
         title="Nothing is ticked yet"
         text="Tick a set to count it, or discard this workout.">
         <Button label="Keep going" onPress={close} />
-        <Button look="outlined" icon="trash-outline" label="Discard workout" onPress={discard} />
+        <Button look="outlined" icon="trash-outline" label="Discard workout" onPress={remove} />
       </Sheet>
       <Sheet
-        open={asking?.about === 'workout'}
-        onClose={close}
-        title={workout?.name ?? 'Workout'}
-        text="Discarding removes the whole workout, with every set in it.">
-        <Button look="outlined" icon="trash-outline" label="Discard workout" onPress={discard} />
+        open={asking === 'update template'}
+        onClose={leave}
+        title={`Update the ${template?.name ?? ''} template?`}
+        text="Next time, it will start with today’s weights and reps, and anything you added. What you skipped stays in it.">
+        <Button
+          label="Update template"
+          onPress={() => {
+            save(({ db }) => updateTemplate(db, template!.id, id));
+            leave();
+          }}
+        />
+        <Button look="outlined" label="Keep it as it was" onPress={leave} />
       </Sheet>
       <Sheet
-        open={asking?.about === 'exercise'}
-        onClose={close}
-        title={asking?.about === 'exercise' ? asking.exercise.name : ''}>
+        open={asking === 'save template'}
+        onClose={leave}
+        title="Save it as a template?"
+        text="Next time, you can start with these exercises, weights and reps already filled in.">
+        <Button label="Save as template" onPress={saveAsTemplate} />
+        <Button look="outlined" label="No thanks" onPress={leave} />
+      </Sheet>
+      <Sheet open={asking === 'options'} onClose={close} title={workout.name}>
+        <Button
+          look="outlined"
+          label="Rename"
+          onPress={() => {
+            close();
+            router.push({ pathname: '/name', params: { of: 'workout', id } });
+          }}
+        />
+        {sets.some((set) => set.done) && <Button look="outlined" label="Save as template" onPress={saveAsTemplate} />}
+        {!running && <DoAgain id={id} name={workout.name} onStart={close} />}
         <Button
           look="outlined"
           icon="trash-outline"
-          label="Remove from workout"
-          onPress={() => {
-            if (asking?.about === 'exercise') save(({ db }) => removeExercise(db, asking.exercise.id));
-            close();
-          }}
+          label={running ? 'Discard workout' : 'Delete workout'}
+          onPress={() => setAsking('delete')}
         />
       </Sheet>
       <Sheet
-        open={asking?.about === 'set'}
+        open={asking === 'delete'}
         onClose={close}
-        title={asking?.about === 'set' ? `${asking.name}, set ${asking.number}` : ''}>
-        <Button
-          look="outlined"
-          icon="trash-outline"
-          label="Remove set"
-          onPress={() => {
-            if (asking?.about === 'set') save(({ db }) => removeSet(db, asking.id));
-            close();
-          }}
-        />
+        title={running ? 'Discard this workout?' : 'Delete this workout?'}
+        text="Every set in it goes too.">
+        <Button icon="trash-outline" label={running ? 'Discard workout' : 'Delete workout'} onPress={remove} />
+        <Button look="outlined" label="Keep it" onPress={close} />
       </Sheet>
     </Page>
   );
 }
 
+/** When it was, how long it took, and what it added up to. */
+function Finished({ id }: { id: string }) {
+  const { summary, beaten, unit } = useQuery(
+    ({ db }) => ({
+      summary: getSummary(db, id),
+      beaten: records(db, id).get(id)?.size ?? 0,
+      unit: getWeightUnit(db),
+    }),
+    [id],
+  );
+  if (!summary) return null;
+  return (
+    <View>
+      <Txt quiet>
+        {dayLabel(summary.day)} at {clockTime(summary.startedAt)}
+      </Txt>
+      <Txt quiet>{workoutTotals(summary, beaten, unit)}</Txt>
+    </View>
+  );
+}
+
+function DoAgain({ id, name, onStart }: { id: string; name: string; onStart: () => void }) {
+  const save = useSave();
+  const busy = useQuery(({ db }) => currentWorkout(db), []);
+  return (
+    <Button
+      look="outlined"
+      label={busy ? `Finish ${busy.name} to do this again` : 'Do it again'}
+      disabled={busy !== null}
+      onPress={() => {
+        onStart();
+        const next = save(({ db }) => startWorkout(db, today(), name, { holder: 'workout', id }));
+        router.push({ pathname: '/workout/[id]', params: { id: next } });
+      }}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
-  status: { paddingBottom: 4 },
-  exercise: { paddingTop: 10 },
-  name: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grow: { flex: 1 },
+  notes: { paddingTop: 8 },
   actions: { gap: 12, paddingTop: 20 },
 });

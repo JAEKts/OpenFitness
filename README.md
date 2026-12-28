@@ -2,7 +2,15 @@
 
 An open source app for iPhone and Android that logs workouts, food and body weight in one place. Later it will use all three to work out how many calories you really burn, and steer you towards your goal. It works offline, needs no account and uses no Google services.
 
-This is stage 1. You can log sets in an empty workout, search foods and log amounts, and weigh in. Your data stays on the phone, and nothing backs it up yet.
+What works now:
+
+- **Workouts.** Templates with their own weights and reps, last time's numbers beside every set, warm-up, drop and failure sets, and a history with a calendar and your records.
+- **Exercises.** 950 of them, from A to Z or by muscle group, most with instructions, and each with every set you've done. You can add your own.
+- **Food.** 13,000 foods from USDA, and a day measured against your calorie and macro targets, with total or net carbs.
+- **Body weight.** One weigh-in a day.
+- **Your data.** Import your workouts from [Strong](https://www.strong.app). Save a copy of everything as one SQLite file, and restore it on any phone.
+
+Your data stays on the phone. Nothing backs it up by itself yet, so save a copy now and then, under Settings.
 
 ## Get started
 
@@ -96,11 +104,11 @@ npm run ios -- --device --configuration Release
 
 ## How releases work
 
-Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs the tests, downloads USDA's foods, builds the app, signs it and publishes it. Build 12 becomes version 0.1.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files alone don't start a build.
+Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs the tests, downloads USDA's foods, builds the app, signs it and publishes it. Build 12 becomes version 0.2.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files alone don't start a build.
 
 ### Try a change first
 
-In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services, logs [one day](.maestro/one-day.yaml) in the app, restarts it to check that nothing was lost, and saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
 
 ### The signing key
 
@@ -126,15 +134,20 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 | `src/db` | The database design and every query |
 | `src/lib` | Plain functions with no screens or database: dates, units, search, wording |
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging |
+| `data` | The exercise lists: the public one as it comes, and the common ones it lacks |
 | `scripts` | Builds `assets/reference.db`, the built-in list of foods and exercises, and runs the virtual phone test |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database |
-| `.maestro` | The day that the virtual phone logs |
+| `.maestro` | What the virtual phone does with the app |
 
 Three rules keep the data trustworthy:
 
 - **Never edit a migration that has shipped.** Add a new step to the end of `src/db/schema.ts`.
 - **No value means unknown, not zero.** Totals then show a plus sign, as in "120+ g".
 - **Foods are copied, not linked.** The first time you log one, it moves into your own database, so a new food list never changes old days.
+
+## Fix a food or exercise
+
+A better name for an exercise goes in `scripts/exercise-names.ts`, and a missing exercise in `data/more-exercises.json`. If a food search starts with something silly, fix it in `scripts/everyday-foods.ts`. Phones pick up the change with the next update, and keep everything logged under the old name.
 
 ## Rename the app
 
@@ -153,6 +166,6 @@ By contributing, you agree to license your work on these same terms, including t
 ## Credits
 
 - Foods: [USDA FoodData Central](https://fdc.nal.usda.gov), public domain
-- Exercises: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain
+- Exercises: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain, with friendlier names from `scripts/exercise-names.ts`
 - Numbers and titles: Archivo Black, SIL Open Font License
 - Icons: Ionicons, MIT License

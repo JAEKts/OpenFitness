@@ -1,6 +1,7 @@
 # Logs one day in the app on a virtual phone, then restarts it to check that nothing was lost.
 # GitHub runs this from .github/workflows/virtual-phone.yml. To run it on your own computer, install
-# Maestro (https://maestro.dev), start an emulator with the app on it, and run: maestro test .maestro
+# Maestro (https://maestro.dev), start an emulator with the app on it, and run:
+#   maestro test .maestro/one-day.yaml
 appId: app.openfitness
 ---
 - launchApp:
@@ -20,55 +21,96 @@ appId: app.openfitness
 - tapOn: Save
 - assertVisible: 180\.5 (lb|kg)
 
-# Breakfast, from USDA's real food list
+# A calorie target. The macros fill themselves in.
 - scrollUntilVisible:
-    element: Add food to breakfast
+    element: Set a calorie target
     direction: UP
+- tapOn: Set a calorie target
+- inputText: '2987'
+- hideKeyboard
+- takeScreenshot: 03-targets
+- tapOn: Save targets
+- assertVisible: of 2,987 kcal
+
+# Breakfast, from USDA's real food list
 - tapOn: Add food to breakfast
 - tapOn: Search foods
 - inputText: egg
 - extendedWaitUntil:
     visible: Egg, whole, boiled or poached
     timeout: 20000
-- takeScreenshot: 03-food-search
+- takeScreenshot: 04-food-search
 - tapOn: Egg, whole, boiled or poached
 - tapOn: 1 egg, .*
 - tapOn: More
-- takeScreenshot: 04-amount
+- takeScreenshot: 05-amount
 - tapOn: Add to breakfast
 - tapOn: Today
 - assertVisible: Egg, whole, boiled or poached
-- takeScreenshot: 05-breakfast-logged
+- takeScreenshot: 06-breakfast-logged
 
-# A workout with one set
+# A template with two exercises
+- tapOn: Workouts
+- takeScreenshot: 07-no-templates
+- tapOn: New template
+- inputText: Push
+- tapOn: Create template
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: bench press
+- tapOn: Bench Press \(Barbell\)
+- tapOn: Clear search
+- inputText: plank
+- tapOn: Plank, Abdominals.*
+- takeScreenshot: 08-choose-exercises
+- tapOn: Add 2 exercises
+- tapOn: Set 1 weight in .*
+- inputText: '95'
+- tapOn: Set 1 reps
+- inputText: '12'
+- hideKeyboard
+- tapOn: Add set to Bench Press \(Barbell\)
+- takeScreenshot: 09-template
+
+# The workout starts with the template's numbers. An added set is the only thing that's new.
 - scrollUntilVisible:
     element: Start workout
 - tapOn: Start workout
-- tapOn: Add exercise
-- tapOn: Search exercises
-- inputText: squat
-- tapOn: Barbell Squat
-- tapOn: Set 1 weight in .*
-- inputText: '225'
-- tapOn: Set 1 reps
-- inputText: '5'
-- tapOn: Set 1 done
-- takeScreenshot: 06-set-done
-- hideKeyboard
+- tapOn:
+    text: Set 1 done
+    index: 0
+- tapOn: Set 2 done
+- tapOn: Add set to Bench Press \(Barbell\)
+- tapOn: Set 3 done
+- takeScreenshot: 10-workout
+- scrollUntilVisible:
+    element: Finish workout
 - tapOn: Finish workout
-- extendedWaitUntil:
-    visible: Barbell Squat
-    timeout: 10000
-- takeScreenshot: 07-workout-finished
+- assertVisible: One set isn’t ticked.*
+- tapOn: Finish workout
+- assertVisible: Update the Push template\?
+- takeScreenshot: 11-update-template
+- tapOn: Update template
+- scrollUntilVisible:
+    element: Bench Press \(Barbell\)
+- takeScreenshot: 12-workout-finished
 
 # Everything has to survive a restart
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: Egg, whole, boiled or poached
+    visible: of 2,987 kcal
     timeout: 60000
-- takeScreenshot: 08-after-restart
+- assertVisible: Egg, whole, boiled or poached
+- takeScreenshot: 13-after-restart
 - scrollUntilVisible:
     element: 180\.5 (lb|kg)
-- assertVisible: Barbell Squat
-- takeScreenshot: 09-after-restart-lower
+- assertVisible: Bench Press \(Barbell\)
+- tapOn: Workouts
+- tapOn: History
+- assertVisible: 3 × Bench Press \(Barbell\)
+- takeScreenshot: 14-history
+- tapOn: Start
+- tapOn: Push
+- assertVisible: 3 × Bench Press \(Barbell\)
+- takeScreenshot: 15-template-updated

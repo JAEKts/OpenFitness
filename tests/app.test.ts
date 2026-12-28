@@ -3,28 +3,15 @@ import { after, test } from 'node:test';
 
 import { getWeighIn, lastWeighIn, removeWeighIn, saveWeighIn } from '../src/db/body.ts';
 import { addEntry, addTotals, changeEntry, getEntries, lastAmount, removeEntry } from '../src/db/diary.ts';
+import { allExercises } from '../src/db/exercises.ts';
 import { foodCount, getFood, recentFoods, scaleMacros, searchFoods } from '../src/db/foods.ts';
 import { getWeightUnit, setWeightUnit } from '../src/db/profile.ts';
 import { migrations } from '../src/db/schema.ts';
 import { setUp } from '../src/db/setup.ts';
+import { getTargets, setTargets } from '../src/db/targets.ts';
 import { newId } from '../src/db/types.ts';
-import {
-  addExercise,
-  addSet,
-  allExercises,
-  createExercise,
-  currentWorkout,
-  discardWorkout,
-  finishWorkout,
-  getExercises,
-  recentWorkouts,
-  removeExercise,
-  removeSet,
-  saveSetValue,
-  startWorkout,
-  tickSet,
-  workoutsOn,
-} from '../src/db/workouts.ts';
+import { macroKcal, suggestMacros, toGrams, toPercent } from '../src/lib/macros.ts';
+import { readExercises } from '../scripts/build-reference.ts';
 import { freshPhone } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
@@ -38,17 +25,18 @@ after(() => phones.forEach((p) => p.cleanUp()));
 const near = (actual: number | null | undefined, expected: number) =>
   assert.ok(Math.abs((actual ?? NaN) - expected) < 0.01, `${actual} should be about ${expected}`);
 const day = '2026-12-27';
+const exerciseCount = readExercises().length;
 
 test('a first run builds the database, and later runs leave it alone', () => {
   const { db, ref } = phone();
   assert.equal(db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!.user_version, migrations.length);
-  assert.equal(allExercises(db).length, 897);
+  assert.equal(allExercises(db).length, exerciseCount);
   assert.equal(getWeightUnit(db), 'kg');
 
   setWeightUnit(db, 'lb');
   setUp(db, ref, 'kg');
   assert.equal(getWeightUnit(db), 'lb', 'a second run must not reset a setting');
-  assert.equal(allExercises(db).length, 897);
+  assert.equal(allExercises(db).length, exerciseCount);
 
   db.execSync('PRAGMA user_version = 99');
   assert.throws(() => setUp(db, ref, 'kg'), /newer version/);
@@ -103,13 +91,16 @@ test('logging a food copies it, and the day adds up', () => {
   assert.equal(totals.kcal.atLeast, false);
 
   // The database's own daily total, used by later stages, has to agree.
-  const view = db.getFirstSync<{ kcal: number; protein_g: number }>('SELECT * FROM v_day_food WHERE log_date = ?', day)!;
+  const view = db.getFirstSync<{ kcal: number; protein_g: number }>(
+    'SELECT * FROM v_day_food WHERE log_date = ?',
+    day,
+  )!;
   near(view.kcal, totals.kcal.amount);
   near(view.protein_g, totals.protein.amount);
 
   // The copy matches the original, nutrient for nutrient.
   const copied = getFood(db, ref, egg!.id)!;
-  assert.deepEqual(copied.per100, { kcal: 155, protein: 12.6, carbs: 1.1, fat: 10.6 });
+  assert.deepEqual(copied.per100, { kcal: 155, protein: 12.6, carbs: 1.1, fibre: 0, fat: 10.6 });
   assert.equal(copied.portions.length, 5);
   assert.deepEqual(scaleMacros(copied.per100, 50).kcal, 77.5);
 
@@ -120,7 +111,10 @@ test('logging a food copies it, and the day adds up', () => {
 
   removeEntry(db, oatsEntry);
   assert.equal(getEntries(db, day).length, 1);
-  assert.deepEqual(recentFoods(db).map((food) => food.id), [egg!.id]);
+  assert.deepEqual(
+    recentFoods(db).map((food) => food.id),
+    [egg!.id],
+  );
   assert.equal(getEntries(db, '2026-12-26').length, 0);
 });
 
@@ -138,71 +132,57 @@ test('plain ingredients keep their extra nutrients', () => {
 });
 
 test('a missing value makes a total "at least", never a quiet zero', () => {
-  const known = { kcal: 100, protein: 10, carbs: 5, fat: 2 };
+  const known = { kcal: 100, protein: 10, carbs: 5, fibre: 1, fat: 2 };
   const totals = addTotals([known, { ...known, protein: null }]);
   assert.deepEqual(totals.protein, { amount: 10, atLeast: true });
   assert.deepEqual(totals.kcal, { amount: 200, atLeast: false });
   assert.equal(scaleMacros({ ...known, fat: null }, 50).fat, null);
 });
 
-test('a workout from start to finish', () => {
-  const { db } = phone();
-  const find = (name: string) => allExercises(db).find((e) => e.name === name)!;
-  const id = startWorkout(db, day, 'Evening workout');
-  assert.equal(startWorkout(db, day, 'Another'), id, 'only one workout runs at a time');
-  assert.equal(currentWorkout(db)!.id, id);
-
-  const squat = addExercise(db, id, find('Barbell Full Squat').id);
-  const [first] = getExercises(db, id)[0]!.sets;
-  saveSetValue(db, first!.id, 'weight', 100, 'kg');
-  saveSetValue(db, first!.id, 'reps', 5, 'kg');
-  tickSet(db, first!.id, true);
-
-  const second = addSet(db, squat);
-  assert.deepEqual(getExercises(db, id)[0]!.sets[1], {
-    id: second, weight: 100, weightUnit: 'kg', reps: 5, distance_m: null, duration_s: null, done: false,
-  });
-  saveSetValue(db, second, 'weight', 225, 'lb');
-  tickSet(db, second, true);
-  addSet(db, squat); // never ticked
-  const extra = addSet(db, squat);
-  removeSet(db, extra);
-
-  addExercise(db, id, find('Plank').id); // never ticked
-  const dropped = addExercise(db, id, find('Barbell Deadlift').id);
-  removeExercise(db, dropped);
-  assert.deepEqual(getExercises(db, id).map((e) => e.name), ['Barbell Full Squat', 'Plank']);
-
-  finishWorkout(db, id);
-  assert.equal(currentWorkout(db), null);
-  const [done] = recentWorkouts(db);
-  assert.equal(done!.sets, 2);
-  assert.equal(done!.exercises, 1);
-  near(done!.volumeKg, 100 * 5 + 225 * 0.45359237 * 5);
-  assert.deepEqual(getExercises(db, id).map((e) => [e.name, e.sets.length]), [['Barbell Full Squat', 2]]);
-  assert.equal(getExercises(db, id)[0]!.sets[1]!.weight, 225, 'pounds stay pounds');
-  assert.equal(workoutsOn(db, day).length, 1);
-  assert.equal(find('Barbell Full Squat').timesUsed, 1);
-  assert.equal(find('Plank').timesUsed, 0);
-
-  // Food, training and body weight line up by date for the later stages.
-  saveWeighIn(db, day, 82.4, 'kg');
-  const row = db.getFirstSync<{ day_type: string; working_sets: number; weight_kg: number }>(
-    'SELECT * FROM v_day WHERE log_date = ?',
-    day,
-  )!;
-  assert.deepEqual([row.day_type, row.working_sets, row.weight_kg], ['training', 2, 82.4]);
+test('net carbs leave out the fibre', () => {
+  const oats = { kcal: 71, protein: 2.5, carbs: 12, fibre: 1.7, fat: 1.5 };
+  const noFibreValue = { ...oats, fibre: null };
+  near(addTotals([oats, oats]).carbs.amount, 24);
+  near(addTotals([oats, oats], true).carbs.amount, 20.6);
+  near(addTotals([oats, noFibreValue], true).carbs.amount, 22.3);
+  assert.equal(addTotals([{ ...oats, carbs: null }], true).carbs.atLeast, true);
 });
 
-test('discarded workouts leave no trace on the day', () => {
+test('a new target counts from the day it was set', () => {
   const { db } = phone();
-  const id = startWorkout(db, day, 'Morning workout');
-  const own = createExercise(db, 'Zercher carry', 'weight_reps');
-  addExercise(db, id, own);
-  discardWorkout(db, id);
-  assert.equal(currentWorkout(db), null);
-  assert.deepEqual(workoutsOn(db, day), []);
-  assert.equal(allExercises(db).find((e) => e.id === own)!.timesUsed, 0);
+  assert.equal(getTargets(db, day), null);
+  const first = { kcal: 2987, protein: 187, carbs: 336, fat: 99.6 };
+  setTargets(db, '2026-12-20', first);
+  assert.deepEqual(getTargets(db, '2026-12-20'), first);
+  assert.deepEqual(getTargets(db, '2027-06-01'), first);
+  assert.deepEqual(getTargets(db, '2026-12-01'), first, 'days before the first target are shown with it');
+
+  const second = { ...first, kcal: 3200 };
+  setTargets(db, day, { ...first, kcal: 3100 });
+  setTargets(db, day, second); // changed again on the same day
+  assert.deepEqual(getTargets(db, day), second);
+  assert.deepEqual(getTargets(db, '2026-12-26'), first, 'older days keep theirs');
+
+  setTargets(db, '2027-01-05', null);
+  assert.equal(getTargets(db, '2027-01-05'), null);
+  assert.deepEqual(getTargets(db, '2027-01-04'), second);
+  assert.equal(
+    db.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM nutrient_target WHERE deleted_at IS NULL')!.n,
+    12,
+  );
+});
+
+test('macros convert between grams and percent, and have a sensible start', () => {
+  const percent = { protein: 25, carbs: 45, fat: 30 };
+  const grams = toGrams(percent, 2987.3);
+  near(grams.protein, 186.71);
+  near(grams.carbs, 336.07);
+  near(grams.fat, 99.58);
+  near(macroKcal(grams), 2987.3);
+  assert.deepEqual(Object.values(toPercent(grams, 2987.3)).map(Math.round), [25, 45, 30]);
+  assert.deepEqual(suggestMacros(3000, 80), { protein: 128, fat: 100, carbs: 397 });
+  assert.equal(suggestMacros(2000, null).protein, 125);
+  assert.ok(suggestMacros(1500, 150).protein <= 132, 'never most of the energy');
 });
 
 test('one weigh-in a day, replaced rather than repeated', () => {

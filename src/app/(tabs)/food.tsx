@@ -6,7 +6,7 @@ import { SearchBox } from '@/components/search-box';
 import { Header, Page, Rule, Txt } from '@/components/ui';
 import { getMeals } from '@/db/diary';
 import { foodCount, type FoodResult, recentFoods, searchFoods } from '@/db/foods';
-import { dayLabel } from '@/lib/dates';
+import { dayInText } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { useQuery } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
@@ -26,7 +26,8 @@ export default function Food() {
   let empty = `Search ${showNumber(count)} foods. The ones you log will show up here.`;
   if (search) empty = `Nothing matches “${search}”. Try one plain word, such as “bread” or “yogurt”.`;
   if (count === 0) {
-    empty = 'The food list isn’t built yet. On your computer, run “npm run foods” in the project folder, then reload the app.';
+    empty =
+      'The food list isn’t built yet. On your computer, run “npm run foods” in the project folder, then reload the app.';
   }
 
   return (
@@ -35,7 +36,7 @@ export default function Food() {
       header={
         <>
           <Header title="Add food">
-            <Txt quiet>{isToday ? meal : `${meal}, ${dayLabel(day).toLowerCase()}`}</Txt>
+            <Txt quiet>{isToday ? meal : `${meal}, ${dayInText(day)}`}</Txt>
           </Header>
           <SearchBox label="Search foods" value={text} onChange={setText} />
         </>

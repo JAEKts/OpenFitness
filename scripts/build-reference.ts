@@ -17,6 +17,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { plain, singular } from '../src/lib/text.ts';
 import type { Tracking } from '../src/lib/tracking.ts';
 import { alsoCalled, everyday } from './everyday-foods.ts';
+import { friendlyName } from './exercise-names.ts';
 import { readStandardReference, readSurveyFoods, unzip, type UsdaFood, type UsdaNutrient } from './usda.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -53,7 +54,7 @@ CREATE TABLE food_nutrient (
   PRIMARY KEY (food_id, nutrient_id)
 ) STRICT, WITHOUT ROWID;
 CREATE TABLE exercise (
-  id TEXT PRIMARY KEY, name TEXT NOT NULL, tracking TEXT NOT NULL, equipment TEXT, instructions TEXT
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, tracking TEXT NOT NULL, kind TEXT NOT NULL, equipment TEXT, instructions TEXT
 ) STRICT;
 CREATE TABLE exercise_muscle (
   exercise_id TEXT NOT NULL, muscle TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (exercise_id, muscle)
@@ -70,6 +71,11 @@ type ListedExercise = {
   instructions: string[];
 };
 
+/** Common exercises the public list doesn't have, written for this app. */
+type OwnExercise = Omit<ListedExercise, 'force' | 'category'> & { tracking: Tracking; kind?: Kind };
+type Kind = 'strength' | 'cardio' | 'stretch';
+type Exercise = OwnExercise & { kind: Kind };
+
 /** The exercise list doesn't say how each one is measured, so work it out. */
 export function trackingFor({ name, category, equipment, force }: ListedExercise): Tracking {
   const holds = /plank|side bridge|crucifix|isometric|plate pinch|hand squeeze|balance/i;
@@ -85,6 +91,26 @@ export function trackingFor({ name, category, equipment, force }: ListedExercise
   if (['body only', 'bands', 'exercise ball'].includes(equipment ?? '')) return 'bodyweight_reps';
   const bare = equipment === 'other' && !/weighted/i.test(name);
   return bare && (category === 'plyometrics' || ownWeight.test(name)) ? 'bodyweight_reps' : 'weight_reps';
+}
+
+const kinds: Record<string, Kind> = { cardio: 'cardio', stretching: 'stretch' };
+
+/** Both exercise lists as one, with friendly names and the ids the app stores. */
+export function readExercises(): Exercise[] {
+  const read = <T>(name: string) => JSON.parse(readFileSync(join(root, 'data', name), 'utf8')) as T[];
+  const listed = read<ListedExercise>('exercises.json').map((exercise) => ({
+    ...exercise,
+    id: `fed:${exercise.id}`,
+    name: friendlyName(exercise),
+    tracking: trackingFor(exercise), // goes by the original name
+    kind: kinds[exercise.category] ?? 'strength',
+  }));
+  const own = read<OwnExercise>('more-exercises.json').map((exercise) => ({
+    ...exercise,
+    id: `own:${exercise.id}`,
+    kind: exercise.kind ?? 'strength',
+  }));
+  return [...listed, ...own];
 }
 
 export type Lists = { survey: UsdaFood[]; standard: UsdaFood[]; nutrients: Map<number, UsdaNutrient> };
@@ -115,19 +141,17 @@ function searchColumns(name: string) {
 }
 
 /** Writes the database, and returns how many foods had to be left out. */
-export function build(file: string, exercises: ListedExercise[], lists?: Lists): number {
+export function build(file: string, exercises: Exercise[], lists?: Lists): number {
   rmSync(file, { force: true });
   const db = new DatabaseSync(file);
   db.exec(`${schema} BEGIN`);
 
-  const addExercise = db.prepare('INSERT INTO exercise VALUES (?, ?, ?, ?, ?)');
+  const addExercise = db.prepare('INSERT INTO exercise VALUES (?, ?, ?, ?, ?, ?)');
   const addMuscle = db.prepare('INSERT OR IGNORE INTO exercise_muscle VALUES (?, ?, ?)');
-  for (const exercise of exercises) {
-    const id = `fed:${exercise.id}`;
-    const steps = exercise.instructions.join('\n') || null;
-    addExercise.run(id, exercise.name, trackingFor(exercise), exercise.equipment, steps);
-    for (const muscle of exercise.primaryMuscles) addMuscle.run(id, muscle, 'primary');
-    for (const muscle of exercise.secondaryMuscles) addMuscle.run(id, muscle, 'secondary');
+  for (const { id, name, tracking, kind, equipment, instructions, primaryMuscles, secondaryMuscles } of exercises) {
+    addExercise.run(id, name, tracking, kind, equipment, instructions.join('\n') || null);
+    for (const muscle of primaryMuscles) addMuscle.run(id, muscle, 'primary');
+    for (const muscle of secondaryMuscles) addMuscle.run(id, muscle, 'secondary');
   }
 
   let skipped = 0;
@@ -193,7 +217,7 @@ async function main() {
   const installing = process.argv.includes('--if-missing');
   if (installing && existsSync(file)) return;
 
-  const exercises = JSON.parse(readFileSync(join(root, 'data/exercises.json'), 'utf8')) as ListedExercise[];
+  const exercises = readExercises();
   let lists: Lists | undefined;
   if (!installing && !process.argv.includes('--no-foods')) {
     const nutrients = new Map<number, UsdaNutrient>();
@@ -209,18 +233,23 @@ async function main() {
 
   const foods = lists ? lists.survey.length + lists.standard.length - skipped : 0;
   const size = (statSync(file).size / 1e6).toFixed(1);
-  console.log(`assets/reference.db is ready: ${exercises.length} exercises and ${foods.toLocaleString()} foods, ${size} MB.`);
+  console.log(
+    `assets/reference.db is ready: ${exercises.length} exercises and ${foods.toLocaleString()} foods, ${size} MB.`,
+  );
   if (skipped > 0) console.log(`Left out ${skipped} foods with no value for energy, protein, carbohydrate or fat.`);
 
   const names = new Set([...(lists?.survey ?? []), ...(lists?.standard ?? [])].map(({ name }) => name));
   const unknown = lists ? everyday.filter((name) => !names.has(name)) : [];
-  if (unknown.length > 0) console.log(`Not in USDA's lists, so fix them in scripts/everyday-foods.ts: ${unknown.join('; ')}`);
+  if (unknown.length > 0)
+    console.log(`Not in USDA's lists, so fix them in scripts/everyday-foods.ts: ${unknown.join('; ')}`);
 }
 
 if (import.meta.main ?? process.argv[1] === import.meta.filename) {
   main().catch((error: Error) => {
     console.error(`\n${error.message}\n`);
-    console.error('The food list was not changed. The top of scripts/build-reference.ts says how to add the files by hand.');
+    console.error(
+      'The food list was not changed. The top of scripts/build-reference.ts says how to add the files by hand.',
+    );
     process.exit(1);
   });
 }

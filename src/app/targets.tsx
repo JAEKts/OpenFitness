@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { NumberBox } from '@/components/number-box';
+import { Button, Choice, Header, Page, Rule, Txt } from '@/components/ui';
+import { getWeighIn, lastWeighIn } from '@/db/body';
+import { getNetCarbs, getWeightUnit, setNetCarbs } from '@/db/profile';
+import { getTargets, setTargets } from '@/db/targets';
+import { today } from '@/lib/dates';
+import { goBack } from '@/lib/go-back';
+import {
+  type Grams,
+  kcalPerGram,
+  type Macro,
+  macroKcal,
+  macros,
+  suggestMacros,
+  toGrams,
+  toPercent,
+} from '@/lib/macros';
+import { showNumber } from '@/lib/numbers';
+import { convertWeight } from '@/lib/units';
+import { useQuery, useSave } from '@/state/database';
+import { useTheme } from '@/theme';
+
+const colours = { protein: 'red', carbs: 'blue', fat: 'yellow' } as const;
+const names = { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' };
+const each = (grams: Grams, change: (value: number, macro: Macro) => number): Grams => ({
+  protein: change(grams.protein, 'protein'),
+  carbs: change(grams.carbs, 'carbs'),
+  fat: change(grams.fat, 'fat'),
+});
+const tenths = (value: number) => Math.round(value * 10) / 10;
+
+/** The calories and macros to aim for each day. A change counts from today, not for days gone by. */
+export default function TargetsPage() {
+  const theme = useTheme();
+  const save = useSave();
+  const { saved, savedNet, weighIn, unit } = useQuery(
+    ({ db }) => ({
+      saved: getTargets(db, today()),
+      savedNet: getNetCarbs(db),
+      weighIn: getWeighIn(db, today()) ?? lastWeighIn(db, today()),
+      unit: getWeightUnit(db),
+    }),
+    [],
+  );
+  const [kcal, setKcal] = useState(saved?.kcal ?? null);
+  const [by, setBy] = useState<'grams' | 'percent'>('grams');
+  /** The macros in grams or percent, or null until they're changed by hand. */
+  const [own, setOwn] = useState<Grams | null>(saved && { protein: saved.protein, carbs: saved.carbs, fat: saved.fat });
+  const [net, setNet] = useState(savedNet);
+
+  const energy = kcal ?? 0;
+  const suggested = suggestMacros(energy, weighIn && convertWeight(weighIn.value, weighIn.unit, 'kg'));
+  const shown = own ?? (by === 'grams' ? suggested : each(toPercent(suggested, energy), Math.round));
+  const grams = by === 'grams' ? shown : toGrams(shown, energy);
+  const left = Math.round(energy - macroKcal(grams));
+  const adjusted = Math.max(0, grams.carbs + left / kcalPerGram.carbs);
+  const carbsName = net ? 'Net carbs' : 'Carbs';
+
+  function change(next: 'grams' | 'percent') {
+    if (own) setOwn(each(next === 'grams' ? grams : toPercent(grams, energy), tenths));
+    setBy(next);
+  }
+
+  return (
+    <Page header={<Header back title="Daily targets" />}>
+      <View style={styles.section}>
+        <View style={styles.energy}>
+          <NumberBox
+            kind="whole"
+            label="Calories a day"
+            value={kcal}
+            onChange={setKcal}
+            size={40}
+            autoFocus={saved === null}
+            style={styles.energyBox}
+          />
+          <Txt kind="section" quiet>
+            kcal a day
+          </Txt>
+        </View>
+        {energy === 0 && (
+          <Txt quiet>What you want to eat each day. Next, share it out between protein, carbs and fat.</Txt>
+        )}
+      </View>
+
+      {energy > 0 && (
+        <>
+          <Rule />
+          <View style={styles.section}>
+            <Choice
+              options={[
+                { value: 'grams', label: 'Grams' },
+                { value: 'percent', label: 'Percent' },
+              ]}
+              value={by}
+              onChange={change}
+            />
+            {macros.map((macro) => (
+              <View key={macro} style={styles.line}>
+                <View style={[styles.plate, { backgroundColor: theme[colours[macro]] }]} />
+                <Txt style={styles.grow}>{macro === 'carbs' ? carbsName : names[macro]}</Txt>
+                <NumberBox
+                  label={`${macro === 'carbs' ? carbsName : names[macro]} in ${by}`}
+                  value={tenths(shown[macro])}
+                  onChange={(value) => setOwn({ ...shown, [macro]: value ?? 0 })}
+                  style={styles.box}
+                />
+                <Txt quiet style={styles.unit}>
+                  {by === 'grams' ? 'g' : '%'}
+                </Txt>
+                <Txt quiet style={styles.other}>
+                  {by === 'grams' ? `${Math.round(toPercent(grams, energy)[macro])}%` : `${showNumber(grams[macro])} g`}
+                </Txt>
+              </View>
+            ))}
+            {Math.abs(left) <= Math.max(12, energy * 0.01) ? (
+              <Txt quiet>These add up to your calories.</Txt>
+            ) : (
+              <View>
+                <Txt>
+                  {left > 0
+                    ? `${showNumber(left)} kcal still to share out.`
+                    : `These add up to ${showNumber(-left)} kcal more than your calories.`}
+                </Txt>
+                <Button
+                  look="plain"
+                  label={`Set ${carbsName.toLowerCase()} to ${showNumber(adjusted)} g`}
+                  onPress={() => {
+                    const next = { ...grams, carbs: Math.round(adjusted) };
+                    setOwn(by === 'grams' ? next : each(toPercent(next, energy), tenths));
+                  }}
+                />
+              </View>
+            )}
+            {own === null && (
+              <Txt quiet>
+                A starting point:{' '}
+                {weighIn
+                  ? `${unit === 'kg' ? '1.6 g of protein for each kilogram' : '0.7 g of protein for each pound'} you weigh`
+                  : 'a quarter from protein'}
+                , 30% from fat, and the rest from carbs. Change what you like.
+              </Txt>
+            )}
+          </View>
+          <Rule />
+          <View style={styles.section}>
+            <Txt kind="section">Count carbs as</Txt>
+            <Choice
+              options={[
+                { value: 'all', label: 'All carbs' },
+                { value: 'net', label: 'Net carbs' },
+              ]}
+              value={net ? 'net' : 'all'}
+              onChange={(next) => setNet(next === 'net')}
+            />
+            <Txt quiet>Net carbs leave out fiber. This changes how carbs are shown everywhere in the app.</Txt>
+          </View>
+        </>
+      )}
+
+      <View style={styles.actions}>
+        <Button
+          label="Save targets"
+          disabled={energy <= 0}
+          onPress={() => {
+            save(({ db }) => {
+              setTargets(db, today(), { kcal: energy, ...each(grams, tenths) });
+              setNetCarbs(db, net);
+            });
+            goBack();
+          }}
+        />
+        {saved && (
+          <Button
+            look="outlined"
+            label="Stop using targets"
+            onPress={() => {
+              save(({ db }) => setTargets(db, today(), null));
+              goBack();
+            }}
+          />
+        )}
+      </View>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: 14, paddingVertical: 18 },
+  energy: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  energyBox: { flex: 1, minHeight: 72 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  plate: { width: 8, height: 34, borderRadius: 3, marginRight: 4 },
+  grow: { flex: 1 },
+  box: { width: 92 },
+  unit: { width: 20 },
+  other: { width: 56, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  actions: { gap: 12, paddingTop: 6 },
+});

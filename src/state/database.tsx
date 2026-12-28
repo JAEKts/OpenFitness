@@ -1,23 +1,17 @@
 import { Asset } from 'expo-asset';
 import { getLocales } from 'expo-localization';
+import { useIsFocused } from 'expo-router';
 import { importDatabaseFromAssetAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { setUp } from '@/db/setup';
 import type { Db } from '@/db/types';
 import { unitForRegion } from '@/lib/units';
+import { makeCopy, putBack } from '@/state/backup';
 
 /** `db` is everything the user logs. `ref` is the built-in list of foods and exercises. */
-export type Databases = { db: Db; ref: Db };
+export type Databases = { db: SQLiteDatabase; ref: Db };
 
 const list: number = require('../../assets/reference.db');
 
@@ -60,10 +54,14 @@ async function openAll(): Promise<Databases> {
 
   const ref = await openReference();
   const db = await openDatabaseAsync('user.db'); // not named after the app, so renaming the app can't lose it
+  prepare({ db, ref });
+  return { db, ref };
+}
+
+function prepare({ db, ref }: Databases) {
   db.execSync('PRAGMA journal_mode = WAL');
   const locale = getLocales()[0];
   setUp(db, ref, unitForRegion(locale?.measurementSystem, locale?.regionCode));
-  return { db, ref };
 }
 
 const DatabaseContext = createContext<Databases | null>(null);
@@ -111,6 +109,20 @@ export function useQuery<T>(read: (data: Databases) => T, inputs: readonly unkno
   return useMemo(() => read(data), [data, change, ...inputs]);
 }
 
+/**
+ * The same, for long lists that sit under another screen: they catch up when you come back to them,
+ * and not on every number you type on top.
+ */
+export function useListQuery<T>(read: (data: Databases) => T, inputs: readonly unknown[]): T {
+  const data = useDatabases();
+  const change = useSyncExternalStore(watch, () => changes);
+  const focused = useIsFocused();
+  const [seen, setSeen] = useState(change);
+  if (focused && seen !== change) setSeen(change);
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
+  return useMemo(() => read(data), [data, seen, ...inputs]);
+}
+
 /** Saves something, all of it or none of it, and refreshes every screen that shows it. */
 export function useSave() {
   const data = useDatabases();
@@ -119,9 +131,26 @@ export function useSave() {
     data.db.withTransactionSync(() => {
       result = change(data);
     });
-    changes++;
-    watchers.forEach((watcher) => watcher());
+    refresh();
     return result;
+  };
+}
+
+function refresh() {
+  changes++;
+  watchers.forEach((watcher) => watcher());
+}
+
+/** Making a copy of everything, and going back to one. */
+export function useBackup() {
+  const data = useDatabases();
+  return {
+    make: () => makeCopy(data.db),
+    restore: async (copy: SQLiteDatabase) => {
+      await putBack(data.db, copy);
+      prepare(data); // the copy can be from an older version of the app
+      refresh();
+    },
   };
 }
 

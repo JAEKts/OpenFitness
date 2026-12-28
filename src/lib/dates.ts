@@ -35,6 +35,12 @@ export function dayLabel(day: Day, now: Day = today()): string {
   });
 }
 
+/** The same, for the middle of a sentence: "yesterday", but still "Fri, Dec 25". */
+export function dayInText(day: Day, now: Day = today()): string {
+  const label = dayLabel(day, now);
+  return /\d/.test(label) ? label : label.toLowerCase();
+}
+
 /** "Morning workout" and so on, from the hour it started. */
 export function workoutName(start: Date): string {
   const hour = start.getHours();
@@ -50,4 +56,46 @@ export function mealForHour(hour: number): 'breakfast' | 'lunch' | 'dinner' | 's
   if (hour >= 11 && hour < 15) return 'lunch';
   if (hour >= 17 && hour < 22) return 'dinner';
   return 'snacks';
+}
+
+/** "6:30 PM" or "18:30", the way the phone shows it. */
+export const clockTime = (at: string) =>
+  new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+/** How long a workout took: "43 min" or "1 h 6 min". Null when that was never recorded. */
+export function duration(startedAt: string, finishedAt: string): string | null {
+  const minutes = Math.floor((Date.parse(finishedAt) - Date.parse(startedAt)) / 60_000);
+  if (finishedAt === startedAt || minutes < 0) return null;
+  if (minutes < 1) return 'Under a minute';
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+/** A month as YYYY-MM. */
+export type Month = string;
+export const toMonth = (day: Day): Month => day.slice(0, 7);
+
+export function addMonths(month: Month, months: number): Month {
+  const [year = 0, number = 1] = month.split('-').map(Number);
+  return toMonth(toDay(new Date(year, number - 1 + months, 1, 12)));
+}
+
+/** "December", with the year when it isn't this one. */
+export function monthLabel(month: Month, now: Day = today()): string {
+  const sameYear = month.slice(0, 4) === now.slice(0, 4);
+  return midday(`${month}-01`).toLocaleDateString(undefined, {
+    month: 'long',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+}
+
+/** Whole weeks covering a month. Days outside it are null. `firstWeekday` is 0 for Sunday. */
+export function weeksOf(month: Month, firstWeekday: number): (Day | null)[][] {
+  const first = midday(`${month}-01`);
+  const lead = (first.getDay() - firstWeekday + 7) % 7;
+  const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const cells = Array.from({ length: Math.ceil((lead + length) / 7) * 7 }, (_, i) => {
+    const date = i - lead + 1;
+    return date < 1 || date > length ? null : `${month}-${two(date)}`;
+  });
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }

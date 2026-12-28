@@ -6,6 +6,8 @@ import { display, useTheme } from '@/theme';
 
 type Props = {
   value: number | null;
+  /** Shown faintly while the box is empty, such as last time's number. */
+  hint?: number | null;
   /** Called as you type, whenever the text is a complete number, so nothing is lost if you leave. */
   onChange: (value: number | null) => void;
   /** Said by screen readers. The box itself has no visible label. */
@@ -20,6 +22,7 @@ type Props = {
 
 export function NumberBox({
   value,
+  hint,
   onChange,
   label,
   kind = 'decimal',
@@ -32,7 +35,9 @@ export function NumberBox({
   // What's being typed, which can be ahead of the value: "62." on the way to 62.5.
   const [draft, setDraft] = useState<string | null>(null);
   const clock = kind === 'clock';
-  const saved = clock ? (value === null ? '' : showClock(value)) : editNumber(value);
+  const show = (number: number | null | undefined) =>
+    clock ? (number == null ? '' : showClock(number)) : editNumber(number);
+  const saved = show(value);
 
   function type(text: string) {
     if (clock) {
@@ -51,6 +56,8 @@ export function NumberBox({
     <TextInput
       accessibilityLabel={label}
       value={draft ?? saved}
+      placeholder={show(hint)}
+      placeholderTextColor={theme.steel}
       onChangeText={type}
       onFocus={() => setDraft(saved)}
       onBlur={() => setDraft(null)}

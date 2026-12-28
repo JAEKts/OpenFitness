@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,9 @@ import { NumberBox } from '@/components/number-box';
 import { Big, Button, Choice, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
 import { addEntry, addTotals, changeEntry, getEntry, getMeals, lastAmount, removeEntry } from '@/db/diary';
 import { type Food, getFood, scaleMacros } from '@/db/foods';
-import { dayLabel } from '@/lib/dates';
+import { getNetCarbs } from '@/db/profile';
+import { dayInText } from '@/lib/dates';
+import { goBack } from '@/lib/go-back';
 import { showNumber } from '@/lib/numbers';
 import { stepQuantity } from '@/lib/portions';
 import { useQuery, useSave } from '@/state/database';
@@ -33,6 +35,7 @@ export default function Amount() {
         entry,
         food,
         meals: getMeals(db),
+        net: getNetCarbs(db),
         // Start from this entry, or what you had last time, or one of the first portion size.
         start: last ?? { portionId: first?.id ?? null, quantity: first ? 1 : 100 },
       };
@@ -40,7 +43,7 @@ export default function Amount() {
     [params.entry, params.food],
   );
   // Keep what it opened with. Otherwise removing an entry would blank this page on its way out.
-  const [{ entry, food, meals, start }] = useState(loaded);
+  const [{ entry, food, meals, net, start }] = useState(loaded);
 
   const [portionId, setPortionId] = useState(start.portionId);
   const [quantity, setQuantity] = useState<number | null>(start.quantity);
@@ -58,7 +61,7 @@ export default function Amount() {
   const grams = (quantity ?? 0) * perPortion;
   const macros = scaleMacros(food.per100, grams);
   const meal = meals.find(({ id }) => id === mealId)?.name.toLowerCase();
-  const when = target.isToday ? '' : `, ${dayLabel(target.day).toLowerCase()}`;
+  const when = target.isToday ? '' : `, ${dayInText(target.day)}`;
 
   function choosePortion(id: string | null) {
     if (id === null) setQuantity(Math.round(grams) || 100);
@@ -72,7 +75,7 @@ export default function Amount() {
     save(({ db, ref }) =>
       entry ? changeEntry(db, entry.id, mealId, amount) : addEntry(db, ref, target.day, mealId, food.id, amount),
     );
-    router.back();
+    goBack();
   }
 
   return (
@@ -103,7 +106,7 @@ export default function Amount() {
             <Txt quiet>kcal</Txt>
           </View>
         </View>
-        <LoadedBar totals={addTotals([macros])} height={60} />
+        <LoadedBar totals={addTotals([macros], net)} carbsName={net ? 'net carbs' : 'carbs'} height={60} />
         <Button label={entry ? 'Save changes' : `Add to ${meal}${when}`} disabled={!quantity} onPress={confirm} />
       </View>
       <Rule />
@@ -128,7 +131,7 @@ export default function Amount() {
               label="Remove from diary"
               onPress={() => {
                 save(({ db }) => removeEntry(db, entry.id));
-                router.back();
+                goBack();
               }}
             />
           </View>
@@ -138,7 +141,15 @@ export default function Amount() {
   );
 }
 
-function Portions({ food, chosen, onChoose }: { food: Food; chosen: string | null; onChoose: (id: string | null) => void }) {
+function Portions({
+  food,
+  chosen,
+  onChoose,
+}: {
+  food: Food;
+  chosen: string | null;
+  onChoose: (id: string | null) => void;
+}) {
   const theme = useTheme();
   const rows = [
     ...food.portions.map(({ id, name, grams }) => ({ id, name, weight: `${showNumber(grams, 1)} g` })),

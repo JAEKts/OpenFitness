@@ -25,14 +25,11 @@ const entryColumns = `
   FROM diary_entry d
   JOIN food f ON f.id = d.food_id
   LEFT JOIN food_portion p ON p.id = d.portion_id
-  LEFT JOIN food_nutrient n ON n.food_id = d.food_id AND n.nutrient_id IN (203, 204, 205, 208)
+  LEFT JOIN food_nutrient n ON n.food_id = d.food_id AND n.nutrient_id IN (203, 204, 205, 208, 291)
   WHERE d.deleted_at IS NULL`;
 
 export function getEntries(db: Db, day: Day): Entry[] {
-  return db.getAllSync<Entry>(
-    `${entryColumns} AND d.log_date = ? GROUP BY d.id ORDER BY d.created_at, d.rowid`,
-    day,
-  );
+  return db.getAllSync<Entry>(`${entryColumns} AND d.log_date = ? GROUP BY d.id ORDER BY d.created_at, d.rowid`, day);
 }
 
 export function getEntry(db: Db, id: string): Entry | null {
@@ -49,15 +46,23 @@ export function lastAmount(db: Db, foodId: string): Amount | null {
 }
 
 export type Total = { amount: number; atLeast: boolean };
-export type Totals = Record<keyof Macros, Total>;
+export type Totals = Record<'kcal' | 'protein' | 'carbs' | 'fat', Total>;
+
+/** Carbs without the fibre. */
+const netCarbs = ({ carbs, fibre }: Macros) => (carbs === null ? null : Math.max(0, carbs - (fibre ?? 0)));
 
 /** Adds up a day or a meal. A food with a value missing makes that total an "at least". */
-export function addTotals(entries: Macros[]): Totals {
-  const total = (key: keyof Macros): Total => ({
-    amount: entries.reduce((sum, entry) => sum + (entry[key] ?? 0), 0),
-    atLeast: entries.some((entry) => entry[key] === null),
+export function addTotals(entries: Macros[], net = false): Totals {
+  const total = (values: (number | null)[]): Total => ({
+    amount: values.reduce<number>((sum, value) => sum + (value ?? 0), 0),
+    atLeast: values.includes(null),
   });
-  return { kcal: total('kcal'), protein: total('protein'), carbs: total('carbs'), fat: total('fat') };
+  return {
+    kcal: total(entries.map((entry) => entry.kcal)),
+    protein: total(entries.map((entry) => entry.protein)),
+    carbs: total(entries.map((entry) => (net ? netCarbs(entry) : entry.carbs))),
+    fat: total(entries.map((entry) => entry.fat)),
+  };
 }
 
 export function addEntry(db: Db, ref: Db, day: Day, mealId: string, foodId: string, amount: Amount) {

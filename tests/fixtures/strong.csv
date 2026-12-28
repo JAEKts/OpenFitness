@@ -1,0 +1,11 @@
+Date,Timezone,Workout,Workout Duration (s),Group,Exercise,Set,Weight (lb),Reps,RPE,Distance (ft),Duration (s),Rest Timer (s),Workout Notes,Exercise Notes
+2026-11-02 18:30:15,America/Denver (-07:00),Leg Day,2705,,Squat (Barbell),W,45,10,,,,90,"Slept badly, felt fine",
+2026-11-02 18:30:15,America/Denver (-07:00),Leg Day,2705,,Squat (Barbell),1,185,5,8,,,90,"Slept badly, felt fine",
+2026-11-02 18:30:15,America/Denver (-07:00),Leg Day,2705,,Squat (Barbell),F,185,4,,,,90,"Slept badly, felt fine",
+2026-11-02 18:30:15,America/Denver (-07:00),Leg Day,2705,A,Leg Press,1,270,12,,,,,,"Seat on ""4"""
+2026-11-02 18:30:15,America/Denver (-07:00),Leg Day,2705,A,Plank,1,,,,,75,,,
+2026-11-04 07:05:00,America/Denver (-07:00),Morning Workout,1500,,Running,1,,,,16404.2,1500,,,
+2026-11-09 18:12:40,America/Denver (-07:00),Leg Day,3120,,Squat (Barbell),W,45,10,,,,90,,
+2026-11-09 18:12:40,America/Denver (-07:00),Leg Day,3120,,Squat (Barbell),1,185,8,,,,90,,
+2026-11-09 18:12:40,America/Denver (-07:00),Leg Day,3120,,Squat (Barbell),2,185,6,,,,90,,
+2026-11-09 18:12:40,America/Denver (-07:00),Leg Day,3120,,Leg Press,1,290,12,,,,,,

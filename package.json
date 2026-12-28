@@ -1,6 +1,6 @@
 {
   "name": "openfitness",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": "github:JAEKts/OpenFitness",
@@ -22,6 +22,7 @@
     "expo": "~58.1.5",
     "expo-asset": "~58.0.21",
     "expo-constants": "~58.0.16",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-linking": "~58.0.18",
@@ -38,6 +39,7 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.3"
   },

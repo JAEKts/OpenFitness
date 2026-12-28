@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { readExercises } from '../scripts/build-reference.ts';
 import { addDays, dayLabel, mealForHour, toDay, workoutName } from '../src/lib/dates.ts';
 import { everyday, searchExercises } from '../src/lib/exercise-search.ts';
 import { editNumber, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
 import { amountText, stepQuantity } from '../src/lib/portions.ts';
-import { summarise } from '../src/lib/set-summary.ts';
+import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
+import { groups, isIn } from '../src/lib/muscles.ts';
 import { plain, singular, stem } from '../src/lib/text.ts';
 import { missingFrom, type Tracking } from '../src/lib/tracking.ts';
 import { convertWeight, fromMetres, showWeight, toMetres, unitForRegion } from '../src/lib/units.ts';
@@ -69,15 +69,25 @@ test('weights and distances convert, and stay put when the unit is the same', ()
   assert.equal(showWeight(100, 'kg', 'lb'), '220.5 lb');
   assert.equal(toMetres(5, 'kg'), 5000);
   assert.ok(Math.abs(fromMetres(toMetres(3.1, 'lb'), 'lb') - 3.1) < 1e-9);
-  assert.deepEqual(['us', 'uk', 'metric', null].map((system) => unitForRegion(system)), ['lb', 'kg', 'kg', 'kg']);
+  assert.deepEqual(
+    ['us', 'uk', 'metric', null].map((system) => unitForRegion(system)),
+    ['lb', 'kg', 'kg', 'kg'],
+  );
   assert.equal(unitForRegion(null, 'US'), 'lb');
   assert.equal(unitForRegion('metric', 'US'), 'kg', 'the phone’s own setting wins');
 });
 
 test('words match their plurals', () => {
   assert.equal(plain('Crème fraîche, 30%'), 'creme fraiche 30');
+  assert.equal(plain('Captain’s Chair – [2×½]'), 'captain s chair 2');
+  assert.equal(plain('Жим лёжа (штанга)'), 'жим лежа штанга', 'other alphabets keep their letters');
   assert.deepEqual(['eggs', 'tomatoes', 'berries', 'hummus', 'swiss', 'oats'].map(singular), [
-    'egg', 'tomato', 'berry', 'hummus', 'swiss', 'oat',
+    'egg',
+    'tomato',
+    'berry',
+    'hummus',
+    'swiss',
+    'oat',
   ]);
   assert.equal(stem('berries'), 'berr');
 });
@@ -92,27 +102,59 @@ test('a set says what is missing before it can be ticked', () => {
   assert.equal(missingFrom('distance_duration', { ...empty, duration_s: 600 }), null);
 });
 
-test('exercise search finds what people type', () => {
-  const names: { name: string }[] = JSON.parse(
-    readFileSync(join(import.meta.dirname, '../data/exercises.json'), 'utf8'),
+test('exercises go by the names people use, each one different', () => {
+  const all = readExercises();
+  assert.ok(all.length > 940);
+  assert.equal(new Set(all.map(({ name }) => name.toLowerCase())).size, all.length);
+  assert.equal(new Set(all.map(({ id }) => id)).size, all.length);
+  const now = new Map(all.map(({ id, name }) => [id, name]));
+  assert.equal(now.get('fed:Barbell_Bench_Press_-_Medium_Grip'), 'Bench Press (Barbell)');
+  assert.equal(now.get('fed:Smith_Machine_Squat'), 'Squat (Smith Machine)');
+  assert.equal(now.get('fed:Leverage_Shoulder_Press'), 'Shoulder Press (Plate Loaded)');
+  assert.equal(now.get('fed:Alternating_Renegade_Row'), 'Alternating Renegade Row (Kettlebell)');
+  for (const name of everyday)
+    assert.ok(
+      all.some((e) => e.name === name),
+      `${name} is not in the list`,
+    );
+  assert.deepEqual(
+    all.filter(({ name }) => /\(\s|\s\)|\s{2}|\(\)|- \(/.test(name)),
+    [],
   );
-  const all = names.map(({ name }) => ({ name, timesUsed: 0 }));
-  const top = (query: string, n = 6) => searchExercises(all, query).slice(0, n).map((e) => e.name);
+});
 
-  for (const name of everyday) assert.ok(all.some((e) => e.name === name), `${name} is not in the list`);
-  assert.equal(top('pull up')[0], 'Pullups');
-  assert.equal(top('pullups')[0], 'Pullups');
-  assert.ok(top('bench press', 3).includes('Barbell Bench Press - Medium Grip'));
-  assert.ok(top('squat', 3).includes('Barbell Squat'));
-  assert.equal(top('ohp')[0], 'Standing Military Press');
-  assert.equal(top('overhead press')[0], 'Standing Military Press');
-  assert.equal(top('db curl')[0], 'Dumbbell Bicep Curl');
+test('exercise search finds what people type', () => {
+  const all = readExercises().map(({ name }) => ({ name, timesUsed: 0 }));
+  const top = (query: string, n = 6) =>
+    searchExercises(all, query)
+      .slice(0, n)
+      .map((e) => e.name);
+
+  assert.equal(top('pull up')[0], 'Pull-Up');
+  assert.equal(top('pullups')[0], 'Pull-Up');
+  assert.equal(top('bench press')[0], 'Bench Press (Barbell)');
+  assert.equal(top('squat')[0], 'Squat (Barbell)');
+  assert.equal(top('ohp')[0], 'Overhead Press (Barbell)');
+  assert.equal(top('military press')[0], 'Overhead Press (Barbell)');
+  assert.equal(top('db curl')[0], 'Bicep Curl (Dumbbell)');
+  assert.equal(top('dumbbell bench')[0], 'Bench Press (Dumbbell)');
+  assert.equal(top('rdl')[0], 'Romanian Deadlift (Barbell)');
+  assert.match(top('rear delt fly')[0]!, /^Reverse Fly \(/);
+  assert.equal(top('treadmill')[0], 'Running (Treadmill)');
+  assert.ok(top('smith squat', 3).includes('Squat (Smith Machine)'));
   assert.ok(!top('row', 60).some((name) => name.startsWith('Narrow')));
   assert.deepEqual(searchExercises(all, 'zzzz'), []);
 
-  const used = all.map((e) => (e.name === 'Barbell Full Squat' ? { ...e, timesUsed: 3 } : e));
-  assert.equal(searchExercises(used, 'squat')[0]!.name, 'Barbell Full Squat');
-  assert.equal(searchExercises(used, '')[0]!.name, 'Barbell Full Squat');
+  const used = all.map((e) => (e.name === 'Full Squat (Barbell)' ? { ...e, timesUsed: 3 } : e));
+  assert.equal(searchExercises(used, 'squat')[0]!.name, 'Full Squat (Barbell)');
+});
+
+test('exercises filter by muscle group', () => {
+  const all = readExercises().map(({ kind, primaryMuscles }) => ({ kind, muscles: primaryMuscles.join(', ') || null }));
+  const count = Object.fromEntries(groups.map((group) => [group, all.filter((e) => isIn(group, e)).length]));
+  for (const group of groups) assert.ok(count[group]! >= 15, `${group} has only ${count[group]}`);
+  // Every exercise is in some group, so nothing can only be found by scrolling.
+  assert.equal(all.filter((e) => !groups.some((group) => isIn(group, e))).length, 0);
 });
 
 test('amounts read naturally', () => {
@@ -139,17 +181,40 @@ test('plus and minus step sensibly', () => {
 });
 
 test('each kind of exercise sums up in one line', () => {
-  const base = { id: 's', weight: null, weightUnit: null, reps: null, distance_m: null, duration_s: null, done: true };
+  const base = { weight: null, weightUnit: null, reps: null, distance_m: null, duration_s: null, done: true };
   const line = (tracking: Tracking, sets: object[], unit: 'kg' | 'lb' = 'kg') =>
-    summarise({ id: 'e', exerciseId: 'x', name: 'x', tracking, sets: sets.map((s) => ({ ...base, ...s })) }, unit);
+    summarise({ tracking, sets: sets.map((s) => ({ ...base, ...s })) }, unit);
   const kg = (weight: number, reps: number) => ({ weight, weightUnit: 'kg', reps });
   assert.equal(line('weight_reps', [kg(100, 5), kg(100, 6), kg(90, 10)]), '3 sets, best 100 kg × 6');
   assert.equal(line('weight_reps', [kg(100, 5)], 'lb'), '1 set, best 220.5 lb × 5');
-  assert.equal(line('weight_reps', [kg(80, 5), { weight: 225, weightUnit: 'lb', reps: 3 }]), '2 sets, best 102.1 kg × 3');
+  assert.equal(
+    line('weight_reps', [kg(80, 5), { weight: 225, weightUnit: 'lb', reps: 3 }]),
+    '2 sets, best 102.1 kg × 3',
+  );
   assert.equal(line('bodyweight_reps', [{ reps: 8 }, { reps: 10 }]), '2 sets, best 10 reps');
   assert.equal(line('bodyweight_reps', [{ reps: 12 }, kg(10, 5)]), '2 sets, best +10 kg × 5');
   assert.equal(line('duration', [{ duration_s: 60 }, { duration_s: 90 }]), '2 sets, longest 1:30');
   assert.equal(line('distance_duration', [{ distance_m: 5000, duration_s: 1500 }]), '5 km in 25:00');
   assert.equal(line('distance_duration', [{ duration_s: 1500 }]), '25:00');
   assert.equal(line('weight_reps', [{ ...kg(100, 5), done: false }]), 'No sets ticked yet');
+});
+
+test('a set shows with its unit, or without one where a heading gives it', () => {
+  const none = { weight: null, weightUnit: null, reps: null, distance_m: null, duration_s: null };
+  const pounds = { ...none, weight: 95, weightUnit: 'lb' as const, reps: 12 };
+  assert.equal(showSet('weight_reps', pounds, 'lb'), '95 lb × 12');
+  assert.equal(showSet('weight_reps', pounds, 'lb', true), '95 × 12');
+  assert.equal(showSet('weight_reps', pounds, 'kg', true), '43.1 × 12');
+  assert.equal(showSet('weight_reps', { ...pounds, weight: 0 }, 'lb'), '0 lb × 12');
+  assert.equal(showSet('bodyweight_reps', { ...none, reps: 1 }, 'lb'), '1 rep');
+  assert.equal(showSet('bodyweight_reps', { ...pounds, weight: 25 }, 'lb', true), '+25 × 12');
+  assert.equal(showSet('bodyweight_reps', { ...pounds, weight: -40 }, 'lb', true), '-40 × 12', 'assisted');
+  assert.equal(
+    showSet('distance_duration', { ...none, distance_m: 5000, duration_s: 1500 }, 'kg', true),
+    '5 km, 25:00',
+  );
+  assert.equal(showSet('weight_reps', none, 'lb'), '– reps');
+  assert.equal(oneRepMax(100, 1), 100);
+  assert.equal(oneRepMax(90, 10), 120);
+  assert.equal(oneRepMax(50, 20), null);
 });

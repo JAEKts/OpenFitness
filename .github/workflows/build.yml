@@ -11,7 +11,7 @@ on:
         required: true
     outputs:
       version:
-        description: The version this build got, such as 0.1.12
+        description: The version this build got, such as 0.2.12
         value: ${{ jobs.build.outputs.version }}
 
 permissions:
@@ -72,8 +72,9 @@ jobs:
         env:
           NODE_ENV: production
           ARCHITECTURE: ${{ inputs.architecture }}
+        # The part left out looks for mistakes in Android code, and the app has none of its own.
         run: >-
-          ./gradlew :app:assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease --no-daemon -x :app:lintVitalRelease
           -PreactNativeArchitectures="$ARCHITECTURE"
           -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
 

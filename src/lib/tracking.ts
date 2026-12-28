@@ -1,10 +1,7 @@
 /** What an exercise is measured in. Decides which boxes a set shows. */
-export type Tracking =
-  | 'weight_reps'
-  | 'bodyweight_reps'
-  | 'reps'
-  | 'duration'
-  | 'distance_duration';
+export type Tracking = 'weight_reps' | 'bodyweight_reps' | 'reps' | 'duration' | 'distance_duration';
+
+export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
 
 export type SetField = 'weight' | 'reps' | 'distance_m' | 'duration_s';
 

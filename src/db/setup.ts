@@ -33,18 +33,23 @@ export function setUp(db: Db, ref: Db, defaultUnit: WeightUnit) {
   });
 }
 
-/** Adds built-in exercises the user's database doesn't have yet. */
+/** Copies in the built-in exercises, and again when a new version of the app adds or renames some. */
 function copyExercises(db: Db, ref: Db) {
-  const count = (from: Db, where: string) =>
-    from.getFirstSync<{ n: number }>(`SELECT count(*) AS n FROM exercise ${where}`)!.n;
-  if (count(db, "WHERE source = 'free_exercise_db'") === count(ref, '')) return;
+  const names = (from: Db, where: string) =>
+    from.getFirstSync<{ list: string | null }>(
+      `SELECT group_concat(id || name, '|') AS list FROM (SELECT id, name FROM exercise ${where} ORDER BY id)`,
+    )!.list;
+  // Exercises you've made have the source "user", and are never touched here.
+  if (names(db, "WHERE source <> 'user'") === names(ref, '')) return;
 
-  const exercises = ref.getAllSync('SELECT id, name, tracking, equipment, instructions FROM exercise');
+  const exercises = ref.getAllSync('SELECT id, name, tracking, kind, equipment, instructions FROM exercise');
   db.runSync(
-    `INSERT OR IGNORE INTO exercise (id, name, tracking, equipment, instructions, source)
-     SELECT value ->> 'id', value ->> 'name', value ->> 'tracking', value ->> 'equipment',
+    `INSERT INTO exercise (id, name, tracking, kind, equipment, instructions, source)
+     SELECT value ->> 'id', value ->> 'name', value ->> 'tracking', value ->> 'kind', value ->> 'equipment',
             value ->> 'instructions', 'free_exercise_db'
-     FROM json_each(?)`,
+     FROM json_each(?) WHERE true
+     ON CONFLICT (id) DO UPDATE SET name = excluded.name, kind = excluded.kind, equipment = excluded.equipment,
+                                    instructions = excluded.instructions`,
     JSON.stringify(exercises),
   );
   const muscles = ref.getAllSync('SELECT exercise_id, muscle, role FROM exercise_muscle');

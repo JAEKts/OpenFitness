@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,7 +5,8 @@ import { NumberBox } from '@/components/number-box';
 import { Button, Header, Page, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn, removeWeighIn, saveWeighIn } from '@/db/body';
 import { getWeightUnit } from '@/db/profile';
-import { dayLabel } from '@/lib/dates';
+import { dayInText } from '@/lib/dates';
+import { goBack } from '@/lib/go-back';
 import { convertWeight, showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
@@ -21,7 +21,7 @@ export default function WeighIn() {
   const [weight, setWeight] = useState(saved ? convertWeight(saved.value, saved.unit, unit) : null);
 
   return (
-    <Page header={<Header back title={isToday ? 'Weigh in' : `Weigh in, ${dayLabel(day).toLowerCase()}`} />}>
+    <Page header={<Header back title={isToday ? 'Weigh in' : `Weigh in, ${dayInText(day)}`} />}>
       <View style={styles.content}>
         <View style={styles.entry}>
           <NumberBox
@@ -38,7 +38,7 @@ export default function WeighIn() {
         </View>
         <Txt quiet>
           {last
-            ? `${showWeight(last.value, last.unit, unit)} last time, ${dayLabel(last.day).toLowerCase()}.`
+            ? `${showWeight(last.value, last.unit, unit)} last time, ${dayInText(last.day)}.`
             : 'Mornings before breakfast give the steadiest numbers.'}
         </Txt>
         <Button
@@ -46,7 +46,7 @@ export default function WeighIn() {
           disabled={!weight || weight <= 0}
           onPress={() => {
             save(({ db }) => saveWeighIn(db, day, weight!, unit));
-            router.back();
+            goBack();
           }}
         />
         {saved && (
@@ -56,7 +56,7 @@ export default function WeighIn() {
             label="Remove this weigh-in"
             onPress={() => {
               save(({ db }) => removeWeighIn(db, day));
-              router.back();
+              goBack();
             }}
           />
         )}

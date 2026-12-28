@@ -11,7 +11,9 @@ import type { Db } from './types.ts';
 export type Macros = {
   kcal: number | null;
   protein: number | null;
+  /** All of them. `netCarbs` in diary.ts takes the fibre off. */
   carbs: number | null;
+  fibre: number | null;
   fat: number | null;
 };
 export type Portion = { id: string; name: string; grams: number };
@@ -21,9 +23,9 @@ export type FoodResult = { id: string; name: string; detail: string | null; kcal
 const usdaId = (fdcId: number) => `fdc:${fdcId}`;
 const fdcId = (id: string) => (id.startsWith('fdc:') ? Number(id.slice(4)) : null);
 
-/** Picks the four headline nutrients out of a food's rows. The numbers are USDA's own codes. */
+/** Picks the headline nutrients out of a food's rows. The numbers are USDA's own codes. */
 export const macroColumns = (rows: string, scale = '1') =>
-  Object.entries({ kcal: 208, protein: 203, carbs: 205, fat: 204 })
+  Object.entries({ kcal: 208, protein: 203, carbs: 205, fibre: 291, fat: 204 })
     .map(([name, code]) => `max(CASE ${rows}.nutrient_id WHEN ${code} THEN ${rows}.per_100 END) * ${scale} AS ${name}`)
     .join(', ');
 
@@ -33,6 +35,7 @@ export function scaleMacros(per100: Macros, grams: number): Macros {
     kcal: scale(per100.kcal),
     protein: scale(per100.protein),
     carbs: scale(per100.carbs),
+    fibre: scale(per100.fibre),
     fat: scale(per100.fat),
   };
 }

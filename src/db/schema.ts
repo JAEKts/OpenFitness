@@ -468,4 +468,9 @@ INSERT INTO nutrient (id, tag, name, unit, category, position) VALUES
   (262, 'CAFFN', 'Caffeine', 'mg', 'other', 64),
   (263, 'THEBRN', 'Theobromine', 'mg', 'other', 65);
 `,
+  /* 2: total or net carbs, cardio and stretches apart from lifts, and quicker lookups by date */ `
+ALTER TABLE profile ADD COLUMN net_carbs INTEGER NOT NULL DEFAULT 0 CHECK (net_carbs IN (0,1));
+ALTER TABLE exercise ADD COLUMN kind TEXT NOT NULL DEFAULT 'strength' CHECK (kind IN ('strength','cardio','stretch'));
+CREATE INDEX workout_started ON workout(started_at);
+`,
 ];

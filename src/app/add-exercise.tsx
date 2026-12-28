@@ -1,85 +1,90 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useDeferredValue, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SearchBox } from '@/components/search-box';
+import { ExerciseList } from '@/components/exercise-list';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, Page, Rule, Txt } from '@/components/ui';
-import { addExercise, allExercises, createExercise, type Exercise } from '@/db/workouts';
-import { searchExercises } from '@/lib/exercise-search';
+import { Button, Choice, Header, Page, Txt } from '@/components/ui';
+import { createExercise } from '@/db/exercises';
+import { addExercise, type Holder } from '@/db/sets';
+import { getWorkout, lastTime } from '@/db/workouts';
+import { goBack } from '@/lib/go-back';
+import { musclesIn } from '@/lib/muscles';
+import { capital } from '@/lib/text';
 import { type Tracking, trackingLabel } from '@/lib/tracking';
-import { useQuery, useSave } from '@/state/database';
+import { useSave } from '@/state/database';
 import { gutter } from '@/theme';
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const detail = ({ equipment, muscles }: Exercise) =>
-  capital([equipment === 'other' ? null : equipment, muscles].filter(Boolean).join(', '));
+type MuscleGroup = keyof typeof musclesIn;
 
-export default function AddExercise() {
-  const { workout } = useLocalSearchParams<{ workout: string }>();
+/** Picks one or more exercises for a workout or a template. */
+export default function AddExercises() {
+  const { holder, id } = useLocalSearchParams<{ holder: Holder; id: string }>();
   const save = useSave();
-  const [text, setText] = useState('');
-  const [creating, setCreating] = useState(false);
-  const search = useDeferredValue(text);
-  const all = useQuery(({ db }) => allExercises(db), []);
-  const found = useMemo(() => searchExercises(all, search), [all, search]);
-  const typed = text.trim();
-  const exists = all.some((exercise) => exercise.name.toLowerCase() === typed.toLowerCase());
+  const insets = useSafeAreaInsets();
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [creating, setCreating] = useState<string | null>(null);
+  const [group, setGroup] = useState<MuscleGroup | ''>('');
 
-  function choose(exerciseId: string) {
-    save(({ db }) => addExercise(db, workout, exerciseId));
-    router.back();
+  function add() {
+    save(({ db }) => {
+      const workout = holder === 'workout' ? getWorkout(db, id) : null;
+      for (const exerciseId of chosen) {
+        // As many sets as last time, so there's nothing to add before you start.
+        const last = workout ? lastTime(db, exerciseId, workout) : [];
+        addExercise(db, holder, id, exerciseId, last.length > 0 ? last.map((set) => set.type) : undefined);
+      }
+    });
+    goBack();
   }
 
   function create(tracking: Tracking) {
-    setCreating(false);
-    save(({ db }) => addExercise(db, workout, createExercise(db, capital(typed), tracking)));
-    router.back();
+    const muscle = group === '' ? null : musclesIn[group][0];
+    const made = save(({ db }) => createExercise(db, creating!, tracking, muscle));
+    setChosen([...chosen, made]);
+    setCreating(null);
+    setGroup('');
   }
 
   return (
-    <Page
-      scroll={false}
-      header={
-        <>
-          <Header back title="Add exercise" />
-          <SearchBox label="Search exercises" value={text} onChange={setText} />
-        </>
-      }>
-      <FlatList
-        data={found}
-        keyExtractor={(exercise) => exercise.id}
-        initialNumToRender={14}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.list}
-        ItemSeparatorComponent={Rule}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => choose(item.id)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-            <Txt>{item.name}</Txt>
-            <Txt kind="small" quiet>
-              {detail(item)}
-            </Txt>
-          </Pressable>
-        )}
-        ListFooterComponent={
+    <Page scroll={false} header={<Header back title="Add exercises" />}>
+      <ExerciseList
+        chosen={chosen}
+        onPress={(exercise) =>
+          setChosen(
+            chosen.includes(exercise.id) ? chosen.filter((other) => other !== exercise.id) : [...chosen, exercise.id],
+          )
+        }
+        footer={(typed, exists, found) => (
           <View style={styles.own}>
-            {typed !== '' && found.length === 0 && <Txt quiet>Nothing in the list matches “{typed}”.</Txt>}
+            {typed !== '' && found === 0 && <Txt quiet>Nothing in the list matches “{typed}”.</Txt>}
             {typed !== '' && !exists && (
               <Button
                 look="outlined"
                 icon="add"
                 label={`Create “${capital(typed)}”`}
-                onPress={() => setCreating(true)}
+                onPress={() => setCreating(capital(typed))}
               />
             )}
           </View>
-        }
+        )}
       />
-      <Sheet open={creating} onClose={() => setCreating(false)} title={`What do you log for ${capital(typed)}?`}>
+      {chosen.length > 0 && (
+        <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+          <Button label={chosen.length === 1 ? 'Add 1 exercise' : `Add ${chosen.length} exercises`} onPress={add} />
+        </View>
+      )}
+      <Sheet open={creating !== null} onClose={() => setCreating(null)} title={creating ?? ''}>
+        <Txt kind="section">Muscle group</Txt>
+        <Choice
+          options={(Object.keys(musclesIn) as MuscleGroup[]).map((name) => ({ value: name, label: name }))}
+          value={group}
+          onChange={(name) => setGroup(name === group ? '' : name)}
+        />
+        <Txt kind="section" style={styles.question}>
+          What do you log for it?
+        </Txt>
         {(Object.keys(trackingLabel) as Tracking[]).map((tracking) => (
           <Button key={tracking} look="outlined" label={trackingLabel[tracking]} onPress={() => create(tracking)} />
         ))}
@@ -89,8 +94,7 @@ export default function AddExercise() {
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: gutter, paddingBottom: 48 },
-  row: { minHeight: 56, paddingVertical: 8, justifyContent: 'center' },
-  own: { gap: 12, paddingTop: 20 },
-  pressed: { opacity: 0.6 },
+  own: { gap: 12 },
+  bar: { paddingHorizontal: gutter, paddingTop: 12 },
+  question: { paddingTop: 12 },
 });

@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { goBack } from '@/lib/go-back';
 import { display, gutter, useTheme } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -121,20 +121,111 @@ export function Choice<T extends string>({
   );
 }
 
+/** Switches between the parts of one page, such as a workout page's history and exercises. */
+export function Segments<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View accessibilityRole="tablist" style={[styles.segments, { borderColor: theme.line }]}>
+      {options.map((option) => {
+        const chosen = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="tab"
+            aria-selected={chosen}
+            onPress={() => onChange(option.value)}
+            style={[styles.segment, { borderColor: chosen ? theme.ink : 'transparent' }]}>
+            <Text
+              maxFontSizeMultiplier={1.4}
+              style={[styles.segmentLabel, { color: chosen ? theme.ink : theme.quiet }]}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A line that opens another page, with what it's set to now. */
+export function LinkRow({ label, detail, onPress }: { label: string; detail?: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
+      <View style={styles.title}>
+        <Txt kind="section">{label}</Txt>
+        {detail !== undefined && <Txt quiet>{detail}</Txt>}
+      </View>
+      <Ionicons name="chevron-forward" size={22} color={theme.quiet} />
+    </Pressable>
+  );
+}
+
+/** A line you can tick, on its own or in a list. */
+export function CheckRow({
+  label,
+  detail,
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  label: string;
+  detail?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      aria-checked={checked}
+      aria-disabled={disabled}
+      disabled={disabled}
+      onPress={() => onChange(!checked)}
+      style={({ pressed }) => [styles.check, { opacity: disabled ? 0.5 : pressed ? 0.6 : 1 }]}>
+      <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? theme.ink : theme.quiet} />
+      <View style={styles.title}>
+        <Txt>{label}</Txt>
+        {detail !== undefined && (
+          <Txt kind="small" quiet>
+            {detail}
+          </Txt>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 /** A page's top line: back button if there's somewhere to go back to, title, then its actions. */
 export function Header({ title, back = false, children }: { title: string; back?: boolean; children?: ReactNode }) {
+  const long = title.length > 20;
   return (
     <View style={styles.header}>
       {back && (
         <View style={styles.back}>
-          <IconButton
-            label="Back"
-            icon="chevron-back"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          />
+          <IconButton label="Back" icon="chevron-back" onPress={goBack} />
         </View>
       )}
-      <Big size={26} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
+      <Big
+        size={long ? 20 : 26}
+        accessibilityRole="header"
+        numberOfLines={long ? 2 : 1}
+        adjustsFontSizeToFit
+        style={styles.title}>
         {title}
       </Big>
       {children}
@@ -196,6 +287,11 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, justifyContent: 'center' },
   choiceLabel: { fontSize: 15, fontWeight: '600' },
+  segments: { flexDirection: 'row', gap: 24, borderBottomWidth: StyleSheet.hairlineWidth },
+  segment: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 3, marginBottom: -1 },
+  segmentLabel: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 14 },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 },
   header: { minHeight: 52, flexDirection: 'row', alignItems: 'center' },
   back: { marginLeft: -12 },
   title: { flex: 1 },

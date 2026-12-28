@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Big, Txt } from '@/components/ui';
@@ -29,8 +29,10 @@ export function Sheet({
           <Big size={20} accessibilityRole="header">
             {title}
           </Big>
-          {text !== undefined && <Txt quiet>{text}</Txt>}
-          <View style={styles.actions}>{children}</View>
+          <ScrollView bounces={false} contentContainerStyle={styles.content}>
+            {text !== undefined && <Txt quiet>{text}</Txt>}
+            <View style={styles.actions}>{children}</View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -44,11 +46,12 @@ const styles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 600,
+    maxHeight: '85%',
     alignSelf: 'center',
     padding: gutter,
-    gap: 8,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
   },
-  actions: { marginTop: 12, gap: 10 },
+  content: { gap: 8, paddingTop: 8 },
+  actions: { marginTop: 8, gap: 10 },
 });

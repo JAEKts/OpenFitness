@@ -1,0 +1,87 @@
+# Brings workouts over from a Strong file, saves a copy of everything, deletes a workout and gets it
+# back from the copy. All of it goes through the phone's own file screens.
+# Needs tests/fixtures/strong.csv in the phone's Download folder, which scripts/one-day.sh puts there.
+appId: app.openfitness
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Breakfast
+    timeout: 90000
+
+- tapOn: Workouts
+- tapOn: Import from Strong
+- tapOn: Choose the file
+- extendedWaitUntil:
+    visible: Show roots
+    timeout: 30000
+# Not "Downloads" in the menu, which can take a while to notice a file that arrived over USB
+- tapOn: Show roots
+- tapOn: Android SDK built.*
+- tapOn: Download
+- takeScreenshot: 21-choose-file
+- tapOn: strong\.csv
+- extendedWaitUntil:
+    visible: Found 3 workouts
+    timeout: 20000
+- scrollUntilVisible:
+    element: Import 3 workouts
+- takeScreenshot: 22-found
+- tapOn: Import 3 workouts
+- extendedWaitUntil:
+    visible: Leg Day
+    timeout: 20000
+- takeScreenshot: 23-history
+
+# A copy of everything, in the phone's Documents folder
+- tapOn: Today
+- tapOn: Settings
+- tapOn: Save a copy
+- extendedWaitUntil:
+    visible: Use this folder
+    timeout: 30000
+- takeScreenshot: 24-choose-folder
+- tapOn: Use this folder
+- tapOn: Allow
+- extendedWaitUntil:
+    visible: Saved openfitness-.*
+    timeout: 20000
+- takeScreenshot: 25-saved
+
+# Lose a workout
+- tapOn: Back
+- tapOn: Workouts
+- tapOn: History
+- tapOn:
+    text: Leg Day
+    index: 0
+- tapOn: Workout options
+- tapOn: Delete workout
+- tapOn: Delete workout
+- assertVisible: 2 workouts
+
+# And get it back
+- tapOn: Today
+- tapOn: Settings
+- tapOn: Restore a copy
+- extendedWaitUntil:
+    visible: Show roots
+    timeout: 30000
+- tapOn: Show roots
+- tapOn: Android SDK built.*
+- tapOn: Documents
+- takeScreenshot: 26-choose-copy
+- tapOn: openfitness-.*\.db
+- extendedWaitUntil:
+    visible: Replace everything in the app\?
+    timeout: 20000
+- takeScreenshot: 27-ask
+- tapOn: Replace everything
+- extendedWaitUntil:
+    visible: Restored 3 workouts.*
+    timeout: 20000
+- tapOn: Back
+- tapOn: Workouts
+- tapOn: History
+- assertVisible: 3 workouts
+- takeScreenshot: 28-restored

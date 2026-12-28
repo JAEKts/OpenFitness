@@ -16,6 +16,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { plain, singular } from '../src/lib/text.ts';
 import type { Tracking } from '../src/lib/tracking.ts';
+import { alsoCalled, everyday } from './everyday-foods.ts';
 import { readStandardReference, readSurveyFoods, unzip, type UsdaFood, type UsdaNutrient } from './usda.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -38,9 +39,10 @@ CREATE TABLE food (
   source     TEXT NOT NULL,        -- usda_fndds (foods as eaten) or usda_sr (plain ingredients)
   category   TEXT,
   kcal       REAL NOT NULL,        -- per 100 g, repeated here for the search list
-  search     TEXT NOT NULL,        -- the name in plain lower case, then the flipped name
+  search     TEXT NOT NULL,        -- the name in plain lower case, the flipped name, other words for it
   head       TEXT NOT NULL,        -- the name up to its first comma, singular: "bean"
-  flipped    TEXT NOT NULL         -- the way people say it: "black bean" for "Beans, black"
+  flipped    TEXT NOT NULL,        -- the way people say it: "black bean" for "Beans, black"
+  weight     REAL NOT NULL         -- how likely it is to be what you mean, whatever you typed
 ) STRICT;
 CREATE TABLE food_portion (
   food_id INTEGER NOT NULL, position INTEGER NOT NULL, name TEXT NOT NULL, grams REAL NOT NULL,
@@ -87,13 +89,29 @@ export function trackingFor({ name, category, equipment, force }: ListedExercise
 
 export type Lists = { survey: UsdaFood[]; standard: UsdaFood[]; nutrients: Map<number, UsdaNutrient> };
 
+const everydayOrder = new Map(everyday.map((name, i) => [name, i]));
+
+/** Everyday foods first, in the order they're listed. Then foods as eaten, then plain ingredients. */
+function weigh({ name, category }: UsdaFood, source: string, alreadyListed: boolean): number {
+  const place = everydayOrder.get(name);
+  if (place !== undefined && !alreadyListed) return 65 - place / 10;
+  // USDA keeps amounts for recipes in here, such as "Bacon, for use on a sandwich".
+  const odd = category === 'Not included in a food category';
+  return (source === 'usda_fndds' ? 25 : 0) - (odd ? 40 : 0) - name.length / 6;
+}
+
 /** What the food search looks at. USDA puts names back to front, so it needs both ways round. */
 function searchColumns(name: string) {
   const cleaned = name.replace(/,? from raw\b/i, ''); // says how it was weighed, not that it's raw
   const [first = '', second = ''] = cleaned.split(',');
   const flipped = `${second} ${first}`;
   const single = (text: string) => plain(text).split(' ').map(singular).join(' ');
-  return { search: ` ${plain(cleaned)} ${plain(flipped)} `, head: single(first), flipped: single(flipped) };
+  const others = alsoCalled.filter(([foods]) => foods.test(name)).map(([, words]) => ` ${words}`);
+  return {
+    search: ` ${plain(cleaned)} ${plain(flipped)}${others.join('')} `,
+    head: single(first),
+    flipped: single(flipped),
+  };
 }
 
 /** Writes the database, and returns how many foods had to be left out. */
@@ -117,17 +135,20 @@ export function build(file: string, exercises: ListedExercise[], lists?: Lists):
     const addNutrient = db.prepare('INSERT INTO nutrient VALUES (?, ?, ?, ?)');
     for (const [id, { name, unit }] of lists.nutrients) addNutrient.run(id, name, unit, 1000 + id);
 
-    const addFood = db.prepare('INSERT INTO food VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const addFood = db.prepare('INSERT INTO food VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
     const addPortion = db.prepare('INSERT INTO food_portion VALUES (?, ?, ?, ?)');
     const addValue = db.prepare('INSERT INTO food_nutrient VALUES (?, ?, ?)');
+    const inSurvey = new Set(lists.survey.map(({ name }) => name));
     const addAll = (foods: UsdaFood[], source: string) => {
-      for (const { fdcId, name, category, portions, nutrients } of foods) {
+      for (const food of foods) {
+        const { fdcId, name, category, portions, nutrients } = food;
         if (essentials.some((code) => !nutrients.has(code))) {
           skipped++;
           continue;
         }
         const { search, head, flipped } = searchColumns(name);
-        addFood.run(fdcId, name, source, category, nutrients.get(208)!, search, head, flipped);
+        const weight = weigh(food, source, source === 'usda_sr' && inSurvey.has(name));
+        addFood.run(fdcId, name, source, category, nutrients.get(208)!, search, head, flipped, weight);
         portions.forEach((portion, i) => addPortion.run(fdcId, i, portion.name, portion.grams));
         for (const [code, amount] of nutrients) if (amount >= 0) addValue.run(fdcId, code, amount);
       }
@@ -190,6 +211,10 @@ async function main() {
   const size = (statSync(file).size / 1e6).toFixed(1);
   console.log(`assets/reference.db is ready: ${exercises.length} exercises and ${foods.toLocaleString()} foods, ${size} MB.`);
   if (skipped > 0) console.log(`Left out ${skipped} foods with no value for energy, protein, carbohydrate or fat.`);
+
+  const names = new Set([...(lists?.survey ?? []), ...(lists?.standard ?? [])].map(({ name }) => name));
+  const unknown = lists ? everyday.filter((name) => !names.has(name)) : [];
+  if (unknown.length > 0) console.log(`Not in USDA's lists, so fix them in scripts/everyday-foods.ts: ${unknown.join('; ')}`);
 }
 
 if (import.meta.main ?? process.argv[1] === import.meta.filename) {

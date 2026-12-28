@@ -43,8 +43,9 @@ export function foodCount(ref: Db): number {
 
 /**
  * Every word typed has to start a word in the name. Then the clues are added up: is this the food
- * itself or something made with it, are the words side by side, is it on the list of foods as eaten,
- * and how much else is in the name. Without the balance, "chicken" fills up with lab-style cuts.
+ * itself or something made with it, are the words side by side, and how likely is it to be what
+ * anyone means (its weight, worked out in scripts/build-reference.ts). Without the balance,
+ * "chicken" fills up with lab-style cuts and "salmon" with salads.
  */
 export function searchFoods(ref: Db, text: string, limit = 60): FoodResult[] {
   const typed = plain(text).split(' ').filter(Boolean);
@@ -59,8 +60,7 @@ export function searchFoods(ref: Db, text: string, limit = 60): FoodResult[] {
             + 20 * (search LIKE ?)
             + ${whole.map(() => 'max(10 * (search LIKE ?), 8 * (search LIKE ?))').join(' + ')}
             + 10 * (search LIKE ?)
-            + 25 * (source = 'usda_fndds')
-            - length(name) / 6.0 DESC, name
+            + weight DESC, name
      LIMIT ?`,
     ...words.map((word) => `% ${word}%`),
     whole.join(' '), // the food itself: "Rice, white" for "rice" or "white rice"

@@ -1,0 +1,50 @@
+# The rest timer outside the app: Android's card with the countdown, and the two buttons on it.
+# It ends with a new rest running, so that scripts/one-day.sh can close the app and see it end.
+appId: app.openfitness
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Skip for now
+- tapOn: Skip for now
+- tapOn: Workouts
+- tapOn: Start an empty workout
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: bench press
+- tapOn: Bench Press \(Barbell\)
+- tapOn: Add 1 exercise
+- tapOn: Set 1 weight in .*
+- inputText: '95'
+- tapOn: Set 1 reps
+- inputText: '12'
+- hideKeyboard
+- tapOn: Add set to Bench Press \(Barbell\)
+- tapOn: Set 1 done
+- assertVisible: Skip the rest
+
+# From the home screen, with the notifications pulled down
+- pressKey: Home
+- takeScreenshot: 32-countdown-on-top
+- swipe:
+    start: 50%, 0%
+    end: 50%, 70%
+- assertVisible: 'Next: Set 2, 95 .* × 12'
+- tapOn: \+30 seconds
+- takeScreenshot: 33-rest-card
+- tapOn: Skip rest
+- assertNotVisible: 'Next: Set 2, 95 .* × 12'
+
+# The app knows it was skipped. Going back closes the notifications, which would sit on top of it.
+- pressKey: Back
+- launchApp:
+    stopApp: false
+- assertVisible: Set 2 done
+- assertNotVisible: Skip the rest
+
+- tapOn: Add set to Bench Press \(Barbell\)
+- tapOn: Set 2 done
+- assertVisible: Skip the rest

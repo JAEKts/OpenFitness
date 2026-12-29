@@ -1,4 +1,5 @@
-# Logs one day in the app on a virtual Android phone, and saves a picture of every step.
+# Logs one day in the app on a virtual Android phone, tries the import, the backup and the rest timer,
+# and saves a picture of every step.
 #
 # Run it by hand before a big change goes out: Actions > Try it on a virtual phone > Run workflow.
 # The pictures and the phone's log are at the bottom of the run's page.
@@ -57,11 +58,13 @@ jobs:
       - name: Log one day in the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: '37.2' # Android 17
           target: default # plain Android with no Google services, as on GrapheneOS
           arch: x86_64
           profile: pixel_7
-          ram-size: 3072M
+          ram-size: 4096M
+          # The tools this uses note the version down as "android-0", and then the phone's graphics crash.
+          pre-emulator-launch-script: sed -i 's/^target=.*/target=android-37.2/' ~/.android/avd/test.ini
           script: bash scripts/one-day.sh app-release.apk results
 
       - uses: actions/upload-artifact@v7

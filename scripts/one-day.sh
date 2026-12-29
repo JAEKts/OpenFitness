@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the app on the connected phone or emulator, logs one day in it, brings workouts over from
-# another app, and saves the pictures.
+# another app, tries the rest timer outside the app, and saves the pictures.
 #
 #   bash scripts/one-day.sh app-release.apk results
 #
@@ -38,6 +38,32 @@ adb shell am start -W -n app.openfitness/.MainActivity > /dev/null
 sleep 5
 adb exec-out screencap -p > "$results/31-dark-mode.png"
 adb shell cmd uimode night no
+
+# The rest timer. The test leaves a rest of two minutes running. With the phone locked and the app closed,
+# it's up to Android to end it.
+(cd "$results" && maestro test --debug-output debug-rest-timer --flatten-debug-output "$tests/rest-timer.yaml") || passed=$?
+adb shell locksettings set-disabled false
+adb shell input keyevent HOME
+sleep 2
+adb shell input keyevent SLEEP
+sleep 2
+adb shell am kill app.openfitness
+sleep 1
+if adb shell pidof app.openfitness > /dev/null; then
+  echo "The app was still running"
+  passed=1
+fi
+sleep 130
+adb shell input keyevent WAKEUP
+sleep 3
+adb exec-out screencap -p > "$results/34-rest-over.png"
+if adb shell dumpsys notification --noredact | grep 'Rest over' > /dev/null &&
+  adb shell dumpsys vibrator_manager | grep 'usage: ALARM | app.openfitness' > /dev/null; then
+  echo "With the app closed, the phone vibrated and showed that the rest was over"
+else
+  echo "With the app closed, the rest didn't end the way it should"
+  passed=1
+fi
 
 adb logcat -d > "$results/phone-log.txt"
 echo "What the phone's log says about the app:"

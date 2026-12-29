@@ -13,6 +13,7 @@
     "web": "expo start --web",
     "foods": "node --no-warnings scripts/build-reference.ts",
     "products": "node --no-warnings scripts/build-products.ts",
+    "credits": "node --no-warnings scripts/build-credits.ts",
     "test": "node --no-warnings --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
@@ -36,13 +37,10 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-gesture-handler": "~3.3.0",
-    "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
-    "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.3"
+    "react-native-web": "~0.21.4"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -53,5 +51,14 @@
   },
   "engines": {
     "node": "^22.18.0 || ^24.3.0 || >=26.0.0"
+  },
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-worklets"
+      ]
+    }
   }
 }

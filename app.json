@@ -13,6 +13,10 @@
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "NSCameraUsageDescription": "To read barcodes on food. The app never saves or sends a picture."
       }
     },
     "android": {

@@ -19,6 +19,7 @@ import { getGoalWithStart } from '@/db/goals';
 import { getNetCarbs, getWeightUnit } from '@/db/profile';
 import { firstDay, foodDays, keyLiftBests, setsByMuscle, trainingDays, weighIns } from '@/db/progress';
 import { targetHistory } from '@/db/targets';
+import { targetsByDay } from '@/db/training-plan';
 import { checkDays, checkNeeds } from '@/lib/burn';
 import { addDays, dayNumber, shortDate, today } from '@/lib/dates';
 import { startOf, stepFor } from '@/lib/scale';
@@ -50,14 +51,17 @@ export default function Progress() {
       const span = { from: from < shortest ? from : shortest, to };
       const net = getNetCarbs(db);
       const weights = weighIns(db).filter(({ day }) => day <= to);
+      const step = stepFor(dayNumber(to) - dayNumber(span.from) + 1);
       return {
         isEmpty: firstDay(db) === null,
-        span: { ...span, step: stepFor(dayNumber(to) - dayNumber(span.from) + 1) } satisfies Span,
+        span: { ...span, step } satisfies Span,
         net,
         unit: getWeightUnit(db),
         food: foodDays(db, startOf(span.from, 'month', 0), to, net),
         lately: foodDays(db, addDays(to, -checkDays), to, net).filter(({ full }) => full),
         targets: targetHistory(db),
+        // A bar for a week or a month is an average, and so is the target then.
+        barTargets: step === 'day' ? targetsByDay(db, span.from, to) : targetHistory(db),
         weights,
         trend: smooth(weights),
         burn: getBurn(db, to),
@@ -115,7 +119,7 @@ export default function Progress() {
               span={span}
               strength={strength}
               steps={steps}
-              targets={targets}
+              targets={data.barTargets}
               trend={trend}
               estimates={burn.estimates}
               unit={unit}
@@ -147,7 +151,12 @@ export default function Progress() {
 
           <Section title="Calories and macros">
             {steps.length > 0 ? (
-              <FoodCharts span={span} steps={steps} targets={targets} carbsName={data.net ? 'Net carbs' : 'Carbs'} />
+              <FoodCharts
+                span={span}
+                steps={steps}
+                targets={data.barTargets}
+                carbsName={data.net ? 'Net carbs' : 'Carbs'}
+              />
             ) : (
               <Txt quiet>What you eat shows up here, next to your targets.</Txt>
             )}

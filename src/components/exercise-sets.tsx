@@ -12,6 +12,8 @@ import {
   addSet,
   changeSetType,
   type Holder,
+  joinNext,
+  leaveSuperset,
   lineUp,
   type LoggedExercise,
   type LoggedSet,
@@ -73,6 +75,10 @@ function toRows(sets: LoggedSet[], lastSets: LoggedSet[], unit: WeightUnit): Row
 type Props = {
   holder: Holder;
   exercise: LoggedExercise;
+  /** In a superset, the exercise that comes straight after, or null for the last one. */
+  superset?: { then: string | null } | null;
+  /** What this one, or its superset, can be made a superset with. */
+  below?: string | null;
   lastSets?: LoggedSet[];
   unit: WeightUnit;
   /** Only while a workout is going on. */
@@ -80,7 +86,7 @@ type Props = {
 };
 
 /** One exercise with its sets, in a workout or a template. Everything saves as you type. */
-export function ExerciseSets({ holder, exercise, lastSets = [], unit, onTick }: Props) {
+export function ExerciseSets({ holder, exercise, superset = null, below = null, lastSets = [], unit, onTick }: Props) {
   const theme = useTheme();
   const save = useSave();
   const [asking, setAsking] = useState<'exercise' | Row | null>(null);
@@ -122,7 +128,14 @@ export function ExerciseSets({ holder, exercise, lastSets = [], unit, onTick }: 
           <Ionicons name="add" size={20} color={theme.ink} />
           <Txt style={styles.addLabel}>Add set</Txt>
         </Pressable>
-        {canRest && (
+        {superset?.then && (
+          <View style={[styles.add, styles.then]}>
+            <Txt quiet numberOfLines={1}>
+              Then {superset.then}
+            </Txt>
+          </View>
+        )}
+        {canRest && !superset?.then && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Change the rest for ${exercise.name}, now ${rest === 0 ? 'off' : showRest(rest)}`}
@@ -135,9 +148,9 @@ export function ExerciseSets({ holder, exercise, lastSets = [], unit, onTick }: 
       <Rule />
 
       <Sheet open={asking === 'exercise'} onClose={close} title={exercise.name}>
-        {canRest && (
+        {canRest && !superset?.then && (
           <RestTime
-            label="Rest after each set"
+            label={superset ? 'Rest after the superset' : 'Rest after each set'}
             seconds={rest}
             onChange={(seconds) => save(({ db }) => setRest(db, holder, exercise.id, seconds))}
           />
@@ -154,6 +167,28 @@ export function ExerciseSets({ holder, exercise, lastSets = [], unit, onTick }: 
             </View>
           ))}
         </View>
+        {below && (
+          <Button
+            look="outlined"
+            icon="link-outline"
+            label={superset ? `Add ${below} to the superset` : `Superset with ${below}`}
+            onPress={() => {
+              save(({ db }) => joinNext(db, holder, exercise.id));
+              close();
+            }}
+          />
+        )}
+        {superset && (
+          <Button
+            look="outlined"
+            icon="unlink-outline"
+            label="Take out of the superset"
+            onPress={() => {
+              save(({ db }) => leaveSuperset(db, holder, exercise.id));
+              close();
+            }}
+          />
+        )}
         <Button
           look="outlined"
           icon="trash-outline"
@@ -192,8 +227,9 @@ const styles = StyleSheet.create({
   exercise: { paddingTop: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  under: { flexDirection: 'row', justifyContent: 'space-between' },
+  under: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   add: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingRight: 8 },
+  then: { flexShrink: 1 },
   addLabel: { fontWeight: '600' },
   pair: { flexDirection: 'row', gap: 10 },
   pressed: { opacity: 0.6 },

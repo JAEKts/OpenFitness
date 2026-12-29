@@ -1,5 +1,6 @@
 # Packaged food, a food of your own and a recipe. The first barcode goes through the camera when the
-# virtual phone shows it one, which .github/workflows/virtual-phone.yml takes care of. Otherwise it's typed.
+# virtual phone shows it one, which .github/workflows/virtual-phone.yml takes care of. Otherwise it's typed,
+# as on a virtual iPhone, which has no camera.
 appId: app.openfitness
 ---
 - launchApp:
@@ -18,17 +19,17 @@ appId: app.openfitness
 # A can of cola, by its barcode. It's on the built-in list, so this works offline.
 - tapOn: Scan a barcode
 - extendedWaitUntil:
-    visible: While using the app
+    visible: While using the app|Allow
     timeout: 15000
 - takeScreenshot: 35-may-it-use-the-camera
-- tapOn: While using the app
+- tapOn: While using the app|Allow
 - extendedWaitUntil:
     visible: How much\?
     timeout: 20000
     optional: true
 - runFlow:
     when:
-      visible: Hold a barcode in front of the camera\.
+      visible: Hold a barcode in front of the camera\.|The camera didn’t start\.
     commands:
       - takeScreenshot: 36-nothing-to-scan
       - tapOn: Type the number
@@ -58,7 +59,16 @@ appId: app.openfitness
 - hideKeyboard
 
 # Leaving halfway has to be on purpose
-- back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Back
 - assertVisible: Leave without saving\?
 - tapOn: Keep typing
 

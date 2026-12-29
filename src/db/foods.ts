@@ -171,6 +171,22 @@ export function ownFoods(db: Db, kind: 'custom' | 'recipe'): FoodResult[] {
     .map(toResult);
 }
 
+/** The foods with a star, from any list. */
+export function favoriteFoods(db: Db): FoodResult[] {
+  return db
+    .getAllSync<OwnRow>(`${ownRows} WHERE f.is_favourite = 1 AND ${isCurrent} ORDER BY f.name COLLATE NOCASE`)
+    .map(toResult);
+}
+
+export const isFavorite = (db: Db, id: string): boolean =>
+  db.getFirstSync('SELECT 1 FROM food WHERE id = ? AND is_favourite = 1', newestVersion(db, id)) !== null;
+
+/** Gives a food a star or takes it away. A built-in food is copied first, the way logging does. */
+export function setFavorite(db: Db, ref: Db, id: string, on: boolean) {
+  keepFood(db, ref, id);
+  db.runSync('UPDATE food SET is_favourite = ? WHERE id = ?', on ? 1 : 0, newestVersion(db, id));
+}
+
 /** The same with a search, along with packaged food you've scanned before. */
 export function searchOwnFoods(db: Db, text: string): FoodResult[] {
   const words = plain(text).split(' ').filter(Boolean).map(stem);

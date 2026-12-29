@@ -1,17 +1,25 @@
 import { showClock } from './numbers.ts';
 import { showSet } from './set-summary.ts';
+import { blocksOf } from './supersets.ts';
 import type { SetNumbers, SetType, Tracking } from './tracking.ts';
 import type { WeightUnit } from './units.ts';
 
 type PlannedSet = SetNumbers & { id: string; type: SetType; weightUnit: WeightUnit | null; done: boolean };
-type PlannedExercise = { name: string; tracking: Tracking; rest: number | null; sets: PlannedSet[] };
+type PlannedExercise = {
+  name: string;
+  tracking: Tracking;
+  rest: number | null;
+  group: number | null;
+  sets: PlannedSet[];
+};
 
 /** How long to rest, and what comes after, in two parts: the set, then its exercise. */
 export type RestPlan = { seconds: number; title: string; text: string };
 
 /**
  * The rest after a set you've just ticked. There's none when the timer is off, when a drop set comes
- * straight after, and when that was the last set of the workout.
+ * straight after, and when that was the last set of the workout. In a superset, it waits until you've
+ * done a set of each.
  */
 export function restAfter(
   exercises: PlannedExercise[],
@@ -24,11 +32,25 @@ export function restAfter(
   if (at < 0) return null;
   const ticked = all[at]!;
 
-  // Whatever is still to do after it, or else what was skipped before it.
-  const next = [...all.slice(at + 1), ...all.slice(0, at)].find(({ set }) => !set.done);
-  const seconds = ticked.exercise.rest ?? usual;
+  const isDone = (set: PlannedSet) => set.done || set.id === setId;
+  const superset = blocksOf(exercises).find((block) => block.includes(ticked.exercise))!;
+  const following = all[at + 1];
+  if (following?.exercise === ticked.exercise && following.set.type === 'drop' && !isDone(following.set)) return null;
+
+  const round = (exercise: PlannedExercise) => exercise.sets.filter(isDone).length;
+  const toDo = (exercise: PlannedExercise) => exercise.sets.find((set) => !isDone(set));
+  if (superset.some((other) => toDo(other) && round(other) < round(ticked.exercise))) return null;
+
+  // Back to the top of the superset, then whatever is still to do after it, or else what was skipped before it.
+  const again = superset.length > 1 ? superset.find(toDo) : undefined;
+  const next = again
+    ? { exercise: again, set: toDo(again)! }
+    : [
+        ...all.slice(at + 1).filter(({ exercise }) => superset.length === 1 || !superset.includes(exercise)),
+        ...all,
+      ].find(({ set }) => !isDone(set));
+  const seconds = superset.at(-1)!.rest ?? usual;
   if (seconds === 0 || !next) return null;
-  if (next === all[at + 1] && next.exercise === ticked.exercise && next.set.type === 'drop') return null;
 
   // An empty set most likely repeats the one you just did.
   const { exercise, set } = next;

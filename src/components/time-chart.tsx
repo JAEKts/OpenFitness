@@ -235,6 +235,8 @@ function Shape({ mark, x, y, slot }: ShapeProps) {
   const placed = (points: At<{ value: number }>[]) => points.map(({ at, value }) => ({ x: x(at), y: y(value) }));
   switch (mark.kind) {
     case 'line':
+      // One day of data isn't a line yet.
+      if (mark.points.length === 1) return <Path d={dotsPath(placed(mark.points), 3)} fill={colour} />;
       return (
         <Path
           d={linePath(placed(mark.points))}

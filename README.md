@@ -4,12 +4,12 @@ An open source app for iPhone and Android that logs workouts, food and body weig
 
 What works now:
 
-- **Workouts.** Templates with their own weights and reps, last time's numbers beside every set, warm-up, drop and failure sets, and a history with a calendar and your records.
-- **Rest timer.** Starts when you tick a set and vibrates when it's over. On Android the time left also shows beside the camera and on the lock screen, so the phone can stay locked.
+- **Workouts.** Templates with their own weights and reps, last time's numbers beside every set, supersets, warm-up, drop and failure sets, and a history with a calendar and your records.
+- **Rest timer.** Starts when you tick a set and vibrates when it's over. The time left also shows on the lock screen and beside the camera, in the Dynamic Island on an iPhone, so the phone can stay locked.
 - **Exercises.** 950 of them, from A to Z or by muscle group, most with instructions, and each with every set you've done. You can add your own.
-- **Calories.** A short setup works out how much to eat from your size, your walking, your workouts and your goal, and shows the sum. Or enter your own number.
-- **Food.** 13,000 plain foods and 433,000 US products from USDA, and a day measured against your calorie and macro targets, with total or net carbs.
-- **Barcodes.** Point the camera at a pack on Android, or type the number under the bars.
+- **Calories.** A short setup works out how much to eat from your size, your walking, your workouts and your goal, and shows the sum. Or enter your own number. If you like, the days you train get more and the others less, with the same total for the week.
+- **Food.** 13,000 plain foods and 433,000 US products from USDA, stars for your favorites, meals you can name and order yourself, and a day measured against your calorie and macro targets, with total or net carbs.
+- **Barcodes.** Point the camera at a pack, or type the number under the bars.
 - **Your own foods.** Type in a label once, and its barcode finds it from then on. The app says so when the calories don't fit the rest of the label.
 - **Recipes.** Add up what goes in, weigh the finished dish, and log your plate in grams.
 - **Body weight.** One weigh-in a day, and a line through the daily swings.
@@ -34,14 +34,28 @@ The browser is the quickest way to look around. Skip both downloads and everythi
 
 ## Install it on Android
 
-GitHub builds the app after every change and publishes it on the [Releases page](https://github.com/JAEKts/OpenFitness/releases). You don't need a computer.
+GitHub builds the app after every change and publishes it on the [Releases page](https://github.com/JAEKts/OpenFitness/releases/latest). You don't need a computer. Open that page on the phone, download the file that ends in `.apk`, open it and tap Install. The first time, Android asks whether your browser may install apps.
 
-1. On the phone, install [Obtainium](https://obtainium.imranr.dev), a free app that installs other apps straight from their GitHub pages and keeps them up to date.
-2. In Obtainium, choose Add app, enter `https://github.com/JAEKts/OpenFitness`, and install it.
+To update, do the same with the newest release. Updates keep your data. Uninstalling deletes it, so never do that first.
 
-While this repository is private, Obtainium needs permission to read it first. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with read-only access to Contents, and paste it into "GitHub access token" in Obtainium's settings.
+[Obtainium](https://obtainium.imranr.dev), a free app, can do this for you: choose Add app and enter `https://github.com/JAEKts/OpenFitness`. While this repository is private, it needs a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with read-only access to Contents, under "GitHub access token" in its settings.
 
-Updates keep your data. The iPhone app isn't built this way yet.
+## Install it on an iPhone
+
+There's no App Store version yet, so a Mac builds the app and puts it on the phone. That works with a free Apple account, but then only on your own iPhones, and [for 7 days at a time](https://developer.apple.com/support/compare-memberships). After that the app doesn't open until you install it again. What you logged stays on the phone.
+
+1. Install Xcode from the Mac App Store, open it once, and add your Apple account in its Settings, under Accounts. Install [CocoaPods](https://cocoapods.org) with `brew install cocoapods`.
+2. Connect the iPhone with a cable and tap Trust. Then turn on Developer Mode, in the iPhone's Settings under Privacy & Security. It shows up there once Xcode has seen the phone.
+3. In the project's folder, run this and pick your iPhone from the list:
+
+```sh
+npm install
+npm run foods
+npm run products
+npm run ios -- --device --configuration Release
+```
+
+The first time, the iPhone refuses to open the app. Allow it in Settings, under General > VPN & Device Management.
 
 ## Try your changes on a phone
 
@@ -104,11 +118,7 @@ On either system, connect the phone as in steps 2 and 3 of "Try your changes on 
 npm run android -- --variant release
 ```
 
-**iPhone** needs Xcode. A free Apple Account works, but the app stops opening after 7 days until you install it again. Your data stays as long as you don't delete the app.
-
-```sh
-npm run ios -- --device --configuration Release
-```
+For an iPhone, see [Install it on an iPhone](#install-it-on-an-iphone).
 
 ## How releases work
 
@@ -116,7 +126,9 @@ Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs
 
 ### Try a change first
 
-In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), [goes through a month of charts](.maestro/progress.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), [goes through a month of charts](.maestro/progress.yaml), [sets up training days, meals and a superset](.maestro/your-own-way.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+
+"Try it on a virtual iPhone" does most of the same on an iPhone. That needs one of GitHub's Macs, and while this repository is private, each minute on one counts as ten.
 
 ### The signing key
 
@@ -177,9 +189,9 @@ When a label or a recipe changes, only today and later get the new numbers. If t
 | `src/db` | The database design and every query |
 | `src/lib` | Plain functions with no screens or database: dates, units, barcodes, search, wording |
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
-| `modules/rest-timer` | The Android side of the rest timer, in Kotlin. Android keeps the countdown going while the app sleeps |
-| `modules/barcode-camera` | The camera that reads barcodes, for Android, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader, and never saves a picture |
-| `data` | The exercise lists: the public one as it comes, and the common ones it lacks |
+| `modules/rest-timer` | The phone's side of the rest timer, in Kotlin and Swift. The phone keeps the countdown going while the app sleeps. On an iPhone, `widget` is what the lock screen and the Dynamic Island show |
+| `modules/barcode-camera` | The camera that reads barcodes, in Kotlin and Swift. On Android it uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader, and on an iPhone the one in iOS. It never saves a picture |
+| `data` | The exercise lists: the public one as it comes, and the common ones it lacks. Also the credits that are kept by hand |
 | `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the virtual phone test |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database. `node tests/demo-data.ts` makes a month of made-up data to restore in the app, for trying the charts |
 | `.maestro` | What the virtual phone does with the app |
@@ -193,6 +205,12 @@ Three rules keep the data trustworthy:
 ## Fix a food or exercise
 
 A better name for an exercise goes in `scripts/exercise-names.ts`, and a missing exercise in `data/more-exercises.json`. If a food search starts with something silly, fix it in `scripts/everyday-foods.ts`. Phones pick up the change with the next update, and keep everything logged under the old name.
+
+## Add or update a package
+
+Run `npm run credits` afterwards. It bundles the app, looks at what's in there, and lists each package with its license on the app's Credits page. The tests fail if you forget. What doesn't come from npm, such as Android's own libraries, is in `data/credits.json`.
+
+Expo Router asks for three animation libraries that this app doesn't use. `package.json` keeps them out of the phone builds, under `expo.autolinking.exclude`.
 
 ## Rename the app
 
@@ -216,3 +234,5 @@ By contributing, you agree to license your work on these same terms, including t
 - Barcode reader: [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) and Android's CameraX, Apache License 2.0
 - Numbers and titles: Archivo Black, SIL Open Font License
 - Icons: Ionicons, MIT License
+
+The app has the full list, with every license, under Settings > Credits.

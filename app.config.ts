@@ -1,5 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+import { withRestWidget } from './modules/rest-timer/plugin.ts';
+
 /**
  * Gives each build made on GitHub its own version: build 12 becomes 0.2.12.
  *
@@ -9,13 +11,13 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 export default function config({ config }: ConfigContext): ExpoConfig {
   const app = config as ExpoConfig; // everything in app.json
   const build = Number(process.env.APP_BUILD ?? 0);
-  if (!build) return app;
+  if (!build) return withRestWidget(app);
 
   const [major, minor] = (app.version ?? '0.1').split('.');
-  return {
+  return withRestWidget({
     ...app,
     version: `${major}.${minor}.${build}`,
     android: { ...app.android, versionCode: build },
     ios: { ...app.ios, buildNumber: String(build) },
-  };
+  });
 }

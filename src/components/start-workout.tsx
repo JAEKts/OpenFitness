@@ -11,8 +11,9 @@ import { getTemplates, type Template } from '@/db/templates';
 import { currentWorkout, hasWorkouts, type StartFrom, startWorkout } from '@/db/workouts';
 import { dayLabel, today, workoutName } from '@/lib/dates';
 import { bestSet, showSet } from '@/lib/set-summary';
+import { blocksOf } from '@/lib/supersets';
 import { useListQuery, useSave } from '@/state/database';
-import { gutter } from '@/theme';
+import { gutter, useTheme } from '@/theme';
 
 const open = (id: string) => router.push({ pathname: '/workout/[id]', params: { id } });
 
@@ -20,6 +21,7 @@ type Plan = Template & { exercises: LoggedExercise[] };
 
 /** The start of a workout: carry on with the one that's running, pick a template, or start empty. */
 export function StartWorkout() {
+  const theme = useTheme();
   const save = useSave();
   const [chosen, setChosen] = useState<Plan | null>(null);
   const { running, templates, unit, isNew } = useListQuery(({ db }) => {
@@ -98,14 +100,18 @@ export function StartWorkout() {
 
       <Sheet open={chosen !== null} onClose={() => setChosen(null)} title={chosen?.name ?? ''}>
         <View style={styles.plan}>
-          {chosen?.exercises.map(({ id, name, tracking, sets }) => (
-            <View key={id} style={styles.line}>
-              <Txt style={styles.grow}>
-                {sets.length} × {name}
-              </Txt>
-              <Txt quiet style={styles.number}>
-                {sets[0] ? showSet(tracking, bestSet(tracking, sets)!, unit) : ''}
-              </Txt>
+          {blocksOf(chosen?.exercises ?? []).map((block) => (
+            <View key={block[0]!.id} style={block.length > 1 && [styles.superset, { borderColor: theme.ink }]}>
+              {block.map(({ id, name, tracking, sets }) => (
+                <View key={id} style={styles.line}>
+                  <Txt style={styles.grow}>
+                    {sets.length} × {name}
+                  </Txt>
+                  <Txt quiet style={styles.number}>
+                    {sets[0] ? showSet(tracking, bestSet(tracking, sets)!, unit) : ''}
+                  </Txt>
+                </View>
+              ))}
             </View>
           ))}
           {chosen?.exercises.length === 0 && <Txt quiet>Add exercises to this template first.</Txt>}
@@ -143,5 +149,6 @@ const styles = StyleSheet.create({
   name: { fontWeight: '700' },
   plan: { gap: 8, paddingBottom: 8 },
   number: { fontVariant: ['tabular-nums'] },
+  superset: { gap: 8, borderLeftWidth: 3, paddingLeft: 10 },
   pressed: { opacity: 0.6 },
 });

@@ -14,10 +14,9 @@ declare class RestTimer extends NativeModule<{ onChange: () => void }> {
   add(seconds: number): void;
   stop(): void;
   current(): Rest | null;
+  /** Only on an iPhone. Android has a call for it in React Native. */
+  askToNotify?(): Promise<void>;
 }
 
-/**
- * Android's own countdown, which keeps going with the phone locked and the app closed. Null on an
- * iPhone and in the browser, which don't have one yet.
- */
+/** The phone's own countdown, which keeps going with the phone locked and the app closed. Null in the browser. */
 export const restTimer = requireOptionalNativeModule<RestTimer>('RestTimer');

@@ -27,8 +27,8 @@ const set = (id: string, weight: number | null, reps: number | null, type: SetTy
   duration_s: null,
   done,
 });
-const bench = { name: 'Bench Press (Barbell)', tracking: 'weight_reps' as const, rest: null };
-const squat = { name: 'Squat (Barbell)', tracking: 'weight_reps' as const, rest: 180 };
+const bench = { name: 'Bench Press (Barbell)', tracking: 'weight_reps' as const, rest: null, group: null };
+const squat = { name: 'Squat (Barbell)', tracking: 'weight_reps' as const, rest: 180, group: null };
 
 test('a rest says what comes after it', () => {
   const plan = [
@@ -54,6 +54,31 @@ test('no rest when the timer is off, before a drop set, and after the last set',
   assert.equal(restAfter(plan(null), 'b2', 120, 'lb')?.title, 'Set 1, 95 lb × 12', 'something was skipped');
   const last = [{ ...bench, sets: [set('b1', 95, 12, 'normal', true), set('b2', 95, 8)] }];
   assert.equal(restAfter(last, 'b2', 120, 'lb'), null, 'the workout is over');
+});
+
+test('in a superset, the rest comes after a set of each', () => {
+  const plan = (done: string[], extra = 0) => {
+    const sets = (name: string, count: number) =>
+      Array.from({ length: count }, (_, i) => set(name + (i + 1), 50, 10, 'normal', done.includes(name + (i + 1))));
+    return [
+      { ...bench, group: 1, sets: sets('a', 2 + extra) },
+      { ...squat, group: 1, rest: 90, sets: sets('b', 2) },
+      { ...squat, name: 'Plank', sets: sets('c', 1) },
+    ];
+  };
+  const after = (id: string, done: string[], extra?: number) => restAfter(plan(done, extra), id, 120, 'lb');
+  assert.equal(after('a1', []), null, 'straight on to the other exercise');
+  assert.deepEqual(after('b1', ['a1']), { seconds: 90, title: 'Set 2, 50 lb × 10', text: 'Bench Press (Barbell)' });
+  assert.equal(after('b1', []), null, 'the other way round works too');
+  assert.equal(after('a1', ['b1'])?.seconds, 90);
+  assert.equal(after('a2', ['a1', 'b1']), null);
+  assert.equal(after('b2', ['a1', 'b1', 'a2'])?.text, 'Plank', 'and then on to what comes after it');
+  assert.deepEqual(
+    after('b2', ['a1', 'b1', 'a2'], 1),
+    { seconds: 90, title: 'Set 3, 50 lb × 10', text: 'Bench Press (Barbell)' },
+    'with a set more in one of them',
+  );
+  assert.equal(after('a3', ['a1', 'b1', 'a2', 'b2'], 1)?.text, 'Plank', 'nothing left to wait for');
 });
 
 test('the rest goes up and down in steps', () => {

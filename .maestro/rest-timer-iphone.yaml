@@ -1,0 +1,50 @@
+# The rest timer outside the app on an iPhone: the time left in the Dynamic Island and on the lock screen,
+# and the notification at the end. What iOS draws there is mostly out of Maestro's sight, so look at the
+# pictures.
+appId: app.openfitness
+---
+- launchApp:
+    clearState: true
+    permissions: # as on a new phone, where the app has to ask
+      notifications: unset
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Skip for now
+- tapOn: Skip for now
+- tapOn: Workouts
+- tapOn: Start an empty workout
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: bench press
+- tapOn: Bench Press \(Barbell\)
+- tapOn: Add 1 exercise
+- tapOn: Set 1 weight in .*
+- inputText: '95'
+- takeScreenshot: 61-number-keys
+- tapOn: Set 1 reps
+- inputText: '12'
+- hideKeyboard
+- tapOn: Add set to Bench Press \(Barbell\)
+- tapOn: Set 1 done
+- extendedWaitUntil:
+    visible: Allow
+    timeout: 10000
+- takeScreenshot: 62-may-it-notify
+- tapOn: Allow
+- assertVisible: Skip the rest
+- takeScreenshot: 63-resting
+
+# In the Dynamic Island, small and then pressed open
+- pressKey: Home
+- takeScreenshot: 64-dynamic-island
+- longPressOn:
+    point: 50%, 4%
+- takeScreenshot: 65-dynamic-island-open
+- pressKey: Home
+
+# On the lock screen. The first press turns the screen off, the second one back on.
+- pressKey: Lock
+- pressKey: Lock
+- takeScreenshot: 66-lock-screen

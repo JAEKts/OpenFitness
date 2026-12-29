@@ -1,3 +1,4 @@
+import { blocksOf } from '../lib/supersets.ts';
 import type { SetField, SetNumbers, SetType, Tracking } from '../lib/tracking.ts';
 import type { WeightUnit } from '../lib/units.ts';
 import { newId, now, type Db } from './types.ts';
@@ -26,6 +27,8 @@ export type LoggedExercise = {
   tracking: Tracking;
   /** Seconds of rest after each set. Null means your usual, and 0 means none. */
   rest: number | null;
+  /** Exercises next to each other with the same number are a superset. */
+  group: number | null;
   notes: string | null;
   sets: LoggedSet[];
 };
@@ -34,7 +37,8 @@ export function getExercises(db: Db, holder: Holder, ownerId: string): LoggedExe
   const { exercise, set, owner, row } = tables[holder];
   const done = holder === 'workout' ? 's.completed_at IS NOT NULL' : '0';
   const exercises = db.getAllSync<Omit<LoggedExercise, 'sets'>>(
-    `SELECT x.id, x.exercise_id AS exerciseId, e.name, e.tracking, x.rest_seconds AS rest, x.notes
+    `SELECT x.id, x.exercise_id AS exerciseId, e.name, e.tracking, x.rest_seconds AS rest,
+            x.superset_group AS "group", x.notes
      FROM ${exercise} x JOIN exercise e ON e.id = x.exercise_id
      WHERE x.${owner} = ? AND x.deleted_at IS NULL ORDER BY x.position`,
     ownerId,
@@ -139,30 +143,80 @@ export function removeSet(db: Db, holder: Holder, setId: string) {
 }
 
 export function removeExercise(db: Db, holder: Holder, exerciseRow: string) {
-  db.runSync(`UPDATE ${tables[holder].exercise} SET deleted_at = ? WHERE id = ?`, now(), exerciseRow);
+  const { exercise } = tables[holder];
+  const ownerId = ownerOf(db, holder, exerciseRow);
+  db.runSync(`UPDATE ${exercise} SET deleted_at = ? WHERE id = ?`, now(), exerciseRow);
+  arrange(db, holder, ownerId, (blocks) => blocks);
 }
 
 export function setRest(db: Db, holder: Holder, exerciseRow: string, seconds: number) {
   db.runSync(`UPDATE ${tables[holder].exercise} SET rest_seconds = ? WHERE id = ?`, seconds, exerciseRow);
 }
 
-/** Swaps an exercise with the one above or below it. */
-export function moveExercise(db: Db, holder: Holder, exerciseRow: string, direction: 'up' | 'down') {
-  const { exercise, owner } = tables[holder];
-  const [compare, order] = direction === 'up' ? ['<', 'DESC'] : ['>', 'ASC'];
-  const here = db.getFirstSync<{ position: number; ownerId: string }>(
-    `SELECT position, ${owner} AS ownerId FROM ${exercise} WHERE id = ?`,
+const ownerOf = (db: Db, holder: Holder, exerciseRow: string): string =>
+  db.getFirstSync<{ owner: string }>(
+    `SELECT ${tables[holder].owner} AS owner FROM ${tables[holder].exercise} WHERE id = ?`,
     exerciseRow,
-  )!;
-  const other = db.getFirstSync<{ id: string; position: number }>(
-    `SELECT id, position FROM ${exercise}
-     WHERE ${owner} = ? AND deleted_at IS NULL AND position ${compare} ? ORDER BY position ${order} LIMIT 1`,
-    here.ownerId,
-    here.position,
+  )!.owner;
+
+/** Puts the exercises in another order or in other supersets. `change` gets their ids in blocks. */
+export function arrange(db: Db, holder: Holder, ownerId: string, change: (blocks: string[][]) => string[][]) {
+  const { exercise, owner } = tables[holder];
+  const rows = db.getAllSync<{ id: string; position: number; group: number | null }>(
+    `SELECT id, position, superset_group AS "group" FROM ${exercise}
+     WHERE ${owner} = ? AND deleted_at IS NULL ORDER BY position`,
+    ownerId,
   );
-  if (!other) return;
-  db.runSync(`UPDATE ${exercise} SET position = ? WHERE id = ?`, other.position, exerciseRow);
-  db.runSync(`UPDATE ${exercise} SET position = ? WHERE id = ?`, here.position, other.id);
+  const before = new Map(rows.map((row) => [row.id, row]));
+  let position = 0;
+  change(blocksOf(rows).map((block) => block.map(({ id }) => id)))
+    .filter((block) => block.length > 0)
+    .forEach((block, i) =>
+      block.forEach((id) => {
+        position++;
+        const group = block.length > 1 ? i + 1 : null; // one exercise isn't a superset
+        const row = before.get(id)!;
+        if (row.position === position && row.group === group) return;
+        db.runSync(`UPDATE ${exercise} SET position = ?, superset_group = ? WHERE id = ?`, position, group, id);
+      }),
+    );
+}
+
+/**
+ * Moves an exercise up or down. Within a superset it trades places with the one next to it, and from
+ * the edge of one, the whole superset moves. A superset next to it is passed in one go.
+ */
+export function moveExercise(db: Db, holder: Holder, exerciseRow: string, direction: 'up' | 'down') {
+  const step = direction === 'up' ? -1 : 1;
+  const swap = <T>(list: T[], at: number): T[] => {
+    const to = at + step;
+    if (to < 0 || to >= list.length) return list;
+    return list.map((item, i) => (i === at ? list[to]! : i === to ? list[at]! : item));
+  };
+  arrange(db, holder, ownerOf(db, holder, exerciseRow), (blocks) => {
+    const at = blocks.findIndex((block) => block.includes(exerciseRow));
+    const inside = blocks[at]!.indexOf(exerciseRow);
+    const isAtEdge = inside + step < 0 || inside + step >= blocks[at]!.length;
+    return isAtEdge ? swap(blocks, at) : blocks.map((block, i) => (i === at ? swap(block, inside) : block));
+  });
+}
+
+/** Makes a superset of an exercise and the one below it. Supersets on either side become one. */
+export function joinNext(db: Db, holder: Holder, exerciseRow: string) {
+  arrange(db, holder, ownerOf(db, holder, exerciseRow), (blocks) => {
+    const at = blocks.findIndex((block) => block.includes(exerciseRow));
+    const next = blocks[at + 1];
+    return next ? [...blocks.slice(0, at), [...blocks[at]!, ...next], ...blocks.slice(at + 2)] : blocks;
+  });
+}
+
+/** Takes an exercise out of its superset. It ends up right below it. */
+export function leaveSuperset(db: Db, holder: Holder, exerciseRow: string) {
+  arrange(db, holder, ownerOf(db, holder, exerciseRow), (blocks) =>
+    blocks.flatMap((block) =>
+      block.includes(exerciseRow) ? [block.filter((id) => id !== exerciseRow), [exerciseRow]] : [block],
+    ),
+  );
 }
 
 export type Numbers = SetNumbers & { weightUnit: WeightUnit | null };
@@ -227,4 +281,5 @@ export function copyExercises(db: Db, from: Holder, fromId: string, to: Holder, 
       id,
     );
   }
+  arrange(db, to, toId, (blocks) => blocks); // what was skipped can leave a superset of one
 }

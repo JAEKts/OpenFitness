@@ -166,9 +166,13 @@ appId: app.openfitness
 - takeScreenshot: 18-after-restart
 - scrollUntilVisible:
     element: Food fully logged, .*
-- assertVisible:
-    text: Food fully logged, .*
-    checked: true
+- runFlow:
+    when:
+      platform: Android # an iPhone doesn't tell Maestro what's ticked
+    commands:
+      - assertVisible:
+          text: Food fully logged, .*
+          checked: true
 - scrollUntilVisible:
     element: 181 lb
 - assertVisible: Bench Press \(Barbell\)

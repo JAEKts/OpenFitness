@@ -5,16 +5,25 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { SearchBox } from '@/components/search-box';
 import { Button, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
-import { foodCount, type FoodResult, ownFoods, recentFoods, searchFoods, searchOwnFoods } from '@/db/foods';
+import {
+  favoriteFoods,
+  foodCount,
+  type FoodResult,
+  ownFoods,
+  recentFoods,
+  searchFoods,
+  searchOwnFoods,
+} from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
 import { showNumber } from '@/lib/numbers';
 import { useQuery } from '@/state/database';
 import { useKeepProduct, useProductSearch } from '@/state/products';
 import { gutter, useTheme } from '@/theme';
 
-type Kind = 'recent' | 'custom' | 'recipe';
+type Kind = 'recent' | 'favorite' | 'custom' | 'recipe';
 const kinds: { value: Kind; label: string }[] = [
   { value: 'recent', label: 'Recent' },
+  { value: 'favorite', label: 'Favorites' },
   { value: 'custom', label: 'My foods' },
   { value: 'recipe', label: 'Recipes' },
 ];
@@ -58,9 +67,14 @@ export function FoodPage({ title, note, back, recipe }: Props) {
       const fits = ({ id }: FoodResult) => recipe === undefined || canGoIn(db, id, recipe);
       return {
         count: foodCount(ref),
-        own: (search ? searchOwnFoods(db, search) : kind === 'recent' ? recentFoods(db) : ownFoods(db, kind)).filter(
-          fits,
-        ),
+        own: (search
+          ? searchOwnFoods(db, search)
+          : kind === 'recent'
+            ? recentFoods(db)
+            : kind === 'favorite'
+              ? favoriteFoods(db)
+              : ownFoods(db, kind)
+        ).filter(fits),
         foods: search ? searchFoods(ref, search, most) : [],
       };
     },
@@ -84,7 +98,7 @@ export function FoodPage({ title, note, back, recipe }: Props) {
     });
   }
   const isEmpty = sections.every(({ data }) => data.length === 0);
-  const canEdit = search === '' && kind !== 'recent';
+  const canEdit = search === '' && (kind === 'custom' || kind === 'recipe');
 
   async function pick(food: FoodResult) {
     // Packaged food is copied from the list first, like any food that gets logged.
@@ -95,6 +109,7 @@ export function FoodPage({ title, note, back, recipe }: Props) {
 
   let empty = {
     recent: `Search ${showNumber(count)} foods, or scan a barcode. What you log will show up here.`,
+    favorite: 'Tap the star where you pick an amount, and the food is always here.',
     custom: 'Type in a label once, and the food is here from then on. Scanning its barcode finds it too.',
     recipe: 'Add up the ingredients once, weigh the finished dish, and log your plate in grams.',
   }[kind];

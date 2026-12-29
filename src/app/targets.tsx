@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
+import { planFits, TrainingDays } from '@/components/training-days';
 import { Button, Choice, Header, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn } from '@/db/body';
 import { getNetCarbs, getWeightUnit, setNetCarbs } from '@/db/profile';
 import { getTargets, setTargets } from '@/db/targets';
+import { getTrainingPlan, setTrainingPlan, usualTrainingDays } from '@/db/training-plan';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import {
@@ -38,12 +40,14 @@ const tenths = (value: number) => Math.round(value * 10) / 10;
 export default function TargetsPage() {
   const theme = useTheme();
   const save = useSave();
-  const { saved, savedNet, weighIn, unit } = useQuery(
+  const { saved, savedNet, weighIn, unit, savedPlan, usualDays } = useQuery(
     ({ db }) => ({
       saved: getTargets(db, today()),
       savedNet: getNetCarbs(db),
       weighIn: getWeighIn(db, today()) ?? lastWeighIn(db, today()),
       unit: getWeightUnit(db),
+      savedPlan: getTrainingPlan(db, today()),
+      usualDays: usualTrainingDays(db, today()),
     }),
     [],
   );
@@ -52,6 +56,8 @@ export default function TargetsPage() {
   /** The macros in grams or percent, or null until they're changed by hand. */
   const [own, setOwn] = useState<Grams | null>(saved && { protein: saved.protein, carbs: saved.carbs, fat: saved.fat });
   const [net, setNet] = useState(savedNet);
+  const [plan, setPlan] = useState(savedPlan ?? { weekdays: usualDays, extra: 200 });
+  const [hasPlan, setHasPlan] = useState(savedPlan !== null);
 
   const energy = kcal ?? 0;
   const weightKg = weighIn && convertWeight(weighIn.value, weighIn.unit, 'kg');
@@ -87,7 +93,9 @@ export default function TargetsPage() {
         <Txt quiet>
           {energy === 0
             ? 'What you want to eat each day. Next, share it out between protein, carbs and fat.'
-            : 'The same every day, from today until you change it.'}
+            : hasPlan
+              ? 'The average day, from today until you change it.'
+              : 'The same every day, from today until you change it.'}
         </Txt>
         <Button
           look="plain"
@@ -159,6 +167,15 @@ export default function TargetsPage() {
             )}
           </View>
           <Rule />
+          <TrainingDays
+            targets={{ kcal: energy, ...each(grams, tenths) }}
+            carbsName={carbsName.toLowerCase()}
+            isOn={hasPlan}
+            onSwitch={setHasPlan}
+            plan={plan}
+            onChange={setPlan}
+          />
+          <Rule />
           <View style={styles.section}>
             <Txt kind="section">Count carbs as</Txt>
             <Choice
@@ -177,11 +194,12 @@ export default function TargetsPage() {
       <View style={styles.actions}>
         <Button
           label="Save targets"
-          disabled={energy <= 0}
+          disabled={energy <= 0 || (hasPlan && !planFits(plan, energy))}
           onPress={() => {
             save(({ db }) => {
               setTargets(db, today(), { kcal: energy, ...each(grams, tenths) });
               setNetCarbs(db, net);
+              setTrainingPlan(db, today(), hasPlan ? plan : null);
             });
             goBack();
           }}

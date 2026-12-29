@@ -1,0 +1,45 @@
+# Starts the app over with a month of made-up food, weigh-ins and workouts in it, from tests/demo-data.ts.
+# On Android it's restored from the phone's Download folder, where scripts/one-day.sh puts it. On an
+# iPhone, scripts/one-day-iphone.sh puts it right where the app keeps its data.
+appId: app.openfitness
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          clearState: true
+      - extendedWaitUntil:
+          visible: Set up OpenFitness
+          timeout: 90000
+      - scrollUntilVisible:
+          element: Restore a copy from another phone
+      - tapOn: Restore a copy from another phone
+      - extendedWaitUntil:
+          visible: Show roots
+          timeout: 30000
+      # The file picker usually shows it by itself after a moment, under the latest files
+      - extendedWaitUntil:
+          visible: openfitness-demo\.db
+          timeout: 8000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: openfitness-demo\.db
+          commands:
+            - tapOn: Show roots
+            - tapOn: Android SDK built.*
+            - tapOn: Download
+      - tapOn: openfitness-demo\.db
+      - extendedWaitUntil:
+          visible: Restore it
+          timeout: 20000
+      - tapOn: Restore it
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp
+- extendedWaitUntil:
+    visible: Breakfast
+    timeout: 30000

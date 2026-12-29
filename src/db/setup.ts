@@ -1,13 +1,7 @@
 import type { WeightUnit } from '../lib/units.ts';
+import { usualMeals } from './meals.ts';
 import { migrations } from './schema.ts';
 import type { Db } from './types.ts';
-
-const meals = [
-  ['breakfast', 'Breakfast'],
-  ['lunch', 'Lunch'],
-  ['dinner', 'Dinner'],
-  ['snacks', 'Snacks'],
-] as const;
 
 /** Brings the user's database up to date, and fills in what a first run needs. */
 export function setUp(db: Db, ref: Db, defaultUnit: WeightUnit) {
@@ -31,7 +25,7 @@ export function setUp(db: Db, ref: Db, defaultUnit: WeightUnit) {
 
   db.withTransactionSync(() => {
     db.runSync('INSERT OR IGNORE INTO profile (id, weight_unit) VALUES (1, ?)', defaultUnit);
-    meals.forEach(([id, name], position) =>
+    usualMeals.forEach(({ id, name }, position) =>
       db.runSync('INSERT OR IGNORE INTO meal (id, name, position) VALUES (?, ?, ?)', id, name, position),
     );
     copyExercises(db, ref);

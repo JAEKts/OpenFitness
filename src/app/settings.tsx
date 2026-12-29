@@ -1,12 +1,11 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { RestTime } from '@/components/rest-time';
 import { CheckRow, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { YourData } from '@/components/your-data';
-import { allExercises } from '@/db/exercises';
-import { foodCount } from '@/db/foods';
+import { getMeals } from '@/db/meals';
 import {
   getAbout,
   getOnlineLookup,
@@ -19,21 +18,19 @@ import {
 import { getTargets } from '@/db/targets';
 import { today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
-import { openFoodFacts } from '@/lib/open-food-facts';
 import { showHeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 
 export default function Settings() {
   const save = useSave();
-  const { unit, foods, exercises, targets, about, rest, online } = useQuery(
-    ({ db, ref }) => ({
+  const { unit, targets, about, rest, online, meals } = useQuery(
+    ({ db }) => ({
       unit: getWeightUnit(db),
-      foods: foodCount(ref),
-      exercises: allExercises(db).length,
       targets: getTargets(db, today()),
       about: getAbout(db),
       rest: getUsualRest(db),
       online: getOnlineLookup(db),
+      meals: getMeals(db),
     }),
     [],
   );
@@ -56,6 +53,8 @@ export default function Settings() {
         }
         onPress={() => router.push('/setup')}
       />
+      <Rule />
+      <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => router.push('/meals')} />
       <Rule />
       <LinkRow label="Import from Strong" onPress={() => router.push('/import-strong')} />
       <Rule />
@@ -96,18 +95,11 @@ export default function Settings() {
         <Txt quiet>Numbers you’ve already logged keep the unit you typed them in.</Txt>
       </View>
       <Rule />
-      <View style={styles.section}>
-        <Txt kind="section">Where the lists come from</Txt>
-        <Txt>
-          {foods === 0 ? 'Foods' : `${showNumber(foods)} foods`} and over 400,000 US products from USDA FoodData
-          Central, and {exercises} exercises, most of them from free-exercise-db. All are in the public domain and work
-          offline.
-        </Txt>
-        <Txt>
-          Barcodes that aren’t in there come from <Link to={openFoodFacts}>Open Food Facts</Link>, under the{' '}
-          <Link to="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</Link>.
-        </Txt>
-      </View>
+      <LinkRow
+        label="Credits"
+        detail="Where the lists come from, and the code it’s built on"
+        onPress={() => router.push('/credits')}
+      />
       <Rule />
       <View style={styles.section}>
         <Txt kind="section">
@@ -121,15 +113,6 @@ export default function Settings() {
   );
 }
 
-function Link({ to, children }: { to: string; children: string }) {
-  return (
-    <Txt accessibilityRole="link" onPress={() => Linking.openURL(to)} style={styles.link}>
-      {children}
-    </Txt>
-  );
-}
-
 const styles = StyleSheet.create({
   section: { gap: 10, paddingVertical: 20 },
-  link: { textDecorationLine: 'underline' },
 });

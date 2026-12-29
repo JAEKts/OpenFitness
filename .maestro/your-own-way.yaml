@@ -1,0 +1,107 @@
+# What you can set up your own way: more to eat on training days, your own meals, favorite foods, the
+# order of your templates, and supersets, which only rest after the last exercise.
+appId: app.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+
+# More on the days you train
+- tapOn: Settings
+- tapOn: Daily targets.*
+- scrollUntilVisible:
+    element: Eat more on the days you train, .*
+- tapOn: Eat more on the days you train, .*
+- scrollUntilVisible:
+    element: Training days.*
+- takeScreenshot: 52-training-days
+- scrollUntilVisible:
+    element: Save targets
+- tapOn: Save targets
+
+# A meal of your own, further up, and one less
+- tapOn: Meals, .*
+- tapOn: Add a meal
+- inputText: After training
+- tapOn: Add meal
+- tapOn: After training
+- tapOn: Move up
+- tapOn: Move up
+- takeScreenshot: 53-meal
+- tapOn:
+    point: 50%, 8% # next to the sheet, which closes it
+- tapOn: Snacks
+- tapOn: Delete meal
+- assertNotVisible: Snacks
+- takeScreenshot: 54-meals
+- tapOn: Back
+- assertVisible: Meals, Breakfast, Lunch, After training, Dinner
+
+# Where the app's parts come from
+- scrollUntilVisible:
+    element: Free software under the GNU .* # further down, so the line isn't behind Android's own buttons
+- tapOn: Credits, .*
+- takeScreenshot: 55-credits
+- tapOn: Its license, .*
+- assertVisible: GNU AFFERO GENERAL PUBLIC LICENSE.*
+- tapOn: Back
+- tapOn: Back
+- tapOn: Back
+- assertVisible: (Training|Rest) day
+- tapOn: (Training|Rest) day
+- takeScreenshot: 56-kind-of-day
+- tapOn: Make it a (training|rest) day
+- assertVisible: (Training|Rest) day
+
+# A star on a food
+- tapOn: Food
+- tapOn: Trail mix.*
+- tapOn: Add to favorites
+- assertVisible: Remove from favorites
+- tapOn: Back
+- tapOn: Favorites
+- assertVisible: Trail mix.*
+- takeScreenshot: 57-favorites
+
+# Two templates, the second one moved to the top
+- tapOn: Workouts
+- tapOn: New template
+- inputText: Legs
+- tapOn: Create template
+- tapOn: Back
+- tapOn: New template
+- inputText: Push
+- tapOn: Create template
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: bench press bar
+- tapOn: Bench Press \(Barbell\).*
+- tapOn: Clear search
+- inputText: lat pulldown
+- tapOn: Lat Pulldown \(Cable\).*
+- tapOn: Add 2 exercises
+- tapOn: Template options
+- tapOn: Move up
+- assertVisible: Number 1 of 2 in your list
+- tapOn:
+    point: 50%, 8% # next to the sheet, which closes it
+
+# A superset. The rest starts after a set of both, each ticked with last time's numbers.
+- tapOn: Bench Press \(Barbell\) options
+- tapOn: Superset with Lat Pulldown \(Cable\)
+- assertVisible: Superset
+- assertVisible: Then Lat Pulldown \(Cable\)
+- takeScreenshot: 58-superset
+- scrollUntilVisible:
+    element: Start workout
+- tapOn: Start workout
+- tapOn: Add set to Bench Press \(Barbell\) # after the last set of a workout there's no rest
+- tapOn:
+    text: Set 1 done
+    index: 0
+- assertNotVisible: Skip the rest
+- tapOn:
+    text: Set 1 done
+    index: 1
+- extendedWaitUntil:
+    visible: Skip the rest
+    timeout: 10000
+- takeScreenshot: 59-superset-rest

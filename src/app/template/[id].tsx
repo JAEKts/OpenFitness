@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ExerciseSets } from '@/components/exercise-sets';
+import { ExerciseBlocks } from '@/components/exercise-blocks';
 import { Sheet } from '@/components/sheet';
 import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
 import { getWeightUnit } from '@/db/profile';
 import { getExercises } from '@/db/sets';
-import { getTemplate, removeTemplate } from '@/db/templates';
+import { getTemplate, getTemplates, moveTemplate, removeTemplate } from '@/db/templates';
 import { currentWorkout, startWorkout } from '@/db/workouts';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
@@ -18,12 +18,14 @@ export default function TemplatePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const save = useSave();
   const [asking, setAsking] = useState<'options' | 'delete' | null>(null);
-  const { template, exercises, unit, busy } = useQuery(
+  const { template, exercises, unit, busy, place, places } = useQuery(
     ({ db }) => ({
       template: getTemplate(db, id),
       exercises: getExercises(db, 'template', id),
       unit: getWeightUnit(db),
       busy: currentWorkout(db) !== null,
+      place: getTemplates(db).findIndex((other) => other.id === id) + 1,
+      places: getTemplates(db).length,
     }),
     [id],
   );
@@ -49,9 +51,7 @@ export default function TemplatePage() {
           ? 'Add the exercises you want in this workout.'
           : 'Set the weights and reps to start with. Changes save by themselves.'}
       </Txt>
-      {exercises.map((exercise) => (
-        <ExerciseSets key={exercise.id} holder="template" exercise={exercise} unit={unit} />
-      ))}
+      <ExerciseBlocks holder="template" exercises={exercises} unit={unit} />
 
       <View style={styles.actions}>
         <Button
@@ -80,6 +80,26 @@ export default function TemplatePage() {
             router.push({ pathname: '/name', params: { of: 'template', id } });
           }}
         />
+        {places > 1 && (
+          <>
+            <Txt quiet>
+              Number {place} of {places} in your list
+            </Txt>
+            <View style={styles.pair}>
+              {(['up', 'down'] as const).map((direction) => (
+                <View key={direction} style={styles.half}>
+                  <Button
+                    look="outlined"
+                    icon={direction === 'up' ? 'arrow-up' : 'arrow-down'}
+                    label={direction === 'up' ? 'Move up' : 'Move down'}
+                    disabled={direction === 'up' ? place === 1 : place === places}
+                    onPress={() => save(({ db }) => moveTemplate(db, id, direction))}
+                  />
+                </View>
+              ))}
+            </View>
+          </>
+        )}
         <Button look="outlined" icon="trash-outline" label="Delete template" onPress={() => setAsking('delete')} />
       </Sheet>
       <Sheet
@@ -102,4 +122,8 @@ export default function TemplatePage() {
   );
 }
 
-const styles = StyleSheet.create({ actions: { gap: 12, paddingTop: 20 } });
+const styles = StyleSheet.create({
+  actions: { gap: 12, paddingTop: 20 },
+  pair: { flexDirection: 'row', gap: 10 },
+  half: { flex: 1 },
+});

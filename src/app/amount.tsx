@@ -7,8 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadedBar } from '@/components/loaded-bar';
 import { NumberBox } from '@/components/number-box';
 import { Big, Button, Choice, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
-import { addEntry, addTotals, changeEntry, getEntry, getMeals, lastAmount, removeEntry } from '@/db/diary';
-import { type Food, getFood, newestVersion, scaleMacros } from '@/db/foods';
+import { addEntry, addTotals, changeEntry, getEntry, lastAmount, removeEntry } from '@/db/diary';
+import { type Food, getFood, isFavorite, newestVersion, scaleMacros, setFavorite } from '@/db/foods';
+import { getMeals, mealInText } from '@/db/meals';
 import { getNetCarbs } from '@/db/profile';
 import { addIngredient, changeIngredient, getIngredient, getRecipe, removeIngredient } from '@/db/recipes';
 import type { Db } from '@/db/types';
@@ -59,7 +60,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
       return {
         food,
         meal: entry?.mealId ?? target.mealId,
-        meals: getMeals(db),
+        meals: getMeals(db, target.day),
         recipe: recipeId === undefined ? null : getRecipe(db, recipeId)?.name,
         net: getNetCarbs(db),
         // Start from this entry, or what you had last time, or one of the first portion size.
@@ -75,6 +76,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
   const [quantity, setQuantity] = useState<number | null>(start.quantity);
   const [mealId, setMealId] = useState(firstMeal);
   const isNew = entryId === undefined && itemId === undefined;
+  const hasStar = useQuery(({ db }) => isFavorite(db, foodId), [foodId]);
 
   if (!food) {
     return (
@@ -88,7 +90,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
   const perPortion = food.portions.find((portion) => portion.id === portionId)?.amount ?? 1;
   const amount = (quantity ?? 0) * perPortion;
   const macros = scaleMacros(food.per100, amount);
-  const meal = meals.find(({ id }) => id === mealId)?.name.toLowerCase();
+  const meal = mealInText(meals.find(({ id }) => id === mealId)?.name ?? '');
   const when = target.isToday ? '' : `, ${dayInText(target.day)}`;
 
   function choosePortion(id: string | null) {
@@ -123,7 +125,17 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
 
   const button = !isNew ? 'Save changes' : recipe ? `Add to ${recipe}` : `Add to ${meal}${when}`;
   return (
-    <Page scroll={false} header={<Header back title={isNew ? 'How much?' : 'Change amount'} />}>
+    <Page
+      scroll={false}
+      header={
+        <Header back title={isNew ? 'How much?' : 'Change amount'}>
+          <IconButton
+            label={hasStar ? 'Remove from favorites' : 'Add to favorites'}
+            icon={hasStar ? 'star' : 'star-outline'}
+            onPress={() => save(({ db, ref }) => setFavorite(db, ref, foodId, !hasStar))}
+          />
+        </Header>
+      }>
       {/* This part stays put, so the numbers and the button are in view while you pick a portion or type. */}
       <View style={styles.summary}>
         <View>

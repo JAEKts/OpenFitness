@@ -1,7 +1,9 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { type Day, mealForHour, today } from '@/lib/dates';
+import { getMeals, mealAt } from '@/db/meals';
+import { type Day, today } from '@/lib/dates';
+import { useQuery } from '@/state/database';
 
 type LogTarget = {
   day: Day;
@@ -32,13 +34,15 @@ export function LogTargetProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const day = chosenDay ?? today();
+  const meals = useQuery(({ db }) => getMeals(db), []);
+  const isThere = meals.some(({ id }) => id === chosenMeal); // it can be deleted in the meantime
   return (
     <LogTargetContext.Provider
       value={{
         day,
         isToday: day === today(),
         setDay: (next) => setChosenDay(next === today() ? null : next),
-        mealId: chosenMeal ?? mealForHour(now.getHours()),
+        mealId: isThere ? chosenMeal! : mealAt(meals, now.getHours()),
         setMealId: setChosenMeal,
       }}>
       {children}

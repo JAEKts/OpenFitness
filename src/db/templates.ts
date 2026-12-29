@@ -1,9 +1,11 @@
 import type { Day } from '../lib/dates.ts';
 import { showSet } from '../lib/set-summary.ts';
+import { blocksOf } from '../lib/supersets.ts';
 import type { Tracking } from '../lib/tracking.ts';
 import {
   addExercise,
   addSet,
+  arrange,
   changeSetType,
   copyExercises,
   getExercises,
@@ -60,6 +62,16 @@ export function templateFromWorkout(db: Db, workoutId: string, name: string): st
   return id;
 }
 
+/** Puts a template at another place in the list. */
+export function moveTemplate(db: Db, id: string, direction: 'up' | 'down') {
+  const ids = getTemplates(db).map((template) => template.id);
+  const at = ids.indexOf(id);
+  const to = at + (direction === 'up' ? -1 : 1);
+  if (at < 0 || to < 0 || to >= ids.length) return;
+  [ids[at], ids[to]] = [ids[to]!, ids[at]!];
+  ids.forEach((each, position) => db.runSync('UPDATE template SET position = ? WHERE id = ?', position + 1, each));
+}
+
 /** What you ticked in a workout, with each set beside the one the template had planned for it, if any. */
 function compare(db: Db, id: string, workoutId: string) {
   const plan = getExercises(db, 'template', id);
@@ -74,28 +86,54 @@ function compare(db: Db, id: string, workoutId: string) {
     });
 }
 
-/** Whether you did anything the template doesn't have: other weights, reps or rests, or more of something. */
+/** The supersets you did, each as the template's rows for its exercises. */
+const supersetsDone = (compared: { exercise: { group: number | null }; planned?: { id: string } }[]) =>
+  blocksOf(compared.map(({ exercise, planned }) => ({ group: exercise.group, row: planned?.id })))
+    .filter((block) => block.length > 1)
+    .map((block) => block.map(({ row }) => row));
+
+/** Whether you did anything the template doesn't have: other weights, reps, rests or supersets, or more of something. */
 export function goesBeyondTemplate(db: Db, id: string, workoutId: string): boolean {
   const text = (tracking: Tracking, set: LoggedSet) => set.type + showSet(tracking, set, set.weightUnit ?? 'kg');
-  return compare(db, id, workoutId).some(
-    ({ exercise: { tracking, rest }, planned: before, sets }) =>
-      (rest !== null && rest !== before?.rest) ||
-      sets.some(({ set, planned }) => !planned || text(tracking, planned) !== text(tracking, set)),
+  const compared = compare(db, id, workoutId);
+  const planned = blocksOf(getExercises(db, 'template', id)).map((block) => block.map((exercise) => exercise.id));
+  return (
+    compared.some(
+      ({ exercise: { tracking, rest }, planned: before, sets }) =>
+        (rest !== null && rest !== before?.rest) ||
+        sets.some(({ set, planned }) => !planned || text(tracking, planned) !== text(tracking, set)),
+    ) ||
+    supersetsDone(compared).some(
+      (superset) => !planned.some((block) => superset.every((row) => row !== undefined && block.includes(row))),
+    )
   );
 }
 
 /**
- * Puts today's weights, reps and rests in the template, and adds any exercise or set it didn't have.
- * What you skipped stays, so one short workout never empties a template.
+ * Puts today's weights, reps, rests and supersets in the template, and adds any exercise or set it didn't
+ * have. What you skipped stays, so one short workout never empties a template.
  */
 export function updateTemplate(db: Db, id: string, workoutId: string) {
-  for (const { exercise, planned, sets } of compare(db, id, workoutId)) {
+  const compared = compare(db, id, workoutId);
+  const rows: { exercise: { group: number | null }; planned: { id: string } }[] = [];
+  for (const { exercise, planned, sets } of compared) {
     const row = planned?.id ?? addExercise(db, 'template', id, exercise.exerciseId, []);
+    rows.push({ exercise, planned: { id: row } });
     if (exercise.rest !== null) setRest(db, 'template', row, exercise.rest);
     for (const { set, planned: before } of sets) {
       const setId = before?.id ?? addSet(db, 'template', row);
       saveNumbers(db, 'template', setId, set);
       changeSetType(db, 'template', setId, set.type);
     }
+  }
+  for (const superset of supersetsDone(rows)) {
+    const together = superset.flatMap((row) => row ?? []);
+    // The others join wherever the first one is.
+    arrange(db, 'template', id, (blocks) =>
+      blocks.map((block) => [
+        ...block.filter((row) => !together.includes(row) || row === together[0]),
+        ...(block.includes(together[0]!) ? together.slice(1) : []),
+      ]),
+    );
   }
 }

@@ -38,7 +38,7 @@ GitHub builds the app after every change and publishes it on the [Releases page]
 
 To update, do the same with the newest release. Updates keep your data. Uninstalling deletes it, so never do that first.
 
-[Obtainium](https://obtainium.imranr.dev), a free app, can do this for you: choose Add app and enter `https://github.com/JAEKts/OpenFitness`. While this repository is private, it needs a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with read-only access to Contents, under "GitHub access token" in its settings.
+[Obtainium](https://obtainium.imranr.dev), a free app, can do this for you: choose Add app and enter `https://github.com/JAEKts/OpenFitness`.
 
 ## Install it on an iPhone
 
@@ -128,7 +128,7 @@ Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs
 
 In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), [goes through a month of charts](.maestro/progress.yaml), [sets up training days, meals and a superset](.maestro/your-own-way.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
 
-"Try it on a virtual iPhone" does most of the same on an iPhone. That needs one of GitHub's Macs, and while this repository is private, each minute on one counts as ten.
+"Try it on a virtual iPhone" does most of the same on an iPhone. It runs on one of GitHub's Macs.
 
 ### The signing key
 

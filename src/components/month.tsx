@@ -1,8 +1,8 @@
-import { getCalendars } from 'expo-localization';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Big, IconButton, Txt } from '@/components/ui';
 import { addMonths, type Day, dayLabel, type Month as MonthOf, monthLabel, today, toMonth, weeksOf } from '@/lib/dates';
+import { firstWeekday } from '@/lib/weekdays';
 import { onPlate, useTheme } from '@/theme';
 
 type Props = {
@@ -14,8 +14,6 @@ type Props = {
   onChoose: (day: Day | null) => void;
 };
 
-// Phones count weekdays from 1 for Sunday.
-const firstWeekday = ((getCalendars()[0]?.firstWeekday ?? 1) - 1) % 7;
 // 1 January 2023 was a Sunday.
 const weekdays = Array.from({ length: 7 }, (_, i) =>
   new Date(2023, 0, 1 + firstWeekday + i, 12).toLocaleDateString(undefined, { weekday: 'narrow' }),

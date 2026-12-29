@@ -1,6 +1,6 @@
 # OpenFitness
 
-An open source app for iPhone and Android that logs workouts, food and body weight in one place. Later it will use all three to work out how many calories you really burn, and steer you towards your goal. It works offline, needs no account and uses no Google services. Only one thing goes online, a barcode that isn't on the built-in list, and you can switch that off.
+An open source app for iPhone and Android that logs workouts, food and body weight in one place. From your food and your weigh-ins it works out how many calories you really burn, and checks every four weeks whether your target still fits. It works offline, needs no account and uses no Google services. Only one thing goes online, a barcode that isn't on the built-in list, and you can switch that off.
 
 What works now:
 
@@ -12,10 +12,12 @@ What works now:
 - **Barcodes.** Point the camera at a pack on Android, or type the number under the bars.
 - **Your own foods.** Type in a label once, and its barcode finds it from then on. The app says so when the calories don't fit the rest of the label.
 - **Recipes.** Add up what goes in, weigh the finished dish, and log your plate in grams.
-- **Body weight.** One weigh-in a day.
+- **Body weight.** One weigh-in a day, and a line through the daily swings.
+- **Your real burn.** A running estimate from what you eat and how your weight moves, with the range it's likely to be in.
+- **Progress.** Strength, calories, protein, body weight and burn on one timeline, then a chart for each, down to the sets every muscle got. You pick the key lifts that make up your strength.
 - **Your data.** Import your workouts from [Strong](https://www.strong.app). Save a copy of everything as one SQLite file, and restore it on any phone.
 
-Your data stays on the phone. Nothing backs it up by itself yet, so save a copy now and then, under Settings.
+The app keeps your data on the phone, so save a copy now and then, under Settings. If your phone makes backups of its own, they can include what you log.
 
 ## Get started
 
@@ -114,7 +116,7 @@ Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs
 
 ### Try a change first
 
-In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), [goes through a month of charts](.maestro/progress.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
 
 ### The signing key
 
@@ -141,7 +143,20 @@ The setup adds up three parts and shows each one. The sum is in [`src/lib/needs.
 
 Protein is 1.6 g for each kilogram, because [49 pooled studies](https://pubmed.ncbi.nlm.nih.gov/28698222/) found no extra muscle above that. It stops at 35% of the calories. Fat at 30% and carbs as the rest are the app's own choice.
 
-It's a starting point. One person in three burns more than 340 kcal above or below the equation for men, or 250 for women, which is why the app shows a range. Working out what you really burn from your own food, weight and workouts comes later.
+It's a starting point. One person in three burns more than 340 kcal above or below the equation for men, or 250 for women, which is why the app shows a range. After four weeks, your own food and weigh-ins do better.
+
+## How your real burn is worked out
+
+Eat more than you burn and you gain weight, about a kilogram for every 7,700 kcal. So your food and your weigh-ins together say what you burn. Nutrition researchers use [the same sum](https://pmc.ncbi.nlm.nih.gov/articles/PMC4135491) to work out what people really ate. The code is in [`src/lib/burn.ts`](src/lib/burn.ts).
+
+The app keeps a running estimate, starting from the equation above. Every day it works out what your weight should do, compares that with your weigh-in, and moves the estimate a little. It keeps track of how sure it is, and shows that as a range.
+
+- **Only fully logged days count.** A forgotten dinner would make your burn look lower than it is.
+- **If you always log a bit low, it still works.** The burn comes out low by the same share, and so does your target.
+- **Your workouts don't need counting.** Whatever they burn shows up in your weight.
+- **Your target is checked every four weeks.** Weight swings by [about 0.35% within a normal week](https://pmc.ncbi.nlm.nih.gov/articles/PMC7192384/), more than most people gain in one, and a [study of this kind of estimate](https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505) needed more than four weeks of daily weigh-ins to get within 300 kcal. A check needs 10 full days of food and 10 weigh-ins, and leaves a target alone if it's within 100 kcal.
+
+The estimate has been tested on simulated people, not in a trial with real ones. After four weeks, 9 in 10 of them were within 340 kcal, against 560 for the equation alone. After twelve weeks it was 150.
 
 ## Where packaged food comes from
 
@@ -166,7 +181,7 @@ When a label or a recipe changes, only today and later get the new numbers. If t
 | `modules/barcode-camera` | The camera that reads barcodes, for Android, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader, and never saves a picture |
 | `data` | The exercise lists: the public one as it comes, and the common ones it lacks |
 | `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the virtual phone test |
-| `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database |
+| `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database. `node tests/demo-data.ts` makes a month of made-up data to restore in the app, for trying the charts |
 | `.maestro` | What the virtual phone does with the app |
 
 Three rules keep the data trustworthy:

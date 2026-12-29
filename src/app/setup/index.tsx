@@ -99,7 +99,7 @@ export default function AboutYou() {
           </View>
         )
       }>
-      <Txt quiet>A few questions work out how much you need to eat. Your answers stay on this phone.</Txt>
+      <Txt quiet>A few questions work out how much you need to eat. The app keeps your answers on this phone.</Txt>
       <Choice
         options={[
           { value: 'lb', label: 'Pounds and feet' },

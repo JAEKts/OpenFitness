@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Goals } from '@/components/goals';
 import { LoadedBar } from '@/components/loaded-bar';
-import { Big, Button, CheckRow, Header, IconButton, type IconName, Page, Rule, Txt } from '@/components/ui';
+import { Big, Button, CheckRow, Header, IconButton, type IconName, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
+import { checkIsReady } from '@/db/burn';
 import { addTotals, type Entry, getEntries, getMeals, isFullyLogged, type Meal, setFullyLogged } from '@/db/diary';
 import { getNetCarbs, getWeightUnit, needsSetup } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
@@ -23,7 +24,7 @@ import { useTheme } from '@/theme';
 export default function Today() {
   const { day, isToday, setDay } = useLogTarget();
   const save = useSave();
-  const { isNew, meals, entries, fullyLogged, workouts, weighIn, unit, targets, net } = useQuery(
+  const { isNew, meals, entries, fullyLogged, workouts, weighIn, unit, targets, net, checkReady } = useQuery(
     ({ db }) => ({
       isNew: needsSetup(db),
       meals: getMeals(db),
@@ -34,6 +35,7 @@ export default function Today() {
       unit: getWeightUnit(db),
       targets: getTargets(db, day),
       net: getNetCarbs(db),
+      checkReady: isToday && checkIsReady(db, day),
     }),
     [day],
   );
@@ -75,6 +77,12 @@ export default function Today() {
       )}
 
       <View style={styles.sections}>
+        {checkReady && (
+          <>
+            <LinkRow label="Your four-week check is ready" onPress={() => router.push('/check-in')} />
+            <Rule />
+          </>
+        )}
         {meals.map((meal) => (
           <MealSection key={meal.id} meal={meal} entries={entries.filter((entry) => entry.mealId === meal.id)} />
         ))}
@@ -83,7 +91,7 @@ export default function Today() {
             <View style={styles.section}>
               <CheckRow
                 label="Food fully logged"
-                detail="Tick it once everything you ate is in. Your real burn will be worked out from these days."
+                detail="Tick it once everything you ate is in. Your real burn is worked out from these days."
                 checked={fullyLogged}
                 onChange={(done) => save(({ db }) => setFullyLogged(db, day, done))}
               />

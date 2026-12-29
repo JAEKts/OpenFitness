@@ -30,6 +30,27 @@ export function getTargets(db: Db, day: Day): Targets | null {
   return targets.kcal > 0 ? targets : null;
 }
 
+/** Whether the targets for a day are ones you typed in, not the ones the app worked out. */
+export function hasOwnTargets(db: Db, day: Day): boolean {
+  const latest = db.getFirstSync<{ source: string }>(
+    `SELECT source FROM nutrient_target
+     WHERE nutrient_id = 208 AND day_type = 'any' AND deleted_at IS NULL AND valid_from <= ?
+     ORDER BY valid_from DESC LIMIT 1`,
+    day,
+  );
+  return latest?.source === 'user';
+}
+
+/** Every set of targets you've had, oldest first, with the day each one began. */
+export function targetHistory(db: Db): (Targets & { from: Day })[] {
+  return db.getAllSync<Targets & { from: Day }>(
+    `SELECT valid_from AS "from", ${(Object.keys(codes) as (keyof Targets)[])
+      .map((name) => `max(CASE WHEN nutrient_id = ${codes[name]} THEN min_amount END) AS ${name}`)
+      .join(', ')}
+     FROM nutrient_target WHERE day_type = 'any' AND deleted_at IS NULL GROUP BY valid_from ORDER BY valid_from`,
+  );
+}
+
 /**
  * Sets the targets from a day on, or with null stops using them from that day. `source` tells the
  * ones the app worked out from the ones you chose.

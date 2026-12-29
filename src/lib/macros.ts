@@ -31,3 +31,11 @@ export function suggestMacros(kcal: number, bodyWeightKg: number | null): Grams 
   const fat = Math.round((kcal * 0.3) / 9);
   return { protein, fat, carbs: Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4)) };
 }
+
+/** The same macros at other calories. Protein stays, carbs take up the difference, and then fat. */
+export function shiftMacros<T extends Grams & { kcal: number }>(targets: T, kcal: number): T {
+  const carbs = Math.max(0, Math.round(targets.carbs + (kcal - targets.kcal) / kcalPerGram.carbs));
+  const rest = kcal - targets.kcal - (carbs - targets.carbs) * kcalPerGram.carbs;
+  const fat = Math.abs(rest) < kcalPerGram.fat ? targets.fat : Math.max(0, Math.round(targets.fat + rest / 9));
+  return { ...targets, kcal, carbs, fat };
+}

@@ -2,24 +2,72 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Big, Button, Header, Page, Rule, Txt } from '@/components/ui';
-import { getExercise, pastSets } from '@/db/exercises';
+import { ExerciseChart } from '@/components/charts';
+import { Big, Button, CheckRow, Choice, Header, Page, Rule, Txt } from '@/components/ui';
+import { getExercise, pastSets, setKeyLift } from '@/db/exercises';
 import { getWeightUnit } from '@/db/profile';
+import { type ExerciseDay, exerciseDays } from '@/db/progress';
 import { dayLabel } from '@/lib/dates';
-import { showNumber } from '@/lib/numbers';
+import { showClock, showNumber } from '@/lib/numbers';
 import { bestSet, oneRepMax, showSet } from '@/lib/set-summary';
 import { capital, withAnd } from '@/lib/text';
-import { convertWeight } from '@/lib/units';
-import { useQuery } from '@/state/database';
+import type { Tracking } from '@/lib/tracking';
+import { convertWeight, distanceUnit, fromMetres, type WeightUnit } from '@/lib/units';
+import { useQuery, useSave } from '@/state/database';
 
 const firstShown = 10;
+
+type Measure = Exclude<keyof ExerciseDay, 'day'>;
+const names: Record<Measure, string> = {
+  oneRepMax: 'One-rep max',
+  heaviest: 'Heaviest',
+  volume: 'Total weight',
+  mostReps: 'Most reps',
+  allReps: 'All reps',
+  longest: 'Time',
+  distance: 'Distance',
+};
+/** What there is to chart for each kind of exercise, the most telling one first. */
+const measures: Record<Tracking, Measure[]> = {
+  weight_reps: ['oneRepMax', 'heaviest', 'volume'],
+  bodyweight_reps: ['mostReps', 'allReps', 'heaviest'],
+  reps: ['mostReps', 'allReps'],
+  duration: ['longest'],
+  distance_duration: ['distance', 'longest'],
+};
+
+/** Turns what's stored into what's shown. */
+function inWords(measure: Measure, unit: WeightUnit) {
+  if (measure === 'longest')
+    return { change: (value: number) => value / 60, show: (value: number) => showClock(value * 60) };
+  if (measure === 'distance') {
+    return {
+      change: (value: number) => fromMetres(value, unit),
+      show: (value: number) => `${showNumber(value, 2)} ${distanceUnit(unit)}`,
+    };
+  }
+  if (measure === 'mostReps' || measure === 'allReps') {
+    return { change: (value: number) => value, show: (value: number) => `${showNumber(value)} reps` };
+  }
+  return {
+    change: (value: number) => convertWeight(value, 'kg', unit),
+    show: (value: number) => `${showNumber(value, measure === 'volume' ? 0 : 1)} ${unit}`,
+  };
+}
 
 /** Everything about one exercise: your best, every time you did it, and how to do it. */
 export default function ExercisePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [showAll, setShowAll] = useState(false);
-  const { exercise, past, unit } = useQuery(
-    ({ db }) => ({ exercise: getExercise(db, id), past: pastSets(db, id), unit: getWeightUnit(db) }),
+  const [picked, setPicked] = useState<Measure | null>(null);
+  const save = useSave();
+  const { exercise, past, unit, days } = useQuery(
+    ({ db }) => ({
+      exercise: getExercise(db, id),
+      past: pastSets(db, id),
+      unit: getWeightUnit(db),
+      days: exerciseDays(db, id),
+    }),
     [id],
   );
   if (!exercise) {
@@ -35,6 +83,13 @@ export default function ExercisePage() {
   const best = bestSet(tracking, working);
   const inUnit = (set: (typeof working)[number]) => convertWeight(set.weight ?? 0, set.weightUnit ?? unit, unit);
   const strongest = Math.max(0, ...working.map((set) => oneRepMax(inUnit(set), set.reps ?? 0) ?? 0));
+  // Only what there are at least two of: one dot isn't a chart.
+  const pointsOf = (measure: Measure) =>
+    days.flatMap(({ day, [measure]: value }) =>
+      value !== null && value > 0 ? { day, value: inWords(measure, unit).change(value) } : [],
+    );
+  const charts = measures[tracking].filter((measure) => pointsOf(measure).length > 1);
+  const chart = picked !== null && charts.includes(picked) ? picked : charts[0];
 
   return (
     <Page header={<Header back title={name} />}>
@@ -60,6 +115,27 @@ export default function ExercisePage() {
             </View>
           )}
         </View>
+      )}
+
+      {chart && (
+        <View style={styles.section}>
+          {charts.length > 1 && (
+            <Choice
+              options={charts.map((measure) => ({ value: measure, label: names[measure] }))}
+              value={chart}
+              onChange={setPicked}
+            />
+          )}
+          <ExerciseChart title={names[chart]} points={pointsOf(chart)} show={inWords(chart, unit).show} />
+        </View>
+      )}
+      {strongest > 0 && (
+        <CheckRow
+          label="Key lift"
+          detail="Counts towards the strength line in Progress"
+          checked={exercise.isKeyLift === 1}
+          onChange={(on) => save(({ db }) => setKeyLift(db, id, on))}
+        />
       )}
 
       <Txt kind="section" accessibilityRole="header" style={styles.heading}>

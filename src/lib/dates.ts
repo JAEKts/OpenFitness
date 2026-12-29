@@ -21,6 +21,13 @@ export function addDays(day: Day, days: number): Day {
   return toDay(date);
 }
 
+/** Days since 1970, for counting days and for placing them on a chart. */
+export function dayNumber(day: Day): number {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  return Math.round(Date.UTC(year, month - 1, date) / 86_400_000);
+}
+export const fromDayNumber = (number: number): Day => new Date(number * 86_400_000).toISOString().slice(0, 10);
+
 /** "Today", "Yesterday", or a short date such as "Fri 25 Dec" in the phone's own style. */
 export function dayLabel(day: Day, now: Day = today()): string {
   if (day === now) return 'Today';
@@ -39,6 +46,16 @@ export function dayLabel(day: Day, now: Day = today()): string {
 export function dayInText(day: Day, now: Day = today()): string {
   const label = dayLabel(day, now);
   return /\d/.test(label) ? label : label.toLowerCase();
+}
+
+/** "Dec 25", with the year when it isn't this one. */
+export function shortDate(day: Day, now: Day = today()): string {
+  const sameYear = day.slice(0, 4) === now.slice(0, 4);
+  return midday(day).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
 }
 
 /** "Morning workout" and so on, from the hour it started. */

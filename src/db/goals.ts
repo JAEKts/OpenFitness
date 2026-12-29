@@ -12,6 +12,14 @@ export function getGoal(db: Db): Goal | null {
   );
 }
 
+/** The goal and the day it began, for drawing its pace. */
+export function getGoalWithStart(db: Db): { rate: number; from: Day } | null {
+  return db.getFirstSync<{ rate: number; from: Day }>(
+    `SELECT rate_pct_week AS rate, starts_on AS "from" FROM goal
+     WHERE ends_on IS NULL AND deleted_at IS NULL ORDER BY starts_on DESC, created_at DESC LIMIT 1`,
+  );
+}
+
 /** Starts a goal, and ends the one before it. Goals that lasted less than a day aren't kept. */
 export function setGoal(db: Db, day: Day, rate: number) {
   const current = getGoal(db);

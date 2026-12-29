@@ -27,3 +27,6 @@ expo-env.d.ts
 
 .DS_Store
 *.tsbuildinfo
+
+# made-up data for trying the app
+/openfitness-demo.db

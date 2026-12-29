@@ -76,7 +76,8 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
         <>
           <Txt kind="section">Your data</Txt>
           <Txt quiet>
-            Everything stays on this phone, so save a copy now and then. You pick the folder, such as Documents.
+            The app keeps everything on this phone, so save a copy now and then. You pick the folder, such as Documents.
+            If your phone makes backups of its own, they can include what you log.
           </Txt>
           <Button look="outlined" label="Save a copy" onPress={saveCopy} />
         </>

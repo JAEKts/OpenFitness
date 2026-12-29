@@ -27,7 +27,7 @@ const equations: Record<Sex, Equation[]> = {
 };
 
 /** Two people in three burn within this many calories of the equation: its typical error, to the nearest 10. */
-const typicalError: Record<Sex, number> = { male: 340, female: 250 };
+export const typicalError: Record<Sex, number> = { male: 340, female: 250 };
 
 /**
  * How active each level is, in minutes of brisk walking a day on top of ordinary moving around. The
@@ -52,7 +52,7 @@ export const walkKinds = [
 const minutesPerWorkout = 60;
 
 /** A kilogram of body weight is worth about this much. A rule of thumb that works both ways. */
-const kcalPerKg = 7700;
+export const kcalPerKg = 7700;
 
 /** Choices for how fast to go, in percent of body weight a week. The first one is the default. */
 export const rates = { gain: [0.25, 0.5], maintain: [0], lose: [-0.5, -1] } as const;
@@ -124,15 +124,24 @@ export function workOut({ sex, walkMinutes, workoutsWeek, rate, ...body }: Answe
   const active = tens(average((one) => burnAt(one, body, minutes))) - quiet;
   const burn = quiet + active;
   const error = Math.max(...sexes.map((one) => typicalError[one]));
+  return { quiet, active, burn, low: burn - error, high: burn + error, ...aimFor(burn, sex, body, rate) };
+}
 
+/** What to eat for a goal, once you know what someone burns. */
+export function aimFor(
+  burn: number,
+  sex: Sex | null,
+  body: Body,
+  rate: number,
+): Pick<Needs, 'change' | 'kcal' | 'held'> {
   const wanted = tens((((body.weightKg * rate) / 100) * kcalPerKg) / 7);
   // Losing never goes below resting needs, or below the low end of the US obesity guideline (AHA, ACC
   // and The Obesity Society, 2013): 1,500 kcal for men and 1,200 for women.
   const rest = tens(atRest(sex, body));
   const advised = sex === 'male' ? 1500 : 1200;
-  const change = Math.max(wanted, Math.min(0, Math.max(rest, advised) - burn));
+  const change = Math.max(wanted, Math.min(0, Math.max(rest, advised) - tens(burn)));
   const held = change === wanted ? null : rest >= advised ? 'rest' : 'advice';
-  return { quiet, active, burn, low: burn - error, high: burn + error, change, kcal: burn + change, held };
+  return { change, kcal: tens(burn) + change, held };
 }
 
 /** The equations are for people of 19 and over. Before that, the body is still growing. */

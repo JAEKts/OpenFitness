@@ -39,6 +39,7 @@ export default function TabLayout() {
         // Opened from the tab bar, the next food goes in the meal that fits the time of day.
         listeners={{ tabPress: () => setMealId(null) }}
       />
+      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('stats-chart-outline') }} />
     </Tabs>
   );
 }

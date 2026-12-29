@@ -41,6 +41,8 @@ export type ExerciseDetail = {
   instructions: string | null;
   primary: string | null;
   secondary: string | null;
+  /** Counts towards the strength line: 1 or 0. */
+  isKeyLift: number;
 };
 
 export function getExercise(db: Db, id: string): ExerciseDetail | null {
@@ -48,9 +50,24 @@ export function getExercise(db: Db, id: string): ExerciseDetail | null {
     `(SELECT group_concat(muscle, ', ') FROM exercise_muscle WHERE exercise_id = e.id AND role = '${role}')`;
   return db.getFirstSync<ExerciseDetail>(
     `SELECT e.id, e.name, e.tracking, e.instructions, ${muscles('primary')} AS "primary",
-            ${muscles('secondary')} AS secondary
+            ${muscles('secondary')} AS secondary, e.is_key_lift AS isKeyLift
      FROM exercise e WHERE e.id = ? AND e.deleted_at IS NULL`,
     id,
+  );
+}
+
+/** Your key lifts are the ones you want to get stronger at. Together they make the strength line. */
+export function setKeyLift(db: Db, id: string, on: boolean) {
+  db.runSync('UPDATE exercise SET is_key_lift = ? WHERE id = ?', on ? 1 : 0, id);
+}
+
+/** What you've lifted heavy enough to tell your strength by, the ones you do most first. */
+export function possibleKeyLifts(db: Db): { id: string; name: string; isKeyLift: number; times: number }[] {
+  return db.getAllSync(
+    `SELECT e.id, e.name, e.is_key_lift AS isKeyLift, count(DISTINCT v.workout_id) AS times
+     FROM v_set v JOIN exercise e ON e.id = v.exercise_id AND e.deleted_at IS NULL
+     WHERE v.e1rm_kg IS NOT NULL
+     GROUP BY e.id ORDER BY times DESC, e.name COLLATE NOCASE`,
   );
 }
 

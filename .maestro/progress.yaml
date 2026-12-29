@@ -1,0 +1,97 @@
+# A phone with a month of food, weigh-ins and workouts on it: the four-week check, the new target it
+# suggests, and the charts, which have to follow a finger without getting in the way of scrolling.
+# Needs a file from tests/demo-data.ts in the phone's Download folder, which scripts/one-day.sh puts there.
+appId: app.openfitness
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Restore a copy from another phone
+- tapOn: Restore a copy from another phone
+- extendedWaitUntil:
+    visible: Show roots
+    timeout: 30000
+# The file picker usually shows it at once, under the latest files
+- runFlow:
+    when:
+      notVisible: openfitness-demo\.db
+    commands:
+      - tapOn: Show roots
+      - tapOn: Android SDK built.*
+      - tapOn: Download
+- tapOn: openfitness-demo\.db
+- extendedWaitUntil:
+    visible: Restore it
+    timeout: 20000
+- tapOn: Restore it
+
+# The four weeks are up
+- extendedWaitUntil:
+    visible: Your four-week check is ready
+    timeout: 30000
+- takeScreenshot: 41-check-is-ready
+- tapOn: Your four-week check is ready
+- assertVisible: You burn about
+- assertVisible: .*so it’s .* too high\.
+- takeScreenshot: 42-check
+- scrollUntilVisible:
+    element: Use .* kcal a day
+- tapOn: Use .* kcal a day
+- assertVisible: Breakfast
+- assertNotVisible: Your four-week check is ready
+- assertNotVisible: of 3,400 kcal
+
+# Hold and drag along the timeline, and go back to the latest
+- tapOn: Progress
+- assertVisible: Today\. Hold or drag to look back\.
+- takeScreenshot: 43-progress
+- swipe:
+    start: 25%, 40%
+    end: 60%, 40%
+    duration: 900
+- assertVisible: Latest
+- assertNotVisible: Today\. Hold or drag to look back\.
+- takeScreenshot: 44-looking-back
+- tapOn: Latest
+- assertVisible: Today\. Hold or drag to look back\.
+
+# Scrolling starts on top of a chart here
+- swipe:
+    start: 50%, 70%
+    end: 50%, 25%
+- assertNotVisible: Latest
+- scrollUntilVisible:
+    element: Eaten, on average
+- takeScreenshot: 45-burn
+- scrollUntilVisible:
+    element: Your goal’s pace
+- takeScreenshot: 46-weight
+- scrollUntilVisible:
+    element: .*The dashed lines are your targets\.
+- takeScreenshot: 47-food
+- scrollUntilVisible:
+    element: A set counts fully for the main muscle, and half for the ones that help\.
+- takeScreenshot: 48-training
+- tapOn: All
+- scrollUntilVisible:
+    element: Change your key lifts
+    direction: UP
+- tapOn: Change your key lifts
+- tapOn: Bent Over Row \(Barbell\).*
+- takeScreenshot: 49-key-lifts
+- tapOn: Back
+- assertVisible: Change your key lifts
+
+# One exercise's chart
+- tapOn: Workouts
+- tapOn: Exercises
+- tapOn: Search exercises
+- inputText: bench press bar
+- hideKeyboard
+- tapOn: Bench Press \(Barbell\).*
+- assertVisible: Last time\. Hold or drag to look back\.
+- tapOn: Heaviest
+- takeScreenshot: 50-exercise-chart

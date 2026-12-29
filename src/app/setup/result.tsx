@@ -10,7 +10,7 @@ import { endSetup, getAbout, getNetCarbs, getWeightUnit } from '@/db/profile';
 import { getTargets, setTargets } from '@/db/targets';
 import { today } from '@/lib/dates';
 import { proteinIsCapped, suggestMacros } from '@/lib/macros';
-import { dayKinds, workOut } from '@/lib/needs';
+import { workOut } from '@/lib/needs';
 import { showNumber } from '@/lib/numbers';
 import { convertWeight, showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
@@ -29,13 +29,13 @@ export default function YourCalories() {
     }),
     [],
   );
-  const { sex, age, heightCm, dayFactor, workoutsWeek } = about;
-  if (age === null || heightCm === null || dayFactor === null || workoutsWeek === null || !weighIn) {
+  const { sex, age, heightCm, walkMinutes, workoutsWeek } = about;
+  if (age === null || heightCm === null || walkMinutes === null || workoutsWeek === null || !weighIn) {
     return <Redirect href="/setup" />;
   }
 
   const weightKg = convertWeight(weighIn.value, weighIn.unit, 'kg');
-  const needs = workOut({ sex, age, heightCm, weightKg, dayFactor, workoutsWeek, rate });
+  const needs = workOut({ sex, age, heightCm, weightKg, walkMinutes, workoutsWeek, rate });
   const grams = suggestMacros(needs.kcal, weightKg);
   const total = (amount: number) => ({ amount, atLeast: false });
   const totals = {
@@ -44,7 +44,6 @@ export default function YourCalories() {
     carbs: total(grams.carbs),
     fat: total(grams.fat),
   };
-  const dayName = dayKinds.find(({ factor }) => factor === dayFactor)?.name.toLowerCase();
   const weekly = showWeight((weightKg * Math.abs(rate)) / 100, 'kg', unit);
   const keeps = current !== null && Math.round(current.kcal) !== needs.kcal;
 
@@ -60,16 +59,15 @@ export default function YourCalories() {
   return (
     <SetupPage step={4} title="Your calories">
       <View>
-        <Line label="Your body at rest" kcal={needs.rest} />
-        <Line label={`Your day, ${dayName}`} kcal={needs.day} />
-        {workoutsWeek > 0 && (
-          <Line
-            label={workoutsWeek === 1 ? '1 workout a week' : `${workoutsWeek} workouts a week`}
-            kcal={needs.workouts}
-          />
+        <Line label="A quiet day at your age and size" kcal={needs.quiet} />
+        {needs.active > 0 && (
+          <Line label={workoutsWeek > 0 ? 'Your walking and workouts' : 'Your walking'} kcal={needs.active} signed />
         )}
         <Rule />
         <Line label="You burn about" kcal={needs.burn} strong />
+        <Txt kind="small" quiet style={styles.range}>
+          Two out of three people like you burn {showNumber(needs.low)} to {showNumber(needs.high)}.
+        </Txt>
         {needs.change !== 0 && (
           <Line
             label={needs.held ? 'To lose weight' : `To ${rate > 0 ? 'gain' : 'lose'} ${weekly} a week`}
@@ -101,9 +99,8 @@ export default function YourCalories() {
           : `Protein is ${unit === 'kg' ? '1.6 g for each kilogram' : '0.7 g for each pound'} you weigh. In 49 pooled studies, more than that built no extra muscle.`}
       </Txt>
       <Txt quiet>
-        This is a starting point. A formula can be a few hundred calories off for any one person, so weigh in often and
-        change it if your weight doesn’t move as planned. If you’re pregnant, breastfeeding or have a health condition,
-        ask a doctor first.
+        This is a starting point, from people whose burn was measured. Weigh in often, and change it if your weight
+        doesn’t move as planned. If you’re pregnant, breastfeeding or have a health condition, ask a doctor first.
       </Txt>
       <View style={styles.actions}>
         <Button label={`Use ${showNumber(needs.kcal)} kcal a day`} onPress={() => finish(true)} />
@@ -134,6 +131,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40, paddingVertical: 6 },
   label: { flex: 1 },
   strong: { fontWeight: '700' },
+  range: { marginTop: -6, paddingBottom: 8 },
   total: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: -8 },
   actions: { gap: 12, paddingTop: 4 },
 });

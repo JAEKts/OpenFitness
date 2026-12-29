@@ -4,9 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Goals } from '@/components/goals';
 import { LoadedBar } from '@/components/loaded-bar';
-import { Big, Button, Header, IconButton, type IconName, Page, Rule, Txt } from '@/components/ui';
+import { Big, Button, CheckRow, Header, IconButton, type IconName, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
-import { addTotals, type Entry, getEntries, getMeals, type Meal } from '@/db/diary';
+import { addTotals, type Entry, getEntries, getMeals, isFullyLogged, type Meal, setFullyLogged } from '@/db/diary';
 import { getNetCarbs, getWeightUnit, needsSetup } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getTargets } from '@/db/targets';
@@ -16,17 +16,19 @@ import { showNumber } from '@/lib/numbers';
 import { amountText } from '@/lib/portions';
 import { summarise } from '@/lib/set-summary';
 import { showWeight, type WeightUnit } from '@/lib/units';
-import { useQuery } from '@/state/database';
+import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
 import { useTheme } from '@/theme';
 
 export default function Today() {
   const { day, isToday, setDay } = useLogTarget();
-  const { isNew, meals, entries, workouts, weighIn, unit, targets, net } = useQuery(
+  const save = useSave();
+  const { isNew, meals, entries, fullyLogged, workouts, weighIn, unit, targets, net } = useQuery(
     ({ db }) => ({
       isNew: needsSetup(db),
       meals: getMeals(db),
       entries: getEntries(db, day),
+      fullyLogged: isFullyLogged(db, day),
       workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, 'workout', workout.id) })),
       weighIn: getWeighIn(db, day),
       unit: getWeightUnit(db),
@@ -76,6 +78,19 @@ export default function Today() {
         {meals.map((meal) => (
           <MealSection key={meal.id} meal={meal} entries={entries.filter((entry) => entry.mealId === meal.id)} />
         ))}
+        {entries.length > 0 && (
+          <>
+            <View style={styles.section}>
+              <CheckRow
+                label="Food fully logged"
+                detail="Tick it once everything you ate is in. Your real burn will be worked out from these days."
+                checked={fullyLogged}
+                onChange={(done) => save(({ db }) => setFullyLogged(db, day, done))}
+              />
+            </View>
+            <Rule />
+          </>
+        )}
         <WorkoutSection workouts={workouts} unit={unit} canStart={isToday} />
         <View style={styles.section}>
           <SectionHead

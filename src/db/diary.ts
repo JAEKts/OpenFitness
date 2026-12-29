@@ -97,3 +97,16 @@ export function changeEntry(db: Db, id: string, mealId: string, amount: Amount) 
 export function removeEntry(db: Db, id: string) {
   db.runSync('UPDATE diary_entry SET deleted_at = ? WHERE id = ?', now(), id);
 }
+
+/** Whether everything eaten that day is in the diary. Only these days can tell what someone really burns. */
+export const isFullyLogged = (db: Db, day: Day) =>
+  db.getFirstSync('SELECT 1 FROM day WHERE log_date = ? AND food_complete = 1 AND deleted_at IS NULL', day) !== null;
+
+export function setFullyLogged(db: Db, day: Day, done: boolean) {
+  db.runSync(
+    `INSERT INTO day (log_date, food_complete) VALUES (?, ?)
+     ON CONFLICT (log_date) DO UPDATE SET food_complete = excluded.food_complete, deleted_at = NULL`,
+    day,
+    done ? 1 : 0,
+  );
+}

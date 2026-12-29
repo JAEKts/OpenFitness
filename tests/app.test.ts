@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { getWeighIn, lastWeighIn, removeWeighIn, saveWeighIn } from '../src/db/body.ts';
-import { addEntry, addTotals, changeEntry, getEntries, lastAmount, removeEntry } from '../src/db/diary.ts';
+import {
+  addEntry,
+  addTotals,
+  changeEntry,
+  getEntries,
+  isFullyLogged,
+  lastAmount,
+  removeEntry,
+  setFullyLogged,
+} from '../src/db/diary.ts';
 import { allExercises } from '../src/db/exercises.ts';
 import { foodCount, getFood, recentFoods, scaleMacros, searchFoods } from '../src/db/foods.ts';
 import { getWeightUnit, setWeightUnit } from '../src/db/profile.ts';
@@ -196,4 +205,13 @@ test('one weigh-in a day, replaced rather than repeated', () => {
   assert.equal(getWeighIn(db, day), null);
   saveWeighIn(db, day, 82, 'kg');
   assert.equal(getWeighIn(db, day)!.value, 82);
+});
+
+test('a day counts as fully logged only while it is ticked', () => {
+  const { db } = phone();
+  assert.equal(isFullyLogged(db, day), false);
+  setFullyLogged(db, day, true);
+  assert.deepEqual([isFullyLogged(db, day), isFullyLogged(db, '2026-12-26')], [true, false]);
+  setFullyLogged(db, day, false);
+  assert.equal(isFullyLogged(db, day), false);
 });

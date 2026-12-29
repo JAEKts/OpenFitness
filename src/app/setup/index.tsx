@@ -128,8 +128,8 @@ export default function AboutYou() {
       </Field>
       {child && (
         <Txt>
-          The calculation is made for adults, so you’ll go on without a calorie target. Everything else in the app
-          works.
+          The calculation is made for people of 19 and over, so you’ll go on without a calorie target. Everything else
+          in the app works.
         </Txt>
       )}
       <Field label="Height">

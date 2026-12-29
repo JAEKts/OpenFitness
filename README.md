@@ -5,8 +5,9 @@ An open source app for iPhone and Android that logs workouts, food and body weig
 What works now:
 
 - **Workouts.** Templates with their own weights and reps, last time's numbers beside every set, warm-up, drop and failure sets, and a history with a calendar and your records.
+- **Rest timer.** Starts when you tick a set and vibrates when it's over. On Android the time left also shows beside the camera and on the lock screen, so the phone can stay locked.
 - **Exercises.** 950 of them, from A to Z or by muscle group, most with instructions, and each with every set you've done. You can add your own.
-- **Calories.** A short setup works out how much to eat from your size, your days, your workouts and your goal, and shows the sum. Or enter your own number.
+- **Calories.** A short setup works out how much to eat from your size, your walking, your workouts and your goal, and shows the sum. Or enter your own number.
 - **Food.** 13,000 foods from USDA, and a day measured against your calorie and macro targets, with total or net carbs.
 - **Body weight.** One weigh-in a day.
 - **Your data.** Import your workouts from [Strong](https://www.strong.app). Save a copy of everything as one SQLite file, and restore it on any phone.
@@ -128,16 +129,15 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 
 ## How the calories are worked out
 
-The setup adds up four parts and shows each one. The sum is in [`src/lib/needs.ts`](src/lib/needs.ts).
+The setup adds up three parts and shows each one. The sum is in [`src/lib/needs.ts`](src/lib/needs.ts).
 
-- **Your body at rest:** the [Mifflin-St Jeor formula](https://pubmed.ncbi.nlm.nih.gov/2305711/), which was made from 498 adults. Under 18, the app gives no number.
-- **Your day:** what you do apart from workouts takes that to 1.4, 1.6, 1.8 or 2 times as much, the [four activity levels](https://www.efsa.europa.eu/en/efsajournal/pub/3005) the European Food Safety Authority uses.
-- **Your workouts:** 3 kcal an hour for each kilogram you weigh. The [Compendium of Physical Activities](https://pacompendium.com/conditioning-exercise) puts most lifting at 3.5 to 5 times resting, and your day already counts 1.4 of that.
-- **Your goal:** 7,700 kcal for each kilogram to gain or lose. Losing never goes below what your body needs at rest, or the [1,500 kcal for men and 1,200 for women](https://pmc.ncbi.nlm.nih.gov/articles/PMC5819889/table/T4) at the low end of the US obesity guideline.
+- **A quiet day at your age and size.** This is the "inactive" equation from the US National Academies' [Dietary Reference Intakes for Energy](https://www.nationalacademies.org/read/26818/chapter/2), published in 2023 and also used in Canada. It comes from people whose burn was measured in daily life. A [test](tests/setup.test.ts) checks the app against the numbers the report prints. It's for people of 19 and over, so the app gives no number before that.
+- **Your walking and workouts.** The report has three more equations, for people who are more active. It puts the first one at [60 to 80 minutes of brisk walking a day](https://www.nationalacademies.org/read/26818/chapter/9) on top of ordinary moving around. The app counts your minutes and lands on a straight line between two equations. That line is the app's own step, not the report's. An hour of lifting counts as an hour of walking.
+- **Your goal.** 7,700 kcal for each kilogram to gain or lose. Losing never goes below what your body needs at rest (the [Mifflin-St Jeor formula](https://pubmed.ncbi.nlm.nih.gov/2305711/)), or the [1,500 kcal for men and 1,200 for women](https://pmc.ncbi.nlm.nih.gov/articles/PMC5819889/table/T4) at the low end of the US obesity guideline.
 
-Protein is 1.6 g for each kilogram, because [49 pooled studies](https://pubmed.ncbi.nlm.nih.gov/28698222/) found no extra muscle above that. It stops at 35% of the calories.
+Protein is 1.6 g for each kilogram, because [49 pooled studies](https://pubmed.ncbi.nlm.nih.gov/28698222/) found no extra muscle above that. It stops at 35% of the calories. Fat at 30% and carbs as the rest are the app's own choice.
 
-It's a starting point, and can be a few hundred calories off for any one person. Working out what you really burn from your own food, weight and workouts comes later.
+It's a starting point. One person in three burns more than 340 kcal above or below the equation for men, or 250 for women, which is why the app shows a range. Working out what you really burn from your own food, weight and workouts comes later.
 
 ## Find your way around
 
@@ -147,7 +147,8 @@ It's a starting point, and can be a few hundred calories off for any one person.
 | `src/components` | Pieces the screens share, such as the loaded bar and the set rows |
 | `src/db` | The database design and every query |
 | `src/lib` | Plain functions with no screens or database: dates, units, search, wording |
-| `src/state` | Connects screens to the database, and tracks which day and meal you're logging |
+| `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
+| `modules/rest-timer` | The Android side of the rest timer, in Kotlin. Android keeps the countdown going while the app sleeps |
 | `data` | The exercise lists: the public one as it comes, and the common ones it lacks |
 | `scripts` | Builds `assets/reference.db`, the built-in list of foods and exercises, and runs the virtual phone test |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database |

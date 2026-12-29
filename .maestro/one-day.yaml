@@ -6,6 +6,8 @@ appId: app.openfitness
 ---
 - launchApp:
     clearState: true
+    permissions: # as on a new phone, where the app has to ask
+      notifications: unset
 - extendedWaitUntil:
     visible: Set up OpenFitness
     timeout: 90000
@@ -27,7 +29,7 @@ appId: app.openfitness
 - scrollUntilVisible:
     element: Next
 - tapOn: Next
-- tapOn: Mostly sitting, .*
+- tapOn: 30 to 60 minutes, .*
 - tapOn: How many workouts a week
 - inputText: '3'
 - hideKeyboard
@@ -43,9 +45,9 @@ appId: app.openfitness
 - assertVisible: You burn about
 - takeScreenshot: 05-your-calories
 - scrollUntilVisible:
-    element: Use 2,850 kcal a day
-- tapOn: Use 2,850 kcal a day
-- assertVisible: of 2,850 kcal
+    element: Use 3,090 kcal a day
+- tapOn: Use 3,090 kcal a day
+- assertVisible: of 3,090 kcal
 
 # The weight from the setup is today's weigh-in. The next one replaces it.
 - scrollUntilVisible:
@@ -58,7 +60,7 @@ appId: app.openfitness
 - tapOn: Save
 - assertVisible: 181 lb
 
-# Your own number instead, with the extra calories from carbs
+# Your own number instead, with the difference taken from carbs
 - scrollUntilVisible:
     element: Settings
     direction: UP
@@ -70,8 +72,8 @@ appId: app.openfitness
 - hideKeyboard
 - takeScreenshot: 07-targets
 - scrollUntilVisible:
-    element: Set carbs to 402 g
-- tapOn: Set carbs to 402 g
+    element: Set carbs to 384 g
+- tapOn: Set carbs to 384 g
 - scrollUntilVisible:
     element: Save targets
 - tapOn: Save targets
@@ -93,6 +95,9 @@ appId: app.openfitness
 - tapOn: Add to breakfast
 - tapOn: Today
 - assertVisible: Egg, whole, boiled or poached
+- scrollUntilVisible:
+    element: Food fully logged, .*
+- tapOn: Food fully logged, .*
 - takeScreenshot: 10-breakfast-logged
 
 # A template with two exercises
@@ -125,21 +130,31 @@ appId: app.openfitness
 - tapOn:
     text: Set 1 done
     index: 0
+# The first rest makes Android ask whether the app may show notifications.
+- extendedWaitUntil:
+    visible: Allow
+    timeout: 10000
+- tapOn: Allow
+- assertVisible: Set 2, 95 lb × 12
+- assertVisible: Skip the rest
+- takeScreenshot: 14-resting
 - tapOn: Set 2 done
 - tapOn: Add set to Bench Press \(Barbell\)
 - tapOn: Set 3 done
-- takeScreenshot: 14-workout
+- tapOn: Skip the rest
+- assertNotVisible: Skip the rest
+- takeScreenshot: 15-workout
 - scrollUntilVisible:
     element: Finish workout
 - tapOn: Finish workout
 - assertVisible: One set isn’t ticked.*
 - tapOn: Finish workout
 - assertVisible: Update the Push template\?
-- takeScreenshot: 15-update-template
+- takeScreenshot: 16-update-template
 - tapOn: Update template
 - scrollUntilVisible:
     element: Bench Press \(Barbell\)
-- takeScreenshot: 16-workout-finished
+- takeScreenshot: 17-workout-finished
 
 # Everything has to survive a restart
 - stopApp
@@ -148,15 +163,20 @@ appId: app.openfitness
     visible: of 2,987 kcal
     timeout: 60000
 - assertVisible: Egg, whole, boiled or poached
-- takeScreenshot: 17-after-restart
+- takeScreenshot: 18-after-restart
+- scrollUntilVisible:
+    element: Food fully logged, .*
+- assertVisible:
+    text: Food fully logged, .*
+    checked: true
 - scrollUntilVisible:
     element: 181 lb
 - assertVisible: Bench Press \(Barbell\)
 - tapOn: Workouts
 - tapOn: History
 - assertVisible: 3 × Bench Press \(Barbell\)
-- takeScreenshot: 18-history
+- takeScreenshot: 19-history
 - tapOn: Start
 - tapOn: Push
 - assertVisible: 3 × Bench Press \(Barbell\)
-- takeScreenshot: 19-template-updated
+- takeScreenshot: 20-template-updated

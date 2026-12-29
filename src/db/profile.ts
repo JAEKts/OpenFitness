@@ -34,15 +34,15 @@ export type About = {
   sex: Sex | null;
   age: number | null;
   heightCm: number | null;
-  /** How active a normal day is, one of `dayKinds`. */
-  dayFactor: number | null;
+  /** Minutes of walking on a normal day, one of `walkKinds`. */
+  walkMinutes: number | null;
   workoutsWeek: number | null;
 };
 
 export function getAbout(db: Db, on: Day = today()): About {
   const row = db.getFirstSync<Omit<About, 'age'> & { born: Day | null }>(
-    `SELECT sex, birth_date AS born, height_cm AS heightCm, workouts_week AS workoutsWeek,
-            CASE WHEN workouts_week IS NOT NULL THEN activity_factor END AS dayFactor
+    `SELECT sex, birth_date AS born, height_cm AS heightCm, walk_minutes AS walkMinutes,
+            workouts_week AS workoutsWeek
      FROM profile WHERE id = 1`,
   )!;
   const { born, ...about } = row;
@@ -59,8 +59,8 @@ export function saveBody(db: Db, { sex, age, heightCm }: { sex: Sex | null; age:
   db.runSync('UPDATE profile SET birth_date = ? WHERE id = 1', `${Number(year) - age}-${monthAndDay}`);
 }
 
-export function saveActivity(db: Db, dayFactor: number, workoutsWeek: number) {
-  db.runSync('UPDATE profile SET activity_factor = ?, workouts_week = ? WHERE id = 1', dayFactor, workoutsWeek);
+export function saveActivity(db: Db, walkMinutes: number, workoutsWeek: number) {
+  db.runSync('UPDATE profile SET walk_minutes = ?, workouts_week = ? WHERE id = 1', walkMinutes, workoutsWeek);
 }
 
 /** The setup comes up once, until it's finished or skipped. */

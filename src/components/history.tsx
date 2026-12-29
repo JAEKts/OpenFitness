@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
@@ -10,6 +9,7 @@ import { getWeightUnit } from '@/db/profile';
 import { getExercises } from '@/db/sets';
 import type { WorkoutSummary } from '@/db/workouts';
 import { type Day, dayLabel, duration, type Month as MonthOf, monthLabel, today, toMonth } from '@/lib/dates';
+import { openPage } from '@/lib/open-page';
 import { bestSet, showSet } from '@/lib/set-summary';
 import { showWeight, type WeightUnit } from '@/lib/units';
 import { useListQuery } from '@/state/database';
@@ -42,7 +42,7 @@ export function History({ calendar }: { calendar: boolean }) {
     return (
       <View style={styles.empty}>
         <Txt quiet>Finished workouts are listed here, with every set. You can also bring yours over from Strong.</Txt>
-        <Button look="outlined" label="Import from Strong" onPress={() => router.push('/import-strong')} />
+        <Button look="outlined" label="Import from Strong" onPress={() => openPage('/import-strong')} />
       </View>
     );
   }
@@ -117,7 +117,7 @@ function PastWorkout({ workout, beaten, unit }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/workout/[id]', params: { id: workout.id } })}
+      onPress={() => openPage({ pathname: '/workout/[id]', params: { id: workout.id } })}
       style={({ pressed }) => [styles.workout, pressed && styles.pressed]}>
       <View style={styles.line}>
         <Txt kind="section" style={styles.grow}>

@@ -2,6 +2,9 @@
 # GitHub runs this from .github/workflows/virtual-phone.yml. To run it on your own computer, install
 # Maestro (https://maestro.dev), start an emulator with the app on it, and run:
 #   maestro test .maestro/one-day.yaml
+#
+# An iPhone reads a whole line as one text, such as "Lunch, 540. Add food to lunch", and its tabs as
+# "Food, tab, 3 of 4". So wherever that differs, these flows look for something that fits both.
 appId: app.openfitness
 ---
 - launchApp:
@@ -17,22 +20,23 @@ appId: app.openfitness
 - tapOn: Pounds and feet
 - tapOn: Male
 - tapOn: Age in years
+- waitForAnimationToEnd # the first time, the keyboard can take a while
 - inputText: '32'
-- tapOn: Height, feet
+- runFlow: steps/next-box.yaml
 - inputText: '5'
-- tapOn: Height, inches
+- runFlow: steps/next-box.yaml
 - inputText: '11'
-- tapOn: Weight in pounds
+- runFlow: steps/next-box.yaml
 - inputText: '180.5'
 - takeScreenshot: 02-about-you
-- hideKeyboard
+- runFlow: steps/close-keyboard.yaml
 - scrollUntilVisible:
     element: Next
 - tapOn: Next
 - tapOn: 30 to 60 minutes, .*
 - tapOn: How many workouts a week
 - inputText: '3'
-- hideKeyboard
+- runFlow: steps/close-keyboard.yaml
 - takeScreenshot: 03-your-days
 - scrollUntilVisible:
     element: Next
@@ -47,18 +51,18 @@ appId: app.openfitness
 - scrollUntilVisible:
     element: Use 3,090 kcal a day
 - tapOn: Use 3,090 kcal a day
-- assertVisible: of 3,090 kcal
+- assertVisible: .*of 3,090 kcal.*
 
 # The weight from the setup is today's weigh-in. The next one replaces it.
 - scrollUntilVisible:
-    element: 180\.5 lb
+    element: .*180\.5 lb.*
 - tapOn: Body weight.*
 - assertVisible: Mornings before breakfast.*
 - eraseText
 - inputText: '181'
 - takeScreenshot: 06-weigh-in
 - tapOn: Save
-- assertVisible: 181 lb
+- assertVisible: .*181 lb.*
 
 # Your own number instead, with the difference taken from carbs
 - scrollUntilVisible:
@@ -69,7 +73,7 @@ appId: app.openfitness
 - tapOn: Calories a day
 - eraseText
 - inputText: '2987'
-- hideKeyboard
+- runFlow: steps/close-keyboard.yaml
 - takeScreenshot: 07-targets
 - scrollUntilVisible:
     element: Set carbs to 384 g
@@ -78,30 +82,30 @@ appId: app.openfitness
     element: Save targets
 - tapOn: Save targets
 - tapOn: Back
-- assertVisible: of 2,987 kcal
+- assertVisible: .*of 2,987 kcal.*
 
 # Breakfast, from USDA's real food list
 - tapOn: Add food to breakfast
 - tapOn: Search foods
 - inputText: egg
 - extendedWaitUntil:
-    visible: Egg, whole, boiled or poached
+    visible: Egg, whole, boiled or poached.*
     timeout: 20000
 - takeScreenshot: 08-food-search
-- tapOn: Egg, whole, boiled or poached
+- tapOn: Egg, whole, boiled or poached.*
 - tapOn: 1 egg, .*
 - tapOn: More
 - takeScreenshot: 09-amount
 - tapOn: Add to breakfast
-- tapOn: Today
-- assertVisible: Egg, whole, boiled or poached
+- tapOn: Today(, tab.*)?
+- assertVisible: Egg, whole, boiled or poached.*
 - scrollUntilVisible:
     element: Food fully logged, .*
 - tapOn: Food fully logged, .*
 - takeScreenshot: 10-breakfast-logged
 
 # A template with two exercises
-- tapOn: Workouts
+- tapOn: Workouts(, tab.*)?
 - takeScreenshot: 11-no-templates
 - tapOn: New template
 - inputText: Push
@@ -109,7 +113,7 @@ appId: app.openfitness
 - tapOn: Add exercises
 - tapOn: Search exercises
 - inputText: bench press
-- tapOn: Bench Press \(Barbell\)
+- tapOn: Bench Press \(Barbell\).*
 - tapOn: Clear search
 - inputText: plank
 - tapOn: Plank, Abdominals.*
@@ -117,9 +121,9 @@ appId: app.openfitness
 - tapOn: Add 2 exercises
 - tapOn: Set 1 weight in .*
 - inputText: '95'
-- tapOn: Set 1 reps
+- runFlow: steps/next-box.yaml
 - inputText: '12'
-- hideKeyboard
+- runFlow: steps/close-keyboard.yaml
 - tapOn: Add set to Bench Press \(Barbell\)
 - takeScreenshot: 13-template
 
@@ -127,6 +131,10 @@ appId: app.openfitness
 - scrollUntilVisible:
     element: Start workout
 - tapOn: Start workout
+- extendedWaitUntil:
+    visible: Finish workout
+    timeout: 20000
+- waitForAnimationToEnd # a slow phone is still sliding the page in, and then a tap lands beside it
 - tapOn:
     text: Set 1 done
     index: 0
@@ -135,7 +143,7 @@ appId: app.openfitness
     visible: Allow
     timeout: 10000
 - tapOn: Allow
-- assertVisible: Set 2, 95 lb × 12
+- assertVisible: .*Set 2, 95 lb × 12.*
 - assertVisible: Skip the rest
 - takeScreenshot: 14-resting
 - tapOn: Set 2 done
@@ -148,21 +156,23 @@ appId: app.openfitness
     element: Finish workout
 - tapOn: Finish workout
 - assertVisible: One set isn’t ticked.*
-- tapOn: Finish workout
+- tapOn:
+    text: Finish workout
+    below: Finish workout\? # the one in the question, not the one behind it
 - assertVisible: Update the Push template\?
 - takeScreenshot: 16-update-template
 - tapOn: Update template
 - scrollUntilVisible:
-    element: Bench Press \(Barbell\)
+    element: .*Bench Press \(Barbell\).*
 - takeScreenshot: 17-workout-finished
 
 # Everything has to survive a restart
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: of 2,987 kcal
+    visible: .*of 2,987 kcal.*
     timeout: 60000
-- assertVisible: Egg, whole, boiled or poached
+- assertVisible: Egg, whole, boiled or poached.*
 - takeScreenshot: 18-after-restart
 - scrollUntilVisible:
     element: Food fully logged, .*
@@ -174,13 +184,13 @@ appId: app.openfitness
           text: Food fully logged, .*
           checked: true
 - scrollUntilVisible:
-    element: 181 lb
-- assertVisible: Bench Press \(Barbell\)
-- tapOn: Workouts
+    element: .*181 lb.*
+- assertVisible: .*Bench Press \(Barbell\).*
+- tapOn: Workouts(, tab.*)?
 - tapOn: History
-- assertVisible: 3 × Bench Press \(Barbell\)
+- assertVisible: .*3 × Bench Press \(Barbell\).*
 - takeScreenshot: 19-history
 - tapOn: Start
-- tapOn: Push
-- assertVisible: 3 × Bench Press \(Barbell\)
+- tapOn: Push.*
+- assertVisible: .*3 × Bench Press \(Barbell\).*
 - takeScreenshot: 20-template-updated

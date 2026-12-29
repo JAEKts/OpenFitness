@@ -1,0 +1,18 @@
+# Goes on to the next box with the keyboard's own button. Maestro can't find that one on Android, so it goes
+# by its place on the virtual phone. An iPhone's number keys have it above them. A page can have a button with
+# that name too, further down, so this takes the highest one.
+appId: app.openfitness
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          point: 90%, 91%
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Next
+          index: 0

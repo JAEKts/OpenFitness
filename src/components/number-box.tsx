@@ -1,5 +1,5 @@
-import { type Ref, useState } from 'react';
-import { StyleSheet, TextInput, type TextInputInstance, type TextStyle } from 'react-native';
+import { type Ref, useImperativeHandle, useRef, useState } from 'react';
+import { Platform, StyleSheet, TextInput, type TextInputInstance, type TextStyle } from 'react-native';
 
 import { editNumber, readClock, readNumber, showClock } from '@/lib/numbers';
 import { display, useTheme } from '@/theme';
@@ -46,6 +46,15 @@ export function NumberBox({
   const show = (number: number | null | undefined) =>
     clock ? (number == null ? '' : showClock(number)) : editNumber(number);
   const saved = show(value);
+  const box = useRef<TextInputInstance>(null);
+  useImperativeHandle(ref, () => box.current!);
+
+  function start() {
+    setDraft(saved);
+    // On an iPhone, selectTextOnFocus can come after the first digit, and then the second one replaces
+    // it. This does the same, but not once you've started typing.
+    if (Platform.OS === 'ios') box.current?.setSelection(0, saved.length);
+  }
 
   function type(text: string) {
     if (clock) {
@@ -62,13 +71,13 @@ export function NumberBox({
 
   return (
     <TextInput
-      ref={ref}
+      ref={box}
       accessibilityLabel={label}
       value={draft ?? saved}
       placeholder={show(hint)}
       placeholderTextColor={theme.steel}
       onChangeText={type}
-      onFocus={() => setDraft(saved)}
+      onFocus={start}
       onBlur={() => {
         if (draft?.trim() === '') onLeftEmpty?.();
         setDraft(null);
@@ -76,7 +85,7 @@ export function NumberBox({
       onSubmitEditing={onNext}
       returnKeyType={onNext ? 'next' : 'done'} // an iPhone's number keys only get this button if it has a name
       submitBehavior={onNext && 'submit'} // keeps the keyboard up
-      selectTextOnFocus
+      selectTextOnFocus={Platform.OS !== 'ios'}
       autoFocus={autoFocus}
       keyboardType={kind === 'decimal' ? 'decimal-pad' : 'number-pad'}
       maxLength={9}

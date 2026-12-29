@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -10,12 +9,13 @@ import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getTemplates, type Template } from '@/db/templates';
 import { currentWorkout, hasWorkouts, type StartFrom, startWorkout } from '@/db/workouts';
 import { dayLabel, today, workoutName } from '@/lib/dates';
+import { openPage } from '@/lib/open-page';
 import { bestSet, showSet } from '@/lib/set-summary';
 import { blocksOf } from '@/lib/supersets';
 import { useListQuery, useSave } from '@/state/database';
 import { gutter, useTheme } from '@/theme';
 
-const open = (id: string) => router.push({ pathname: '/workout/[id]', params: { id } });
+const open = (id: string) => openPage({ pathname: '/workout/[id]', params: { id } });
 
 type Plan = Template & { exercises: LoggedExercise[] };
 
@@ -38,7 +38,7 @@ export function StartWorkout() {
   }, []);
 
   const start = (name: string, from?: StartFrom) => open(save(({ db }) => startWorkout(db, today(), name, from)));
-  const newTemplate = () => router.push({ pathname: '/name', params: { of: 'new-template' } });
+  const newTemplate = () => openPage({ pathname: '/name', params: { of: 'new-template' } });
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
@@ -73,7 +73,7 @@ export function StartWorkout() {
             start it with one tap.
           </Txt>
           <Button look="outlined" icon="add" label="New template" onPress={newTemplate} />
-          {isNew && <Button look="outlined" label="Import from Strong" onPress={() => router.push('/import-strong')} />}
+          {isNew && <Button look="outlined" label="Import from Strong" onPress={() => openPage('/import-strong')} />}
         </>
       )}
       <View>
@@ -132,7 +132,7 @@ export function StartWorkout() {
           onPress={() => {
             if (!chosen) return;
             setChosen(null);
-            router.push({ pathname: '/template/[id]', params: { id: chosen.id } });
+            openPage({ pathname: '/template/[id]', params: { id: chosen.id } });
           }}
         />
       </Sheet>

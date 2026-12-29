@@ -12,7 +12,10 @@ appId: app.openfitness
 - tapOn: Eat more on the days you train, .*
 - scrollUntilVisible:
     element: Training days.*
-- takeScreenshot: 52-training-days
+- tapOn: Extra calories on training days
+- inputText: '300'
+- takeScreenshot: 52-training-days # the box has to stay in sight above the keyboard
+- runFlow: steps/close-keyboard.yaml
 - scrollUntilVisible:
     element: Save targets
 - tapOn: Save targets
@@ -52,7 +55,7 @@ appId: app.openfitness
 - assertVisible: (Training|Rest) day
 
 # A star on a food
-- tapOn: Food
+- tapOn: Food(, tab.*)?
 - tapOn: Trail mix.*
 - tapOn: Add to favorites
 - assertVisible: Remove from favorites
@@ -62,7 +65,7 @@ appId: app.openfitness
 - takeScreenshot: 57-favorites
 
 # Two templates, the second one moved to the top
-- tapOn: Workouts
+- tapOn: Workouts(, tab.*)?
 - tapOn: New template
 - inputText: Legs
 - tapOn: Create template
@@ -105,3 +108,16 @@ appId: app.openfitness
     visible: Skip the rest
     timeout: 10000
 - takeScreenshot: 59-superset-rest
+
+# Leaving the workout for now, and deleting the other template, which asks first
+- tapOn: Back
+- tapOn: Legs.*
+- tapOn: Edit template
+- tapOn: Template options
+- tapOn: Delete template
+- assertVisible: Delete the Legs template\?
+- tapOn:
+    text: Delete template
+    below: Workouts you’ve already done with it .* # the one in the question, not the one behind it
+- assertNotVisible: Legs.*
+- takeScreenshot: 60-one-template-left

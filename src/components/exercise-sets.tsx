@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -22,9 +21,11 @@ import {
   removeSet,
   setRest,
 } from '@/db/sets';
+import { hintsFor } from '@/lib/hints';
+import { openPage } from '@/lib/open-page';
 import { showRest } from '@/lib/rest';
 import type { SetNumbers, SetType } from '@/lib/tracking';
-import { convertWeight, type WeightUnit } from '@/lib/units';
+import type { WeightUnit } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useTheme } from '@/theme';
 
@@ -41,34 +42,16 @@ type Row = { set: LoggedSet; label: string; spoken: string; last: LoggedSet | un
 /** Numbers the sets, and finds what to show beside each one and in its empty boxes. */
 function toRows(sets: LoggedSet[], lastSets: LoggedSet[], unit: WeightUnit): Row[] {
   const partners = lineUp(sets, lastSets);
+  const hints = hintsFor(sets, partners, unit);
   let warmUps = 0;
   let working = 0;
-  let above: SetNumbers | null = null;
-
   return sets.map((set, i) => {
     const isWarmUp = set.type === 'warmup';
     if (isWarmUp) warmUps++;
     else working++;
-    const last = partners[i];
-    // Without a last time to go by, a set most likely repeats the one above it.
-    let hint = above;
-    if (last) {
-      const weight =
-        last.weight === null || last.weightUnit === unit || last.weightUnit === null
-          ? last.weight
-          : Math.round(convertWeight(last.weight, last.weightUnit, unit) * 10) / 10;
-      hint = { ...last, weight };
-    }
-    const sameUnit = set.weightUnit === null || set.weightUnit === unit;
-    above = {
-      weight: (sameUnit ? set.weight : null) ?? hint?.weight ?? null,
-      reps: set.reps ?? hint?.reps ?? null,
-      distance_m: set.distance_m ?? hint?.distance_m ?? null,
-      duration_s: set.duration_s ?? hint?.duration_s ?? null,
-    };
     const label = set.type === 'normal' ? String(working) : letters[set.type];
     const spoken = isWarmUp ? `Warm-up ${warmUps}` : `Set ${working}`;
-    return { set, label, spoken, last, hint };
+    return { set, label, spoken, last: partners[i], hint: hints[i]! };
   });
 }
 
@@ -104,7 +87,7 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
         <Pressable
           accessibilityRole="link"
           accessibilityHint="Shows how to do it and your past sets"
-          onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: exercise.exerciseId } })}
+          onPress={() => openPage({ pathname: '/exercise/[id]', params: { id: exercise.exerciseId } })}
           style={({ pressed }) => [styles.name, pressed && styles.pressed]}>
           <Txt kind="section">{exercise.name}</Txt>
         </Pressable>

@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { LoadedBar } from '@/components/loaded-bar';
 import { NumberBox } from '@/components/number-box';
@@ -14,6 +14,7 @@ import { getRecipe, type Ingredient, setCookedWeight, setServings } from '@/db/r
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { amountText } from '@/lib/portions';
 import { useQuery, useSave } from '@/state/database';
 
@@ -22,6 +23,7 @@ export default function RecipePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const save = useSave();
   const [asking, setAsking] = useState<'options' | 'delete' | null>(null);
+  const weightBox = useRef<TextInputInstance>(null);
   const { recipe, food, net } = useQuery(
     ({ db, ref }) => {
       const recipe = getRecipe(db, id); // its newest version, whichever one this page was opened with
@@ -77,7 +79,7 @@ export default function RecipePage() {
           icon="add"
           label="Add an ingredient"
           look={ingredients.length === 0 ? 'filled' : 'outlined'}
-          onPress={() => router.push({ pathname: '/add-ingredient', params: { recipe: recipe.id } })}
+          onPress={() => openPage({ pathname: '/add-ingredient', params: { recipe: recipe.id } })}
         />
       </View>
 
@@ -93,6 +95,7 @@ export default function RecipePage() {
                 onChange={(value) =>
                   value !== null && value > 0 && save(({ db }) => setServings(db, id, value, today()))
                 }
+                onNext={() => weightBox.current?.focus()}
                 style={styles.box}
               />
               <View style={styles.unit} />
@@ -100,6 +103,7 @@ export default function RecipePage() {
             <View style={styles.line}>
               <Txt style={styles.grow}>Weight when it’s done</Txt>
               <NumberBox
+                ref={weightBox}
                 label="Weight when it’s done, in grams"
                 value={cookedWeight}
                 hint={rawWeight}
@@ -123,7 +127,7 @@ export default function RecipePage() {
           </View>
           <Button
             label="Log a portion"
-            onPress={() => router.push({ pathname: '/amount', params: { food: recipe.id } })}
+            onPress={() => openPage({ pathname: '/amount', params: { food: recipe.id } })}
           />
         </>
       )}
@@ -134,7 +138,7 @@ export default function RecipePage() {
           label="Rename"
           onPress={() => {
             close();
-            router.push({ pathname: '/name', params: { of: 'recipe', id: recipe.id } });
+            openPage({ pathname: '/name', params: { of: 'recipe', id: recipe.id } });
           }}
         />
         <Button look="outlined" icon="trash-outline" label="Delete recipe" onPress={() => setAsking('delete')} />
@@ -164,7 +168,7 @@ function IngredientRow({ ingredient }: { ingredient: Ingredient }) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/amount', params: { item: id } })}
+      onPress={() => openPage({ pathname: '/amount', params: { item: id } })}
       style={({ pressed }) => [styles.line, styles.ingredient, pressed && styles.pressed]}>
       <View style={styles.grow}>
         <Txt>{name}</Txt>

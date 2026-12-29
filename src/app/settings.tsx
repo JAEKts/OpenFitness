@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { RestTime } from '@/components/rest-time';
@@ -18,6 +17,7 @@ import {
 import { getTargets } from '@/db/targets';
 import { today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { showHeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 
@@ -41,7 +41,7 @@ export default function Settings() {
       <LinkRow
         label="Daily targets"
         detail={targets ? `${showNumber(targets.kcal)} kcal` : 'Not set'}
-        onPress={() => router.push('/targets')}
+        onPress={() => openPage('/targets')}
       />
       <Rule />
       <LinkRow
@@ -51,12 +51,12 @@ export default function Settings() {
             ? `${about.age} years, ${showHeight(about.heightCm, unit)}`
             : 'Not filled in yet'
         }
-        onPress={() => router.push('/setup')}
+        onPress={() => openPage('/setup')}
       />
       <Rule />
-      <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => router.push('/meals')} />
+      <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => openPage('/meals')} />
       <Rule />
-      <LinkRow label="Import from Strong" onPress={() => router.push('/import-strong')} />
+      <LinkRow label="Import from Strong" onPress={() => openPage('/import-strong')} />
       <Rule />
       <YourData />
       <Rule />
@@ -98,7 +98,7 @@ export default function Settings() {
       <LinkRow
         label="Credits"
         detail="Where the lists come from, and the code it’s built on"
-        onPress={() => router.push('/credits')}
+        onPress={() => openPage('/credits')}
       />
       <Rule />
       <View style={styles.section}>

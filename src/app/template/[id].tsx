@@ -11,6 +11,7 @@ import { getTemplate, getTemplates, moveTemplate, removeTemplate } from '@/db/te
 import { currentWorkout, startWorkout } from '@/db/workouts';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
+import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
 
 /** The plan for a workout you repeat. Everything saves as you type. */
@@ -58,7 +59,7 @@ export default function TemplatePage() {
           icon="add"
           label="Add exercises"
           look={exercises.length === 0 ? 'filled' : 'outlined'}
-          onPress={() => router.push({ pathname: '/add-exercise', params: { holder: 'template', id } })}
+          onPress={() => openPage({ pathname: '/add-exercise', params: { holder: 'template', id } })}
         />
         {exercises.length > 0 && !busy && (
           <Button
@@ -77,7 +78,7 @@ export default function TemplatePage() {
           label="Rename"
           onPress={() => {
             close();
-            router.push({ pathname: '/name', params: { of: 'template', id } });
+            openPage({ pathname: '/name', params: { of: 'template', id } });
           }}
         />
         {places > 1 && (

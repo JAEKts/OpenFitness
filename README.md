@@ -38,7 +38,7 @@ GitHub builds the app after every change and publishes it on the [Releases page]
 
 To update, do the same with the newest release. Updates keep your data. Uninstalling deletes it, so never do that first.
 
-[Obtainium](https://obtainium.imranr.dev), a free app, can do this for you: choose Add app and enter `https://github.com/JAEKts/OpenFitness`. While this repository is private, it needs a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with read-only access to Contents, under "GitHub access token" in its settings.
+[Obtainium](https://obtainium.imranr.dev), a free app, can do this for you: choose Add app and enter `https://github.com/JAEKts/OpenFitness`.
 
 ## Try your changes on a phone
 

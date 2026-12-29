@@ -6,6 +6,7 @@ import { ExerciseList } from '@/components/exercise-list';
 import { History } from '@/components/history';
 import { StartWorkout } from '@/components/start-workout';
 import { Header, IconButton, Page, Segments } from '@/components/ui';
+import { openPage } from '@/lib/open-page';
 
 const views = [
   { value: 'start', label: 'Start' },
@@ -39,7 +40,7 @@ export default function Workouts() {
         {view === 'start' && <StartWorkout />}
         {view === 'history' && <History calendar={calendar} />}
         {view === 'exercises' && (
-          <ExerciseList onPress={({ id }) => router.push({ pathname: '/exercise/[id]', params: { id } })} />
+          <ExerciseList onPress={({ id }) => openPage({ pathname: '/exercise/[id]', params: { id } })} />
         )}
       </View>
     </Page>

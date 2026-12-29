@@ -43,7 +43,7 @@ function buzzAtTheEnd() {
   if (left <= 0) return;
   buzzer = setTimeout(() => {
     // Back in the app after the end, this comes late, and the phone has vibrated already.
-    if (rest && Date.now() < rest.endsAt + 1000) Vibration.vibrate([0, 300, 150, 300, 150, 500]);
+    if (rest && Date.now() < rest.endsAt + 1000) Vibration.vibrate([0, 600, 600]); // three times, that far apart
   }, left);
 }
 

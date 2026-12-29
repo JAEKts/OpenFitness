@@ -1,12 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   type PressableProps,
   ScrollView,
+  type ScrollViewInstance,
+  type ScrollViewProps,
   StyleSheet,
   Text,
+  TextInput,
   type TextProps,
   View,
 } from 'react-native';
@@ -245,6 +250,42 @@ export function Header({ title, back = false, children }: { title: string; back?
   );
 }
 
+/**
+ * A page gets shorter when the keyboard comes up, which can leave the box you just tapped out of sight.
+ * Android then scrolls to it by itself. On an iPhone, this does.
+ */
+function useBoxInSight() {
+  const list = useRef<ScrollViewInstance>(null);
+  const seen = useRef({ top: 0, height: 0 });
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const listener = Keyboard.addListener('keyboardDidShow', () => {
+      const box = TextInput.State.currentlyFocusedInput();
+      const content = list.current?.getInnerViewRef();
+      if (!box || !content) return;
+      box.measureLayout(
+        content,
+        (_left, top, _width, height) => {
+          const bottom = top + height + 16;
+          if (bottom > seen.current.top + seen.current.height) {
+            list.current?.scrollTo({ y: bottom - seen.current.height });
+          }
+        },
+        () => {}, // it's on another page
+      );
+    });
+    return () => listener.remove();
+  }, []);
+
+  const onLayout: ScrollViewProps['onLayout'] = ({ nativeEvent }) => {
+    seen.current.height = nativeEvent.layout.height;
+  };
+  const onScroll: ScrollViewProps['onScroll'] = ({ nativeEvent }) => {
+    seen.current.top = nativeEvent.contentOffset.y;
+  };
+  return Platform.OS === 'ios' ? { ref: list, onLayout, onScroll, scrollEventThrottle: 16 } : undefined;
+}
+
 /** Every screen: safe edges, a header that stays put, and content that moves clear of the keyboard. */
 export function Page({
   header,
@@ -260,12 +301,18 @@ export function Page({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const boxInSight = useBoxInSight();
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.page, { backgroundColor: theme.ground }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      // An iPhone's keyboard covers the line at the bottom of the screen, so the room kept free for that can go.
+      keyboardVerticalOffset={Platform.OS === 'ios' ? -insets.bottom : 0}
+      style={[styles.page, { backgroundColor: theme.ground }]}>
       <View style={[styles.column, { paddingTop: insets.top + 8 }]}>
         <View style={styles.sides}>{header}</View>
         {scroll ? (
           <ScrollView
+            {...boxInSight}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             contentContainerStyle={[styles.sides, { paddingBottom: insets.bottom + 32 }]}>

@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type ComponentProps, useRef, useState } from 'react';
+import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { Txt } from '@/components/ui';
 import { type Holder, type LoggedSet, saveSetValue, tickSet } from '@/db/sets';
 import { buzz } from '@/lib/feedback';
+import { withHint } from '@/lib/hints';
 import { showSet } from '@/lib/set-summary';
 import { missingFrom, type SetField, setFields, type SetNumbers, type Tracking } from '@/lib/tracking';
 import { distanceUnit, fromMetres, toMetres, type WeightUnit } from '@/lib/units';
@@ -69,6 +70,7 @@ export function SetRow(props: Props) {
   const theme = useTheme();
   const save = useSave();
   const [problem, setProblem] = useState<string | null>(null);
+  const secondBox = useRef<TextInputInstance>(null);
 
   function change(field: SetField, value: number | null) {
     // A ticked set always keeps its numbers. Clearing a box to retype it doesn't erase what was there.
@@ -77,16 +79,8 @@ export function SetRow(props: Props) {
     save(({ db }) => saveSetValue(db, holder, set.id, field, value, set.weightUnit ?? unit));
   }
 
-  /** What's typed, with the hint wherever a box is empty. */
-  const filled = {
-    weight: set.weight ?? hint?.weight ?? null,
-    weightUnit: set.weight === null ? unit : set.weightUnit,
-    reps: set.reps ?? hint?.reps ?? null,
-    distance_m: set.distance_m ?? hint?.distance_m ?? null,
-    duration_s: set.duration_s ?? hint?.duration_s ?? null,
-  };
-
   function toggle() {
+    const filled = withHint(set, hint, unit);
     const missing = set.done ? null : missingFrom(tracking, filled);
     setProblem(missing);
     if (missing) return;
@@ -95,53 +89,34 @@ export function SetRow(props: Props) {
     onTick?.(set.id, !set.done);
   }
 
-  const box = {
-    weight: (
-      <View>
-        <NumberBox
-          label={`${spoken} weight in ${set.weightUnit ?? unit}`}
-          value={set.weight}
-          hint={hint?.weight}
-          onChange={(value) => change('weight', value)}
-          settled={set.done}
-        />
-        {/* Only shown when a set was typed in the other unit. */}
-        {set.weightUnit !== null && set.weightUnit !== unit && (
-          <Txt kind="small" quiet style={styles.otherUnit}>
-            {set.weightUnit}
-          </Txt>
-        )}
-      </View>
-    ),
-    reps: (
-      <NumberBox
-        kind="whole"
-        label={`${spoken} reps`}
-        value={set.reps}
-        hint={hint?.reps}
-        onChange={(value) => change('reps', value)}
-        settled={set.done}
-      />
-    ),
-    distance_m: (
-      <NumberBox
-        label={`${spoken} distance in ${distanceUnit(unit)}`}
-        value={set.distance_m === null ? null : fromMetres(set.distance_m, unit)}
-        hint={hint?.distance_m == null ? null : fromMetres(hint.distance_m, unit)}
-        onChange={(value) => change('distance_m', value === null ? null : toMetres(value, unit))}
-        settled={set.done}
-      />
-    ),
-    duration_s: (
-      <NumberBox
-        kind="clock"
-        label={`${spoken} time in minutes and seconds`}
-        value={set.duration_s}
-        hint={hint?.duration_s}
-        onChange={(value) => change('duration_s', value)}
-        settled={set.done}
-      />
-    ),
+  const fields = setFields[tracking];
+  const boxes: Record<SetField, ComponentProps<typeof NumberBox>> = {
+    weight: {
+      label: `${spoken} weight in ${set.weightUnit ?? unit}`,
+      value: set.weight,
+      hint: hint?.weight,
+      onChange: (value) => change('weight', value),
+    },
+    reps: {
+      kind: 'whole',
+      label: `${spoken} reps`,
+      value: set.reps,
+      hint: hint?.reps,
+      onChange: (value) => change('reps', value),
+    },
+    distance_m: {
+      label: `${spoken} distance in ${distanceUnit(unit)}`,
+      value: set.distance_m === null ? null : fromMetres(set.distance_m, unit),
+      hint: hint?.distance_m == null ? null : fromMetres(hint.distance_m, unit),
+      onChange: (value) => change('distance_m', value === null ? null : toMetres(value, unit)),
+    },
+    duration_s: {
+      kind: 'clock',
+      label: `${spoken} time in minutes and seconds`,
+      value: set.duration_s,
+      hint: hint?.duration_s,
+      onChange: (value) => change('duration_s', value),
+    },
   };
 
   return (
@@ -159,9 +134,20 @@ export function SetRow(props: Props) {
             {last ? showSet(tracking, last, unit, true) : '–'}
           </Txt>
         )}
-        {setFields[tracking].map((field) => (
+        {fields.map((field, i) => (
           <View key={field} style={styles.box}>
-            {box[field]}
+            <NumberBox
+              {...boxes[field]}
+              ref={i === 1 ? secondBox : undefined}
+              onNext={i === 0 && fields.length === 2 ? () => secondBox.current?.focus() : undefined}
+              settled={set.done}
+            />
+            {/* Only shown when a set was typed in the other unit. */}
+            {field === 'weight' && set.weightUnit !== null && set.weightUnit !== unit && (
+              <Txt kind="small" quiet style={styles.otherUnit}>
+                {set.weightUnit}
+              </Txt>
+            )}
           </View>
         ))}
         {holder === 'workout' && (

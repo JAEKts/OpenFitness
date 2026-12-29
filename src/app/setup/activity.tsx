@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { getAbout, saveActivity } from '@/db/profile';
 import { usualWorkouts } from '@/db/workouts';
 import { today } from '@/lib/dates';
 import { walkKinds } from '@/lib/needs';
+import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
 
 /**
@@ -29,7 +29,7 @@ export default function YourDays() {
         disabled: walkMinutes === null || workouts === null,
         onPress: () => {
           save(({ db }) => saveActivity(db, walkMinutes!, Math.min(workouts!, 14)));
-          router.push('/setup/goal');
+          openPage('/setup/goal');
         },
       }}>
       <View accessibilityRole="radiogroup">

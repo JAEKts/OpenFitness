@@ -38,7 +38,7 @@ appId: app.openfitness
       - extendedWaitUntil:
           visible: How much\?
           timeout: 20000
-- assertVisible: Diet Coke.*
+- assertVisible: .*Diet Coke.*
 - takeScreenshot: 37-found
 - tapOn: Add to lunch
 
@@ -48,7 +48,7 @@ appId: app.openfitness
 - extendedWaitUntil:
     visible: Packaged food
     timeout: 20000
-- hideKeyboard
+- pressKey: Enter
 - takeScreenshot: 38-products
 - tapOn: Clear search
 
@@ -56,13 +56,13 @@ appId: app.openfitness
 - tapOn: My foods
 - tapOn: Type in a label
 - inputText: Trail mix
-- hideKeyboard
 
 # Leaving halfway has to be on purpose
 - runFlow:
     when:
       platform: Android
     commands:
+      - hideKeyboard
       - back
 - runFlow:
     when:
@@ -77,48 +77,46 @@ appId: app.openfitness
     text: Barcode
     index: 0
 - inputText: '071234567805'
-- hideKeyboard
-- scrollUntilVisible:
-    element: Its weight
-- tapOn:
-    text: Serving size
-    index: 0
+# The keyboard's own button goes on to the next box: the serving, its weight and the calories, then fat,
+# saturated fat, sodium, carbs, fiber, sugars and protein
+- runFlow: steps/next-box.yaml
 - inputText: 1/4 cup
-- tapOn: Grams in a serving
+- runFlow: steps/next-box.yaml
 - inputText: '30'
-- hideKeyboard
-- scrollUntilVisible:
-    element: Total carbs
-# The keyboard's own button goes on to the next number: fat, saturated fat, sodium, carbs, fiber, sugars, protein
-- tapOn: Calories in kcal
+- runFlow: steps/next-box.yaml
 - inputText: '16'
-- pressKey: Enter
+- runFlow: steps/next-box.yaml
 - inputText: '10'
-- pressKey: Enter
-- pressKey: Enter
-- pressKey: Enter
+- runFlow: steps/next-box.yaml
+- runFlow: steps/next-box.yaml
+- runFlow: steps/next-box.yaml
 - inputText: '13'
-- pressKey: Enter
-- pressKey: Enter
-- pressKey: Enter
+- runFlow: steps/next-box.yaml
+- runFlow: steps/next-box.yaml
+- runFlow: steps/next-box.yaml
 - inputText: '5'
-- hideKeyboard
+- takeScreenshot: 39-last-number
+- runFlow: steps/close-keyboard.yaml
 - scrollUntilVisible:
     element: Its protein, carbs and fat add up to about 162 kcal.*
-- takeScreenshot: 39-does-not-add-up
+- takeScreenshot: 40-does-not-add-up
 - scrollUntilVisible:
     element: Calories in kcal
     direction: UP
 - tapOn: Calories in kcal
 - inputText: '160'
-- hideKeyboard
+- repeat:
+    times: 7
+    commands:
+      - runFlow: steps/next-box.yaml
+- runFlow: steps/close-keyboard.yaml
 - scrollUntilVisible:
     element: Save food
 - assertNotVisible: Its protein, carbs and fat.*
 - tapOn: Save food
-- assertVisible: 1/4 cup, 30 g
-- assertVisible: 1 cup, 120 g
-- takeScreenshot: 40-own-food
+- assertVisible: 1/4 cup, 30 g.*
+- assertVisible: 1 cup, 120 g.*
+- takeScreenshot: 41-own-food
 - tapOn: Add to lunch
 
 # A recipe with both, weighed when it's done
@@ -133,27 +131,51 @@ appId: app.openfitness
 - tapOn: Diet Coke.*
 - tapOn: Add to Snack plate
 - assertVisible: Everything in it weighs 385 g.*
-- tapOn: Weight when it’s done, in grams
-- inputText: '320'
 - tapOn:
     text: Servings it makes
     index: 0
 - inputText: '2'
-- hideKeyboard
+- runFlow: steps/next-box.yaml # to its weight when it's done
+- inputText: '320'
+- runFlow: steps/close-keyboard.yaml
 - assertVisible: 100 g of it has 50 kcal.*
-- takeScreenshot: 41-recipe
+- takeScreenshot: 42-recipe
 - scrollUntilVisible:
     element: Log a portion
 - tapOn: Log a portion
 - tapOn: Weigh it in grams
 - tapOn: Grams
 - inputText: '200'
-- hideKeyboard
-- takeScreenshot: 42-portion
+- runFlow: steps/close-keyboard.yaml
+- takeScreenshot: 43-portion
 - tapOn: Add to lunch
 
-- tapOn: Today
-- assertVisible: '260'
-- assertVisible: Snack plate
-- assertVisible: 200 g
-- takeScreenshot: 43-lunch
+- tapOn: Today(, tab.*)?
+- assertVisible: 'Snack plate.*'
+- assertVisible: .*200 g.*
+- assertVisible: .*260.*
+- takeScreenshot: 44-lunch
+
+# Leaving a label halfway after all, on an iPhone by swiping from the edge
+- tapOn: Food(, tab.*)?
+- tapOn: My foods
+- tapOn: Type in a label
+- inputText: Never mind
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 1%, 45%
+          end: 85%, 45%
+- assertVisible: Leave without saving\?
+- tapOn: Leave
+- assertNotVisible: Leave without saving\?
+- tapOn: Recipes
+- assertVisible: Snack plate.*

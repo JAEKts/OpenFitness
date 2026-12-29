@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { getWeightUnit } from '@/db/profile';
 import { type ExerciseDay, exerciseDays } from '@/db/progress';
 import { dayLabel } from '@/lib/dates';
 import { showClock, showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { bestSet, oneRepMax, showSet } from '@/lib/set-summary';
 import { capital, withAnd } from '@/lib/text';
 import type { Tracking } from '@/lib/tracking';
@@ -146,7 +147,7 @@ export default function ExercisePage() {
         <View key={time.id}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/workout/[id]', params: { id: time.workoutId } })}
+            onPress={() => openPage({ pathname: '/workout/[id]', params: { id: time.workoutId } })}
             style={({ pressed }) => [styles.time, pressed && styles.pressed]}>
             <View style={styles.line}>
               <Txt style={[styles.grow, styles.day]}>{dayLabel(time.day)}</Txt>

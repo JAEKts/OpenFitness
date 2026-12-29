@@ -16,12 +16,12 @@ appId: app.openfitness
 - scrollUntilVisible:
     element: Use .* kcal a day
 - tapOn: Use .* kcal a day
-- assertVisible: Breakfast
+- assertVisible: Breakfast.*
 - assertNotVisible: Your four-week check is ready
-- assertNotVisible: of 3,400 kcal
+- assertNotVisible: .*of 3,400 kcal.*
 
 # Hold and drag along the timeline, and go back to the latest
-- tapOn: Progress
+- tapOn: Progress(, tab.*)?
 - assertVisible: Today\. Hold or drag to look back\.
 - takeScreenshot: 43-progress
 - swipe:
@@ -34,35 +34,36 @@ appId: app.openfitness
 - tapOn: Latest
 - assertVisible: Today\. Hold or drag to look back\.
 
-# Scrolling starts on top of a chart here
+# Scrolling starts on top of a chart here. A slow finger, so the page doesn't glide on.
 - swipe:
     start: 50%, 70%
     end: 50%, 25%
+    duration: 1500
 - assertNotVisible: Latest
 - scrollUntilVisible:
-    element: Eaten, on average
-- takeScreenshot: 45-burn
-- scrollUntilVisible:
-    element: Your goal’s pace
-- takeScreenshot: 46-weight
-- scrollUntilVisible:
-    element: .*The dashed lines are your targets\.
-- takeScreenshot: 47-food
-- scrollUntilVisible:
-    element: A set counts fully for the main muscle, and half for the ones that help\.
-- takeScreenshot: 48-training
-- tapOn: All
-- scrollUntilVisible:
-    element: Change your key lifts
-    direction: UP
-- tapOn: Change your key lifts
+    element: You burn about.*
+- tapOn: Change your key lifts # now well above the tabs at the bottom
 - tapOn: Bent Over Row \(Barbell\).*
-- takeScreenshot: 49-key-lifts
+- takeScreenshot: 45-key-lifts
 - tapOn: Back
 - assertVisible: Change your key lifts
+- scrollUntilVisible:
+    element: Eaten, on average
+- takeScreenshot: 46-burn
+- scrollUntilVisible:
+    element: Your goal’s pace
+- takeScreenshot: 47-weight
+- scrollUntilVisible:
+    element: .*The dashed lines are your targets\.
+- takeScreenshot: 48-food
+- scrollUntilVisible:
+    element: A set counts fully for the main muscle, and half for the ones that help\.
+- takeScreenshot: 49-training
 
 # One exercise's chart
-- tapOn: Workouts
+- tapOn:
+    text: Workouts(, tab.*)?
+    below: Sets a week for each muscle # the tab, not the chart with that name
 - tapOn: Exercises
 - tapOn: Search exercises
 - inputText: bench press bar

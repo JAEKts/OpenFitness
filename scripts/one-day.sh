@@ -21,6 +21,10 @@ adb shell settings put global hide_error_dialogs 1
 home=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)
 adb shell am force-stop "${home%%/*}"
 
+# A virtual phone has a keyboard of its own, and then Android leaves out the one on the screen. A real
+# phone always shows it.
+adb shell settings put secure show_ime_with_hard_keyboard 1
+
 adb install -r "$app"
 adb logcat -c
 
@@ -31,6 +35,7 @@ adb push openfitness-demo.db /sdcard/Download/openfitness-demo.db > /dev/null
 
 passed=0
 for test in one-day bring-your-data packaged-food progress your-own-way; do
+  adb shell pm clear com.android.documentsui > /dev/null # so the file picker doesn't open where the last test left it
   (cd "$results" && maestro test --debug-output "debug-$test" --flatten-debug-output "$tests/$test.yaml") || passed=$?
 done
 

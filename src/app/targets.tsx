@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { planFits, TrainingDays } from '@/components/training-days';
@@ -23,6 +22,7 @@ import {
   toPercent,
 } from '@/lib/macros';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { convertWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useTheme } from '@/theme';
@@ -58,6 +58,7 @@ export default function TargetsPage() {
   const [net, setNet] = useState(savedNet);
   const [plan, setPlan] = useState(savedPlan ?? { weekdays: usualDays, extra: 200 });
   const [hasPlan, setHasPlan] = useState(savedPlan !== null);
+  const boxes = useRef<Partial<Record<Macro, TextInputInstance | null>>>({});
 
   const energy = kcal ?? 0;
   const weightKg = weighIn && convertWeight(weighIn.value, weighIn.unit, 'kg');
@@ -101,7 +102,7 @@ export default function TargetsPage() {
           look="plain"
           icon="calculator-outline"
           label={saved ? 'Work it out again' : 'Work it out for me'}
-          onPress={() => router.push('/setup')}
+          onPress={() => openPage('/setup')}
         />
       </View>
 
@@ -117,14 +118,18 @@ export default function TargetsPage() {
               value={by}
               onChange={change}
             />
-            {macros.map((macro) => (
+            {macros.map((macro, i) => (
               <View key={macro} style={styles.line}>
                 <View style={[styles.plate, { backgroundColor: theme[colours[macro]] }]} />
                 <Txt style={styles.grow}>{macro === 'carbs' ? carbsName : names[macro]}</Txt>
                 <NumberBox
+                  ref={(box) => {
+                    boxes.current[macro] = box;
+                  }}
                   label={`${macro === 'carbs' ? carbsName : names[macro]} in ${by}`}
                   value={tenths(shown[macro])}
                   onChange={(value) => setOwn({ ...shown, [macro]: value ?? 0 })}
+                  onNext={i < macros.length - 1 ? () => boxes.current[macros[i + 1]!]?.focus() : undefined}
                   style={styles.box}
                 />
                 <Txt quiet style={styles.unit}>

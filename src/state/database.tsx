@@ -8,7 +8,7 @@ import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import { endSetup, needsSetup } from '@/db/profile';
 import { setUp } from '@/db/setup';
 import type { Db } from '@/db/types';
-import { listFolder, removeOldLists } from '@/lib/files';
+import { listFolder, removeLeftovers } from '@/lib/files';
 import { unitForRegion } from '@/lib/units';
 import { makeCopy, putBack } from '@/state/backup';
 
@@ -26,7 +26,7 @@ async function openList(name: string, asset: number): Promise<SQLiteDatabase> {
   const fresh = await openDatabaseAsync(name, undefined, listFolder);
   fresh.execSync('CREATE TABLE app_copy (hash TEXT)');
   fresh.runSync('INSERT INTO app_copy (hash) VALUES (?)', hash);
-  removeOldLists();
+  removeLeftovers();
   return fresh;
 }
 

@@ -242,10 +242,13 @@ export function Header({ title, back = false, children }: { title: string; back?
 export function Page({
   header,
   children,
+  footer,
   scroll = true,
 }: {
   header: ReactNode;
   children: ReactNode;
+  /** Stays at the bottom, above the keyboard. */
+  footer?: ReactNode;
   scroll?: boolean;
 }) {
   const theme = useTheme();
@@ -264,6 +267,7 @@ export function Page({
         ) : (
           children
         )}
+        {footer}
       </View>
     </KeyboardAvoidingView>
   );

@@ -72,7 +72,8 @@ jobs:
         env:
           NODE_ENV: production
           ARCHITECTURE: ${{ inputs.architecture }}
-        # The part left out looks for mistakes in Android code, and the app has none of its own.
+        # The part left out looks for mistakes in Android code. The app has only a little of its own, in
+        # modules/rest-timer, which the virtual phone puts through its paces.
         run: >-
           ./gradlew :app:assembleRelease --no-daemon -x :app:lintVitalRelease
           -PreactNativeArchitectures="$ARCHITECTURE"

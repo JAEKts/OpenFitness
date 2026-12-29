@@ -3,9 +3,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { RestTime } from '@/components/rest-time';
 import { SetHeadings, SetRow } from '@/components/set-row';
 import { Sheet } from '@/components/sheet';
 import { Button, Choice, IconButton, Rule, Txt } from '@/components/ui';
+import { getUsualRest } from '@/db/profile';
 import {
   addSet,
   changeSetType,
@@ -16,10 +18,12 @@ import {
   moveExercise,
   removeExercise,
   removeSet,
+  setRest,
 } from '@/db/sets';
+import { showRest } from '@/lib/rest';
 import type { SetNumbers, SetType } from '@/lib/tracking';
 import { convertWeight, type WeightUnit } from '@/lib/units';
-import { useSave } from '@/state/database';
+import { useQuery, useSave } from '@/state/database';
 import { useTheme } from '@/theme';
 
 const setTypes: { value: SetType; label: string }[] = [
@@ -66,10 +70,17 @@ function toRows(sets: LoggedSet[], lastSets: LoggedSet[], unit: WeightUnit): Row
   });
 }
 
-type Props = { holder: Holder; exercise: LoggedExercise; lastSets?: LoggedSet[]; unit: WeightUnit };
+type Props = {
+  holder: Holder;
+  exercise: LoggedExercise;
+  lastSets?: LoggedSet[];
+  unit: WeightUnit;
+  /** Only while a workout is going on. */
+  onTick?: (setId: string, done: boolean) => void;
+};
 
 /** One exercise with its sets, in a workout or a template. Everything saves as you type. */
-export function ExerciseSets({ holder, exercise, lastSets = [], unit }: Props) {
+export function ExerciseSets({ holder, exercise, lastSets = [], unit, onTick }: Props) {
   const theme = useTheme();
   const save = useSave();
   const [asking, setAsking] = useState<'exercise' | Row | null>(null);
@@ -77,6 +88,9 @@ export function ExerciseSets({ holder, exercise, lastSets = [], unit }: Props) {
   const kind = { holder, tracking: exercise.tracking, unit, hasLast: lastSets.length > 0 };
   const row = asking !== 'exercise' ? asking : null;
   const close = () => setAsking(null);
+  const usualRest = useQuery(({ db }) => getUsualRest(db), []);
+  const rest = exercise.rest ?? usualRest;
+  const canRest = holder === 'template' || onTick !== undefined;
 
   return (
     <View style={styles.exercise}>
@@ -97,19 +111,37 @@ export function ExerciseSets({ holder, exercise, lastSets = [], unit }: Props) {
       {exercise.notes && <Txt quiet>{exercise.notes}</Txt>}
       {rows.length > 0 && <SetHeadings {...kind} />}
       {rows.map((item) => (
-        <SetRow key={item.set.id} {...kind} {...item} onOptions={() => setAsking(item)} />
+        <SetRow key={item.set.id} {...kind} {...item} onOptions={() => setAsking(item)} onTick={onTick} />
       ))}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Add set to ${exercise.name}`}
-        onPress={() => save(({ db }) => addSet(db, holder, exercise.id))}
-        style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-        <Ionicons name="add" size={20} color={theme.ink} />
-        <Txt style={styles.addLabel}>Add set</Txt>
-      </Pressable>
+      <View style={styles.under}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Add set to ${exercise.name}`}
+          onPress={() => save(({ db }) => addSet(db, holder, exercise.id))}
+          style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+          <Ionicons name="add" size={20} color={theme.ink} />
+          <Txt style={styles.addLabel}>Add set</Txt>
+        </Pressable>
+        {canRest && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Change the rest for ${exercise.name}, now ${rest === 0 ? 'off' : showRest(rest)}`}
+            onPress={() => setAsking('exercise')}
+            style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+            <Txt quiet>{rest === 0 ? 'No rest timer' : `Rest ${showRest(rest)}`}</Txt>
+          </Pressable>
+        )}
+      </View>
       <Rule />
 
       <Sheet open={asking === 'exercise'} onClose={close} title={exercise.name}>
+        {canRest && (
+          <RestTime
+            label="Rest after each set"
+            seconds={rest}
+            onChange={(seconds) => save(({ db }) => setRest(db, holder, exercise.id, seconds))}
+          />
+        )}
         <View style={styles.pair}>
           {(['up', 'down'] as const).map((direction) => (
             <View key={direction} style={styles.name}>
@@ -160,7 +192,8 @@ const styles = StyleSheet.create({
   exercise: { paddingTop: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, alignSelf: 'flex-start', paddingRight: 16 },
+  under: { flexDirection: 'row', justifyContent: 'space-between' },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingRight: 8 },
   addLabel: { fontWeight: '600' },
   pair: { flexDirection: 'row', gap: 10 },
   pressed: { opacity: 0.6 },

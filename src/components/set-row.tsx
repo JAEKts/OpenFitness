@@ -60,9 +60,12 @@ type Props = Kind & {
   /** Shown faintly in empty boxes, and used if you tick the set as it is. In the unit you use now. */
   hint: SetNumbers | null;
   onOptions: () => void;
+  /** Called after a set is ticked, or the tick is taken back. */
+  onTick?: (setId: string, done: boolean) => void;
 };
 
-export function SetRow({ holder, set, label, spoken, last, hint, hasLast, tracking, unit, onOptions }: Props) {
+export function SetRow(props: Props) {
+  const { holder, set, label, spoken, last, hint, hasLast, tracking, unit, onOptions, onTick } = props;
   const theme = useTheme();
   const save = useSave();
   const [problem, setProblem] = useState<string | null>(null);
@@ -89,6 +92,7 @@ export function SetRow({ holder, set, label, spoken, last, hint, hasLast, tracki
     if (missing) return;
     if (!set.done) buzz();
     save(({ db }) => tickSet(db, set.id, !set.done, filled));
+    onTick?.(set.id, !set.done);
   }
 
   const box = {

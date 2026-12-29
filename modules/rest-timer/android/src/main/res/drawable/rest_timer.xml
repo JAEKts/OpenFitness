@@ -1,0 +1,10 @@
+<!-- A loaded barbell. Android draws notification icons in one color, so only the shape counts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#FFFFFFFF"
+    android:pathData="M1,11h22v2h-22z M4.5,5h3v14h-3z M8.5,7.5h2.5v9h-2.5z M13,7.5h2.5v9h-2.5z M16.5,5h3v14h-3z" />
+</vector>

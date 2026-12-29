@@ -477,4 +477,8 @@ CREATE INDEX workout_started ON workout(started_at);
 ALTER TABLE profile ADD COLUMN workouts_week INTEGER CHECK (workouts_week BETWEEN 0 AND 14);
 ALTER TABLE profile ADD COLUMN setup_at TEXT;
 `,
+  /* 4: the usual rest between sets, and walking in place of an activity level */ `
+ALTER TABLE profile ADD COLUMN rest_seconds INTEGER NOT NULL DEFAULT 120 CHECK (rest_seconds BETWEEN 0 AND 3600);
+ALTER TABLE profile ADD COLUMN walk_minutes INTEGER CHECK (walk_minutes BETWEEN 0 AND 1440);
+`,
 ];

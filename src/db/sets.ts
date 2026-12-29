@@ -24,6 +24,8 @@ export type LoggedExercise = {
   exerciseId: string;
   name: string;
   tracking: Tracking;
+  /** Seconds of rest after each set. Null means your usual, and 0 means none. */
+  rest: number | null;
   notes: string | null;
   sets: LoggedSet[];
 };
@@ -32,7 +34,7 @@ export function getExercises(db: Db, holder: Holder, ownerId: string): LoggedExe
   const { exercise, set, owner, row } = tables[holder];
   const done = holder === 'workout' ? 's.completed_at IS NOT NULL' : '0';
   const exercises = db.getAllSync<Omit<LoggedExercise, 'sets'>>(
-    `SELECT x.id, x.exercise_id AS exerciseId, e.name, e.tracking, x.notes
+    `SELECT x.id, x.exercise_id AS exerciseId, e.name, e.tracking, x.rest_seconds AS rest, x.notes
      FROM ${exercise} x JOIN exercise e ON e.id = x.exercise_id
      WHERE x.${owner} = ? AND x.deleted_at IS NULL ORDER BY x.position`,
     ownerId,
@@ -59,7 +61,7 @@ export function lineUp<T extends { type: SetType }>(sets: { type: SetType }[], o
   return sets.map((set) => (set.type === 'warmup' ? warmUps : working).shift());
 }
 
-/** Adds an exercise to the end, with `sets` empty sets ready to fill in. */
+/** Adds an exercise to the end, with `sets` empty sets ready to fill in and the same rest as last time. */
 export function addExercise(
   db: Db,
   holder: Holder,
@@ -70,12 +72,16 @@ export function addExercise(
   const { exercise, set, owner, row } = tables[holder];
   const id = newId(db);
   db.runSync(
-    `INSERT INTO ${exercise} (id, ${owner}, exercise_id, position)
-     VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM ${exercise} WHERE ${owner} = ?))`,
+    `INSERT INTO ${exercise} (id, ${owner}, exercise_id, position, rest_seconds)
+     VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM ${exercise} WHERE ${owner} = ?),
+             (SELECT we.rest_seconds FROM workout_exercise we JOIN workout w ON w.id = we.workout_id
+              WHERE we.exercise_id = ? AND we.rest_seconds IS NOT NULL AND we.deleted_at IS NULL AND w.deleted_at IS NULL
+              ORDER BY w.started_at DESC LIMIT 1))`,
     id,
     ownerId,
     exerciseId,
     ownerId,
+    exerciseId,
   );
   sets.forEach((type, i) =>
     db.runSync(`INSERT INTO ${set} (id, ${row}, position, set_type) VALUES (?, ?, ?, ?)`, newId(db), id, i + 1, type),
@@ -134,6 +140,10 @@ export function removeSet(db: Db, holder: Holder, setId: string) {
 
 export function removeExercise(db: Db, holder: Holder, exerciseRow: string) {
   db.runSync(`UPDATE ${tables[holder].exercise} SET deleted_at = ? WHERE id = ?`, now(), exerciseRow);
+}
+
+export function setRest(db: Db, holder: Holder, exerciseRow: string, seconds: number) {
+  db.runSync(`UPDATE ${tables[holder].exercise} SET rest_seconds = ? WHERE id = ?`, seconds, exerciseRow);
 }
 
 /** Swaps an exercise with the one above or below it. */

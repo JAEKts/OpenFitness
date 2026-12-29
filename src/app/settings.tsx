@@ -2,11 +2,12 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { RestTime } from '@/components/rest-time';
 import { Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { YourData } from '@/components/your-data';
 import { allExercises } from '@/db/exercises';
 import { foodCount } from '@/db/foods';
-import { getAbout, getWeightUnit, setWeightUnit } from '@/db/profile';
+import { getAbout, getUsualRest, getWeightUnit, setUsualRest, setWeightUnit } from '@/db/profile';
 import { getTargets } from '@/db/targets';
 import { today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
@@ -15,13 +16,14 @@ import { useQuery, useSave } from '@/state/database';
 
 export default function Settings() {
   const save = useSave();
-  const { unit, foods, exercises, targets, about } = useQuery(
+  const { unit, foods, exercises, targets, about, rest } = useQuery(
     ({ db, ref }) => ({
       unit: getWeightUnit(db),
       foods: foodCount(ref),
       exercises: allExercises(db).length,
       targets: getTargets(db, today()),
       about: getAbout(db),
+      rest: getUsualRest(db),
     }),
     [],
   );
@@ -48,6 +50,18 @@ export default function Settings() {
       <LinkRow label="Import from Strong" onPress={() => router.push('/import-strong')} />
       <Rule />
       <YourData />
+      <Rule />
+      <View style={styles.section}>
+        <Txt kind="section">Rest timer</Txt>
+        <RestTime
+          label="Usual rest"
+          seconds={rest}
+          onChange={(seconds) => save(({ db }) => setUsualRest(db, seconds))}
+        />
+        <Txt quiet>
+          It starts when you tick a set, and the phone vibrates when it’s over. Any exercise can have a rest of its own.
+        </Txt>
+      </View>
       <Rule />
       <View style={styles.section}>
         <Txt kind="section">Weights</Txt>

@@ -5,10 +5,11 @@ import { StyleSheet, View } from 'react-native';
 import { Elapsed } from '@/components/elapsed';
 import { ExerciseSets } from '@/components/exercise-sets';
 import { workoutTotals } from '@/components/history';
+import { RestBar } from '@/components/rest-bar';
 import { Sheet } from '@/components/sheet';
 import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
 import { records } from '@/db/history';
-import { getWeightUnit } from '@/db/profile';
+import { getUsualRest, getWeightUnit } from '@/db/profile';
 import { getExercises } from '@/db/sets';
 import { getTemplate, goesBeyondTemplate, updateTemplate } from '@/db/templates';
 import {
@@ -22,7 +23,9 @@ import {
 } from '@/db/workouts';
 import { clockTime, dayLabel, today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
+import { restAfter } from '@/lib/rest';
 import { useQuery, useSave } from '@/state/database';
+import { startRest, stopRest } from '@/state/rest';
 
 /** What the page is asking about, one sheet at a time. */
 type Asking = 'finish' | 'nothing ticked' | 'options' | 'delete' | 'update template' | 'save template';
@@ -59,10 +62,18 @@ export default function WorkoutPage() {
   };
 
   function finish() {
+    stopRest();
     save(({ db }) => finishWorkout(db, id));
     if (isNew) setAsking('update template');
     else if (!template) setAsking('save template');
     else leave();
+  }
+
+  /** Ticking a set starts the rest after it. Taking a tick back stops it. */
+  function rest(setId: string, done: boolean) {
+    const plan = done && save(({ db }) => restAfter(getExercises(db, 'workout', id), setId, getUsualRest(db), unit));
+    if (plan) startRest(plan);
+    else stopRest();
   }
 
   function askToFinish() {
@@ -73,8 +84,10 @@ export default function WorkoutPage() {
 
   function remove() {
     // From today's page or from the history, whichever this was opened from.
-    if (running) leave();
-    else goBack();
+    if (running) {
+      stopRest();
+      leave();
+    } else goBack();
     save(({ db }) => removeWorkout(db, id));
   }
 
@@ -93,6 +106,7 @@ export default function WorkoutPage() {
 
   return (
     <Page
+      footer={running && <RestBar />}
       header={
         <Header back title={workout.name}>
           <IconButton label="Workout options" icon="ellipsis-horizontal" onPress={() => setAsking('options')} />
@@ -102,7 +116,14 @@ export default function WorkoutPage() {
       {workout.notes && <Txt style={styles.notes}>{workout.notes}</Txt>}
 
       {exercises.map((exercise, i) => (
-        <ExerciseSets key={exercise.id} holder="workout" exercise={exercise} lastSets={last[i]} unit={unit} />
+        <ExerciseSets
+          key={exercise.id}
+          holder="workout"
+          exercise={exercise}
+          lastSets={last[i]}
+          unit={unit}
+          onTick={running ? rest : undefined}
+        />
       ))}
 
       <View style={styles.actions}>
@@ -140,7 +161,7 @@ export default function WorkoutPage() {
         open={asking === 'update template'}
         onClose={leave}
         title={`Update the ${template?.name ?? ''} template?`}
-        text="Next time, it will start with today’s weights and reps, and anything you added. What you skipped stays in it.">
+        text="Next time, it will start with today’s weights, reps and rests, and anything you added. What you skipped stays in it.">
         <Button
           label="Update template"
           onPress={() => {

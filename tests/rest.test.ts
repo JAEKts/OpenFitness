@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { getUsualRest, setUsualRest } from '../src/db/profile.ts';
+import { addExercise, addSet, getExercises, saveSetValue, setRest, tickSet } from '../src/db/sets.ts';
+import { createTemplate, goesBeyondTemplate, updateTemplate } from '../src/db/templates.ts';
+import { finishWorkout, startWorkout } from '../src/db/workouts.ts';
+import { restAfter, showRest, stepRest } from '../src/lib/rest.ts';
+import type { SetType } from '../src/lib/tracking.ts';
+import { freshPhone } from './helpers.ts';
+
+const phones: { cleanUp: () => void }[] = [];
+const phone = () => {
+  const made = freshPhone();
+  phones.push(made);
+  return made;
+};
+after(() => phones.forEach((p) => p.cleanUp()));
+
+const set = (id: string, weight: number | null, reps: number | null, type: SetType = 'normal', done = false) => ({
+  id,
+  type,
+  weight,
+  weightUnit: weight === null ? null : ('lb' as const),
+  reps,
+  distance_m: null,
+  duration_s: null,
+  done,
+});
+const bench = { name: 'Bench Press (Barbell)', tracking: 'weight_reps' as const, rest: null };
+const squat = { name: 'Squat (Barbell)', tracking: 'weight_reps' as const, rest: 180 };
+
+test('a rest says what comes after it', () => {
+  const plan = [
+    { ...bench, sets: [set('w', 45, 10, 'warmup'), set('b1', 95, 12), set('b2', 95, 10)] },
+    { ...squat, sets: [set('s1', 225, 5), set('s2', null, null)] },
+  ];
+  const after = (id: string) => restAfter(plan, id, 120, 'lb');
+  assert.deepEqual(after('w'), { seconds: 120, title: 'Set 1, 95 lb × 12', text: 'Bench Press (Barbell)' });
+  assert.deepEqual(after('b2'), { seconds: 120, title: 'Set 1, 225 lb × 5', text: 'Squat (Barbell)' });
+  assert.deepEqual(after('s1'), { seconds: 180, title: 'Set 2, 225 lb × 5', text: 'Squat (Barbell)' }, 'its own');
+  assert.equal(after('gone'), null);
+});
+
+test('no rest when the timer is off, before a drop set, and after the last set', () => {
+  const plan = (rest: number | null, b1Done = false) => [
+    { ...bench, rest, sets: [set('b1', 95, 12, 'normal', b1Done), set('d', 65, 10, 'drop'), set('b2', 95, 8)] },
+  ];
+  assert.equal(restAfter(plan(null), 'b1', 120, 'lb'), null, 'a drop set follows straight away');
+  assert.equal(restAfter(plan(null), 'd', 120, 'lb')?.title, 'Set 3, 95 lb × 8');
+  assert.equal(restAfter(plan(null), 'd', 0, 'lb'), null, 'off everywhere');
+  assert.equal(restAfter(plan(0), 'd', 120, 'lb'), null, 'off for this exercise');
+  assert.equal(restAfter(plan(90), 'd', 0, 'lb')?.seconds, 90, 'on for this exercise');
+  assert.equal(restAfter(plan(null), 'b2', 120, 'lb')?.title, 'Set 1, 95 lb × 12', 'something was skipped');
+  const last = [{ ...bench, sets: [set('b1', 95, 12, 'normal', true), set('b2', 95, 8)] }];
+  assert.equal(restAfter(last, 'b2', 120, 'lb'), null, 'the workout is over');
+});
+
+test('the rest goes up and down in steps', () => {
+  assert.deepEqual([stepRest(120, 1), stepRest(120, -1), stepRest(15, -1), stepRest(0, -1)], [135, 105, 0, 0]);
+  assert.deepEqual([stepRest(100, 1), stepRest(100, -1), stepRest(600, 1)], [105, 90, 600], 'a rest from Strong snaps');
+  assert.deepEqual([showRest(0), showRest(15), showRest(120)], ['Off', '0:15', '2:00']);
+});
+
+test('two minutes to start with, and every exercise remembers its own', () => {
+  const { db, ref } = phone();
+  assert.equal(getUsualRest(db), 120);
+  setUsualRest(db, 90);
+  assert.equal(getUsualRest(db), 90);
+
+  const [exercise] = ref.getAllSync<{ id: string }>('SELECT id FROM exercise ORDER BY id LIMIT 1');
+  const first = startWorkout(db, '2026-12-01', 'One');
+  const row = addExercise(db, 'workout', first, exercise!.id);
+  const rests = (id: string) => getExercises(db, 'workout', id).map(({ rest }) => rest);
+  assert.deepEqual(rests(first), [null], 'your usual');
+  setRest(db, 'workout', row, 180);
+  const [only] = getExercises(db, 'workout', first)[0]!.sets;
+  tickSet(db, only!.id, true);
+  finishWorkout(db, first);
+
+  const second = startWorkout(db, '2026-12-03', 'Two');
+  addExercise(db, 'workout', second, exercise!.id);
+  assert.deepEqual(rests(second), [180], 'the same as last time');
+});
+
+test('a template keeps its rests, and takes over a new one', () => {
+  const { db, ref } = phone();
+  const [exercise] = ref.getAllSync<{ id: string }>('SELECT id FROM exercise ORDER BY id LIMIT 1');
+  const template = createTemplate(db, 'Push');
+  const row = addExercise(db, 'template', template, exercise!.id, []);
+  const planned = addSet(db, 'template', row);
+  saveSetValue(db, 'template', planned, 'weight', 95, 'lb');
+  saveSetValue(db, 'template', planned, 'reps', 12, 'lb');
+  setRest(db, 'template', row, 150);
+
+  const workout = startWorkout(db, '2026-12-01', 'Push', { holder: 'template', id: template });
+  const [mine] = getExercises(db, 'workout', workout);
+  assert.equal(mine!.rest, 150);
+  tickSet(db, mine!.sets[0]!.id, true);
+  assert.equal(goesBeyondTemplate(db, template, workout), false);
+  setRest(db, 'workout', mine!.id, 60);
+  assert.equal(goesBeyondTemplate(db, template, workout), true);
+  updateTemplate(db, template, workout);
+  assert.equal(getExercises(db, 'template', template)[0]!.rest, 60);
+});

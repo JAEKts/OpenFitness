@@ -10,6 +10,7 @@ import {
   lineUp,
   type LoggedSet,
   saveNumbers,
+  setRest,
 } from './sets.ts';
 import { newId, now, type Db } from './types.ts';
 
@@ -73,21 +74,24 @@ function compare(db: Db, id: string, workoutId: string) {
     });
 }
 
-/** Whether you did anything the template doesn't have: other weights or reps, or more of something. */
+/** Whether you did anything the template doesn't have: other weights, reps or rests, or more of something. */
 export function goesBeyondTemplate(db: Db, id: string, workoutId: string): boolean {
   const text = (tracking: Tracking, set: LoggedSet) => set.type + showSet(tracking, set, set.weightUnit ?? 'kg');
-  return compare(db, id, workoutId).some(({ exercise: { tracking }, sets }) =>
-    sets.some(({ set, planned }) => !planned || text(tracking, planned) !== text(tracking, set)),
+  return compare(db, id, workoutId).some(
+    ({ exercise: { tracking, rest }, planned: before, sets }) =>
+      (rest !== null && rest !== before?.rest) ||
+      sets.some(({ set, planned }) => !planned || text(tracking, planned) !== text(tracking, set)),
   );
 }
 
 /**
- * Puts today's weights and reps in the template, and adds any exercise or set it didn't have. What
- * you skipped stays, so one short workout never empties a template.
+ * Puts today's weights, reps and rests in the template, and adds any exercise or set it didn't have.
+ * What you skipped stays, so one short workout never empties a template.
  */
 export function updateTemplate(db: Db, id: string, workoutId: string) {
   for (const { exercise, planned, sets } of compare(db, id, workoutId)) {
     const row = planned?.id ?? addExercise(db, 'template', id, exercise.exerciseId, []);
+    if (exercise.rest !== null) setRest(db, 'template', row, exercise.rest);
     for (const { set, planned: before } of sets) {
       const setId = before?.id ?? addSet(db, 'template', row);
       saveNumbers(db, 'template', setId, set);

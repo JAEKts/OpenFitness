@@ -20,6 +20,15 @@ export function setNetCarbs(db: Db, net: boolean) {
   db.runSync('UPDATE profile SET net_carbs = ? WHERE id = 1', net ? 1 : 0);
 }
 
+/** Seconds of rest after a set, for every exercise without its own. 0 means the timer is off. */
+export function getUsualRest(db: Db): number {
+  return db.getFirstSync<{ rest: number }>('SELECT rest_seconds AS rest FROM profile WHERE id = 1')!.rest;
+}
+
+export function setUsualRest(db: Db, seconds: number) {
+  db.runSync('UPDATE profile SET rest_seconds = ? WHERE id = 1', seconds);
+}
+
 /** The answers from the setup. Null for anything that hasn't been answered. */
 export type About = {
   sex: Sex | null;

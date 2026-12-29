@@ -8,35 +8,44 @@ import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import { endSetup, needsSetup } from '@/db/profile';
 import { setUp } from '@/db/setup';
 import type { Db } from '@/db/types';
+import { listFolder, removeOldLists } from '@/lib/files';
 import { unitForRegion } from '@/lib/units';
 import { makeCopy, putBack } from '@/state/backup';
 
 /** `db` is everything the user logs. `ref` is the built-in list of foods and exercises. */
 export type Databases = { db: SQLiteDatabase; ref: Db };
 
-const list: number = require('../../assets/reference.db');
-
-/** Opens the built-in list, copying it out of the app again whenever the app brings a new one. */
-async function openReference(): Promise<SQLiteDatabase> {
-  const name = 'reference.db';
-  const { hash } = Asset.fromModule(list);
-  const current = await openDatabaseAsync(name);
-  if (copiedFrom(current) === hash) return current;
+/** Opens one of the built-in lists, unpacking it again whenever the app brings a new one. */
+async function openList(name: string, asset: number): Promise<SQLiteDatabase> {
+  const { hash } = Asset.fromModule(asset);
+  const current = await openDatabaseAsync(name, undefined, listFolder);
+  if (unpackedFrom(current) === hash) return current;
 
   await current.closeAsync();
-  await importDatabaseFromAssetAsync(name, { assetId: list, forceOverwrite: true });
-  const fresh = await openDatabaseAsync(name);
+  await importDatabaseFromAssetAsync(name, { assetId: asset, forceOverwrite: true }, listFolder);
+  const fresh = await openDatabaseAsync(name, undefined, listFolder);
   fresh.execSync('CREATE TABLE app_copy (hash TEXT)');
   fresh.runSync('INSERT INTO app_copy (hash) VALUES (?)', hash);
+  removeOldLists();
   return fresh;
 }
 
-function copiedFrom(ref: SQLiteDatabase): string | null | undefined {
+function unpackedFrom(list: SQLiteDatabase): string | null | undefined {
   try {
-    return ref.getFirstSync<{ hash: string | null }>('SELECT hash FROM app_copy')?.hash;
+    return list.getFirstSync<{ hash: string | null }>('SELECT hash FROM app_copy')?.hash;
   } catch {
-    return undefined; // no copy yet
+    return undefined; // nothing there yet
   }
+}
+
+/** The list of packaged food. It's big, so it's only opened once someone scans or searches. */
+let products: Promise<SQLiteDatabase> | null = null;
+export function openProducts(): Promise<SQLiteDatabase> {
+  products ??= openList('products.db', require('../../assets/products.db')).catch((error) => {
+    products = null; // so the next scan tries again
+    throw error;
+  });
+  return products;
 }
 
 /**
@@ -53,7 +62,7 @@ function needsAnotherWayIn(): boolean {
 async function openAll(): Promise<Databases> {
   if (needsAnotherWayIn()) return new Promise(() => {}); // the page is already reloading
 
-  const ref = await openReference();
+  const ref = await openList('reference.db', require('../../assets/reference.db'));
   const db = await openDatabaseAsync('user.db'); // not named after the app, so renaming the app can't lose it
   prepare({ db, ref });
   return { db, ref };

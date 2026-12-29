@@ -153,7 +153,9 @@ function MealSection({ meal, entries }: { meal: Meal; entries: Entry[] }) {
             <View style={styles.grow}>
               <Txt>{entry.name}</Txt>
               <Txt kind="small" quiet>
-                {amountText(entry.portion, entry.quantity, entry.grams)}
+                {[entry.brand, amountText(entry.portion, entry.quantity, entry.amount, entry.unit)]
+                  .filter(Boolean)
+                  .join(', ')}
               </Txt>
             </View>
             <Txt style={styles.number}>{entry.kcal === null ? '–' : showNumber(entry.kcal)}</Txt>

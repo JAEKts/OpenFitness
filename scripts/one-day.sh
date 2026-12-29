@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the app on the connected phone or emulator, logs one day in it, brings workouts over from
-# another app, tries the rest timer outside the app, and saves the pictures.
+# another app, scans a barcode, tries the rest timer outside the app, and saves the pictures.
 #
 #   bash scripts/one-day.sh app-release.apk results
 #
@@ -27,7 +27,7 @@ adb logcat -c
 adb push tests/fixtures/strong.csv /sdcard/Download/strong.csv > /dev/null
 
 passed=0
-for test in one-day bring-your-data; do
+for test in one-day bring-your-data packaged-food; do
   (cd "$results" && maestro test --debug-output "debug-$test" --flatten-debug-output "$tests/$test.yaml") || passed=$?
 done
 

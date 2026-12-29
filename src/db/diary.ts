@@ -1,5 +1,6 @@
 import type { Day } from '../lib/dates.ts';
-import { keepFood, macroColumns, type Macros } from './foods.ts';
+import type { FoodUnit } from '../lib/portions.ts';
+import { type Amount, keepFood, macroCodes, macroColumns, type Macros, partialColumn, sameAmount } from './foods.ts';
 import { newId, now, type Db } from './types.ts';
 
 export type Meal = { id: string; name: string };
@@ -8,20 +9,23 @@ export type Entry = Macros & {
   mealId: string;
   foodId: string;
   name: string;
+  brand: string | null;
   portionId: string | null;
   portion: string | null;
   quantity: number;
-  grams: number;
+  /** In the food's own unit. */
+  amount: number;
+  unit: FoodUnit;
 };
-export type Amount = { portionId: string | null; quantity: number; grams: number };
 
 export function getMeals(db: Db): Meal[] {
   return db.getAllSync<Meal>('SELECT id, name FROM meal WHERE deleted_at IS NULL ORDER BY position');
 }
 
 const entryColumns = `
-  SELECT d.id, d.meal_id AS mealId, d.food_id AS foodId, f.name, d.portion_id AS portionId,
-         p.name AS portion, d.quantity, d.amount AS grams, ${macroColumns('n', 'd.amount / 100')}
+  SELECT d.id, d.meal_id AS mealId, d.food_id AS foodId, f.name, f.brand, f.basis_unit AS unit,
+         d.portion_id AS portionId, p.name AS portion, d.quantity, d.amount,
+         ${macroColumns('n', 'd.amount / 100')}, ${partialColumn('n')}
   FROM diary_entry d
   JOIN food f ON f.id = d.food_id
   LEFT JOIN food_portion p ON p.id = d.portion_id
@@ -36,13 +40,19 @@ export function getEntry(db: Db, id: string): Entry | null {
   return db.getFirstSync<Entry>(`${entryColumns} AND d.id = ? GROUP BY d.id`, id);
 }
 
-/** How much of this food you had last time, so it can be offered again. */
+/**
+ * How much of this food you had last time, so it can be offered again. After a food was changed, that
+ * can be from an older version of it, with the same portions in the same order.
+ */
 export function lastAmount(db: Db, foodId: string): Amount | null {
-  return db.getFirstSync<Amount>(
-    `SELECT portion_id AS portionId, quantity, amount AS grams FROM diary_entry
-     WHERE food_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+  const last = db.getFirstSync<Amount & { foodId: string }>(
+    `SELECT d.food_id AS foodId, d.portion_id AS portionId, d.quantity, d.amount
+     FROM diary_entry d JOIN food f ON f.id = d.food_id
+     WHERE (f.id = ? OR f.replaced_by = ?) AND d.deleted_at IS NULL ORDER BY d.created_at DESC, d.rowid DESC LIMIT 1`,
+    foodId,
     foodId,
   );
+  return last && sameAmount(db, last, last.foodId, foodId);
 }
 
 export type Total = { amount: number; atLeast: boolean };
@@ -53,15 +63,15 @@ const netCarbs = ({ carbs, fibre }: Macros) => (carbs === null ? null : Math.max
 
 /** Adds up a day or a meal. A food with a value missing makes that total an "at least". */
 export function addTotals(entries: Macros[], net = false): Totals {
-  const total = (values: (number | null)[]): Total => ({
-    amount: values.reduce<number>((sum, value) => sum + (value ?? 0), 0),
-    atLeast: values.includes(null),
+  const total = (name: keyof Totals, value = (entry: Macros) => entry[name]): Total => ({
+    amount: entries.reduce((sum, entry) => sum + (value(entry) ?? 0), 0),
+    atLeast: entries.some((entry) => entry[name] === null || entry.partial?.includes(String(macroCodes[name]))),
   });
   return {
-    kcal: total(entries.map((entry) => entry.kcal)),
-    protein: total(entries.map((entry) => entry.protein)),
-    carbs: total(entries.map((entry) => (net ? netCarbs(entry) : entry.carbs))),
-    fat: total(entries.map((entry) => entry.fat)),
+    kcal: total('kcal'),
+    protein: total('protein'),
+    carbs: total('carbs', net ? netCarbs : undefined),
+    fat: total('fat'),
   };
 }
 
@@ -77,7 +87,7 @@ export function addEntry(db: Db, ref: Db, day: Day, mealId: string, foodId: stri
     foodId,
     amount.portionId,
     amount.quantity,
-    amount.grams,
+    amount.amount,
     now(),
   );
   return id;
@@ -89,7 +99,7 @@ export function changeEntry(db: Db, id: string, mealId: string, amount: Amount) 
     mealId,
     amount.portionId,
     amount.quantity,
-    amount.grams,
+    amount.amount,
     id,
   );
 }

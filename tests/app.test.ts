@@ -85,11 +85,11 @@ test('logging a food copies it, and the day adds up', () => {
   const { db, ref } = phone();
   const [egg] = searchFoods(ref, 'egg whole boiled');
   const large = getFood(db, ref, egg!.id)!.portions.find((p) => p.name === '1 large')!;
-  assert.equal(large.grams, 50);
-  addEntry(db, ref, day, 'breakfast', egg!.id, { portionId: large.id, quantity: 2, grams: 100 });
+  assert.equal(large.amount, 50);
+  addEntry(db, ref, day, 'breakfast', egg!.id, { portionId: large.id, quantity: 2, amount: 100 });
 
   const [oats] = searchFoods(ref, 'oatmeal');
-  const oatsEntry = addEntry(db, ref, day, 'breakfast', oats!.id, { portionId: null, quantity: 234, grams: 234 });
+  const oatsEntry = addEntry(db, ref, day, 'breakfast', oats!.id, { portionId: null, quantity: 234, amount: 234 });
 
   const entries = getEntries(db, day);
   assert.equal(entries.length, 2);
@@ -109,14 +109,14 @@ test('logging a food copies it, and the day adds up', () => {
 
   // The copy matches the original, nutrient for nutrient.
   const copied = getFood(db, ref, egg!.id)!;
-  assert.deepEqual(copied.per100, { kcal: 155, protein: 12.6, carbs: 1.1, fibre: 0, fat: 10.6 });
+  assert.deepEqual(copied.per100, { kcal: 155, protein: 12.6, carbs: 1.1, fibre: 0, fat: 10.6, partial: null });
   assert.equal(copied.portions.length, 5);
   assert.deepEqual(scaleMacros(copied.per100, 50).kcal, 77.5);
 
-  changeEntry(db, oatsEntry, 'snacks', { portionId: null, quantity: 100, grams: 100 });
+  changeEntry(db, oatsEntry, 'snacks', { portionId: null, quantity: 100, amount: 100 });
   near(getEntries(db, day)[1]!.kcal, 71);
   assert.equal(getEntries(db, day)[1]!.mealId, 'snacks');
-  assert.deepEqual(lastAmount(db, oats!.id), { portionId: null, quantity: 100, grams: 100 });
+  assert.deepEqual(lastAmount(db, oats!.id), { portionId: null, quantity: 100, amount: 100 });
 
   removeEntry(db, oatsEntry);
   assert.equal(getEntries(db, day).length, 1);
@@ -132,7 +132,7 @@ test('plain ingredients keep their extra nutrients', () => {
   const oil = searchFoods(ref, 'oil olive salad')[0]!;
   const egg = searchFoods(ref, 'egg hard boiled')[0]!;
   for (const food of [oil, egg]) {
-    addEntry(db, ref, day, 'lunch', food.id, { portionId: `${food.id}:0`, quantity: 1, grams: 13.5 });
+    addEntry(db, ref, day, 'lunch', food.id, { portionId: `${food.id}:0`, quantity: 1, amount: 13.5 });
   }
   const leucine = db.getAllSync<{ food_id: string; per_100: number }>(
     'SELECT food_id, per_100 FROM food_nutrient WHERE nutrient_id = 504',

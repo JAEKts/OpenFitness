@@ -1,6 +1,6 @@
 # OpenFitness
 
-An open source app for iPhone and Android that logs workouts, food and body weight in one place. Later it will use all three to work out how many calories you really burn, and steer you towards your goal. It works offline, needs no account and uses no Google services.
+An open source app for iPhone and Android that logs workouts, food and body weight in one place. Later it will use all three to work out how many calories you really burn, and steer you towards your goal. It works offline, needs no account and uses no Google services. Only one thing goes online, a barcode that isn't on the built-in list, and you can switch that off.
 
 What works now:
 
@@ -8,7 +8,10 @@ What works now:
 - **Rest timer.** Starts when you tick a set and vibrates when it's over. On Android the time left also shows beside the camera and on the lock screen, so the phone can stay locked.
 - **Exercises.** 950 of them, from A to Z or by muscle group, most with instructions, and each with every set you've done. You can add your own.
 - **Calories.** A short setup works out how much to eat from your size, your walking, your workouts and your goal, and shows the sum. Or enter your own number.
-- **Food.** 13,000 foods from USDA, and a day measured against your calorie and macro targets, with total or net carbs.
+- **Food.** 13,000 plain foods and 433,000 US products from USDA, and a day measured against your calorie and macro targets, with total or net carbs.
+- **Barcodes.** Point the camera at a pack on Android, or type the number under the bars.
+- **Your own foods.** Type in a label once, and its barcode finds it from then on. The app says so when the calories don't fit the rest of the label.
+- **Recipes.** Add up what goes in, weigh the finished dish, and log your plate in grams.
 - **Body weight.** One weigh-in a day.
 - **Your data.** Import your workouts from [Strong](https://www.strong.app). Save a copy of everything as one SQLite file, and restore it on any phone.
 
@@ -20,11 +23,12 @@ You need [Node](https://nodejs.org) 22.18 or newer.
 
 ```sh
 npm install
-npm run foods     # downloads USDA's food lists (about 10 MB) and builds the app's copy
+npm run foods     # downloads USDA's plain foods (about 10 MB) and builds the app's list
+npm run products  # the same for packaged food (about 450 MB). Without it, barcodes are only looked up online
 npm run web       # opens the app in your browser
 ```
 
-The browser is the quickest way to look around. Skip `npm run foods` and everything but food search works.
+The browser is the quickest way to look around. Skip both downloads and everything but food search works.
 
 ## Install it on Android
 
@@ -106,11 +110,11 @@ npm run ios -- --device --configuration Release
 
 ## How releases work
 
-Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs the tests, downloads USDA's foods, builds the app, signs it and publishes it. Build 12 becomes version 0.2.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files alone don't start a build.
+Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs the tests, builds the food lists from USDA's files, builds the app, signs it and publishes it. Build 12 becomes version 0.2.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files alone don't start a build.
 
 ### Try a change first
 
-In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
 
 ### The signing key
 
@@ -139,6 +143,16 @@ Protein is 1.6 g for each kilogram, because [49 pooled studies](https://pubmed.n
 
 It's a starting point. One person in three burns more than 340 kcal above or below the equation for men, or 250 for women, which is why the app shows a range. Working out what you really burn from your own food, weight and workouts comes later.
 
+## Where packaged food comes from
+
+A barcode is looked up in this order, and only the last step goes online:
+
+1. **Food you typed in yourself.** What you copied from the pack in your hand wins from any list.
+2. **The built-in list.** Makers send their US labels to USDA, which publishes them as [FoodData Central's branded foods](https://fdc.nal.usda.gov/download-datasets). The app says which year a label is from, since nearly half of them are from 2021.
+3. **[Open Food Facts](https://world.openfoodfacts.org).** A free database that anyone can add to. It sees the barcode and your internet address, and nothing else that you log. Each product is kept on the phone, so it's asked only once.
+
+When a label or a recipe changes, only today and later get the new numbers. If the numbers on a label were wrong from the start, you can change the earlier days too.
+
 ## Find your way around
 
 | Folder | What's in it |
@@ -146,11 +160,12 @@ It's a starting point. One person in three burns more than 340 kcal above or bel
 | `src/app` | The screens. Each file is one screen, and its path is its address |
 | `src/components` | Pieces the screens share, such as the loaded bar and the set rows |
 | `src/db` | The database design and every query |
-| `src/lib` | Plain functions with no screens or database: dates, units, search, wording |
+| `src/lib` | Plain functions with no screens or database: dates, units, barcodes, search, wording |
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
 | `modules/rest-timer` | The Android side of the rest timer, in Kotlin. Android keeps the countdown going while the app sleeps |
+| `modules/barcode-camera` | The camera that reads barcodes, for Android, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader, and never saves a picture |
 | `data` | The exercise lists: the public one as it comes, and the common ones it lacks |
-| `scripts` | Builds `assets/reference.db`, the built-in list of foods and exercises, and runs the virtual phone test |
+| `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the virtual phone test |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database |
 | `.maestro` | What the virtual phone does with the app |
 
@@ -158,7 +173,7 @@ Three rules keep the data trustworthy:
 
 - **Never edit a migration that has shipped.** Add a new step to the end of `src/db/schema.ts`.
 - **No value means unknown, not zero.** Totals then show a plus sign, as in "120+ g".
-- **Foods are copied, not linked.** The first time you log one, it moves into your own database, so a new food list never changes old days.
+- **Foods are copied, not linked.** The first time you log one, it moves into your own database, so a new food list never changes old days. Changing a food makes a new version of it, for the same reason.
 
 ## Fix a food or exercise
 
@@ -180,7 +195,9 @@ By contributing, you agree to license your work on these same terms, including t
 
 ## Credits
 
-- Foods: [USDA FoodData Central](https://fdc.nal.usda.gov), public domain
+- Foods and US products: [USDA FoodData Central](https://fdc.nal.usda.gov), public domain
+- Other products: [Open Food Facts](https://world.openfoodfacts.org), [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/)
 - Exercises: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain, with friendlier names from `scripts/exercise-names.ts`
+- Barcode reader: [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) and Android's CameraX, Apache License 2.0
 - Numbers and titles: Archivo Black, SIL Open Font License
 - Icons: Ionicons, MIT License

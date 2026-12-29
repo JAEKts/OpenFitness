@@ -58,6 +58,19 @@ jobs:
           key: usda-${{ hashFiles('scripts/build-reference.ts') }}
       - run: npm run foods
 
+      # What this one is built from is 450 MB, so here the finished list is kept.
+      - name: Keep the product list between builds
+        id: products
+        uses: actions/cache@v6
+        with:
+          path: assets/products.db
+          key: products-${{ hashFiles('scripts/build-products.ts', 'scripts/product-names.ts', 'scripts/big-csv.ts', 'src/lib/serving.ts', 'src/lib/text.ts') }}
+      - name: Build the product list
+        if: steps.products.outputs.cache-hit != 'true'
+        run: |
+          npm run products
+          rm data/usda/*branded*
+
       - name: Number this build
         id: version
         run: |
@@ -73,7 +86,7 @@ jobs:
           NODE_ENV: production
           ARCHITECTURE: ${{ inputs.architecture }}
         # The part left out looks for mistakes in Android code. The app has only a little of its own, in
-        # modules/rest-timer, which the virtual phone puts through its paces.
+        # modules, which the virtual phone puts through its paces.
         run: >-
           ./gradlew :app:assembleRelease --no-daemon -x :app:lintVitalRelease
           -PreactNativeArchitectures="$ARCHITECTURE"

@@ -5,7 +5,7 @@ import { readExercises } from '../scripts/build-reference.ts';
 import { addDays, dayLabel, mealForHour, toDay, workoutName } from '../src/lib/dates.ts';
 import { everyday, searchExercises } from '../src/lib/exercise-search.ts';
 import { editNumber, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
-import { amountText, stepQuantity } from '../src/lib/portions.ts';
+import { amountText, oneOf, stepQuantity } from '../src/lib/portions.ts';
 import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
 import { groups, isIn } from '../src/lib/muscles.ts';
 import { plain, singular, stem } from '../src/lib/text.ts';
@@ -90,6 +90,9 @@ test('words match their plurals', () => {
     'oat',
   ]);
   assert.equal(stem('berries'), 'berr');
+  assert.deepEqual(['cookies', 'pies', 'patties'].map(singular), ['cookie', 'pie', 'patty']);
+  assert.deepEqual(['peaches', 'radishes', 'boxes', 'quiches'].map(singular), ['peach', 'radish', 'box', 'quiche']);
+  assert.equal(stem('cookies'), 'cookie', 'which leaves out “cooked”');
 });
 
 test('a set says what is missing before it can be ticked', () => {
@@ -158,18 +161,54 @@ test('exercises filter by muscle group', () => {
 });
 
 test('amounts read naturally', () => {
-  assert.equal(amountText('1 large', 2, 100), '2 large (100 g)');
-  assert.equal(amountText('1 cup, sliced', 2, 220), '2 cups, sliced (220 g)');
-  assert.equal(amountText('1 cup, sliced', 0.5, 55), '0.5 cup, sliced (55 g)');
-  assert.equal(amountText('1 medium breast', 2, 348), '2 medium breasts (348 g)');
-  assert.equal(amountText('1 sandwich (6" long)', 3, 600), '3 sandwiches (6" long) (600 g)');
-  assert.equal(amountText('1 fl oz', 8, 244), '8 fl oz (244 g)');
-  assert.equal(amountText('3 oz', 1, 85), '3 oz (85 g)');
-  assert.equal(amountText('3 oz', 2, 170), '2 × 3 oz (170 g)');
-  assert.equal(amountText('Typical amount', 1, 244), 'Typical amount (244 g)');
-  assert.equal(amountText('Typical amount', 2, 488), '2 × typical amount (488 g)');
-  assert.equal(amountText(null, 150, 150), '150 g');
-  assert.equal(amountText(null, 2.5, 2.5), '2.5 g');
+  assert.equal(amountText('1 large', 2, 100, 'g'), '2 large (100 g)');
+  assert.equal(amountText('1 cup, sliced', 2, 220, 'g'), '2 cups, sliced (220 g)');
+  assert.equal(amountText('1 cup, sliced', 0.5, 55, 'g'), '0.5 cup, sliced (55 g)');
+  assert.equal(amountText('1 medium breast', 2, 348, 'g'), '2 medium breasts (348 g)');
+  assert.equal(amountText('1 sandwich (6" long)', 3, 600, 'g'), '3 sandwiches (6" long) (600 g)');
+  assert.equal(amountText('1 fl oz', 8, 244, 'g'), '8 fl oz (244 g)');
+  assert.equal(amountText('3 oz', 1, 85, 'g'), '3 oz (85 g)');
+  assert.equal(amountText('3 oz', 2, 170, 'g'), '2 × 3 oz (170 g)');
+  assert.equal(amountText('Typical amount', 1, 244, 'g'), 'Typical amount (244 g)');
+  assert.equal(amountText('Typical amount', 2, 488, 'g'), '2 × typical amount (488 g)');
+  assert.equal(amountText(null, 150, 150, 'g'), '150 g');
+  assert.equal(amountText(null, 2.5, 2.5, 'g'), '2.5 g');
+  // The way packaged food names a serving
+  assert.equal(amountText('1 can', 2, 710, 'ml'), '2 cans (710 ml)');
+  assert.equal(amountText('1/2 cup', 2, 120, 'g'), '2 × 1/2 cup (120 g)');
+  assert.equal(amountText('1 1/2 pieces', 1, 40, 'g'), '1 1/2 pieces (40 g)');
+  assert.equal(amountText('1 1/2 pieces', 2, 80, 'g'), '2 × 1 1/2 pieces (80 g)');
+  assert.equal(amountText('1 burger', 1, 1, 'serving'), '1 burger', 'no weight is made up');
+  assert.equal(amountText('1 serving', 1.5, 1.5, 'serving'), '1.5 servings');
+});
+
+test('a serving of several things also comes as one of them', () => {
+  const one = (name: string, amount: number) => {
+    const found = oneOf(name, amount);
+    return found && `${found.name}, ${Math.round(found.amount * 10) / 10}`;
+  };
+  assert.equal(one('3 cookies', 34), '1 cookie, 11.3');
+  assert.equal(one('2 tbsp', 32), '1 tbsp, 16');
+  assert.equal(one('2/3 cup', 55), '1 cup, 82.5');
+  assert.equal(one('1 1/2 cups', 60), '1 cup, 40');
+  assert.equal(one('8 fl oz', 240), '1 fl oz, 30');
+  assert.equal(one('1/12 package', 40), '1 package, 480');
+  assert.equal(one('5 mini pretzels', 10), '1 mini pretzel, 2');
+  assert.equal(one('0.5 oz', 14), '1 oz, 28');
+  assert.equal(one('2 waffle sandwiches', 90), '1 waffle sandwich, 45');
+  for (const single of [
+    '1 bar',
+    '1 serving',
+    '1/24 th',
+    '40 z',
+    '0.066 of loaf',
+    '2 pretzels, about',
+    '38 g, 57 g',
+    'bar',
+    '0 cookies',
+  ]) {
+    assert.equal(one(single, 30), null, single);
+  }
 });
 
 test('plus and minus step sensibly', () => {

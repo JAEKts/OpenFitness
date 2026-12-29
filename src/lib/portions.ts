@@ -1,17 +1,19 @@
 import { showNumber } from './numbers.ts';
+import { singular } from './text.ts';
 
 /** Portion words that take a plural. Sizes such as "large" and short forms such as "oz" don't. */
 const counted = new Set(
-  ('bagel ball bar biscuit bottle bowl bowlful breast burger can chip container cookie cracker cup drumstick egg ' +
+  (
+    'bagel ball bar biscuit bottle bowl bowlful breast burger can chip container cookie cracker cup drumstick egg ' +
     'fillet glass handful leg link muffin mug nugget pancake packet package piece pint pouch roll sandwich scoop ' +
-    'serving slice spear stalk steak stick strip tablespoon taco teaspoon thigh tortilla wedge wing wrap')
-    .split(' '),
+    'serving slice spear stalk steak stick strip tablespoon taco teaspoon thigh tortilla wedge wing wrap'
+  ).split(' '),
 );
 
 /** "1 large" twice is "2 large", and "1 cup, sliced" twice is "2 cups, sliced". */
 export function portionText(name: string, quantity: number): string {
   const amount = showNumber(quantity, 2);
-  const single = /^1 (.+)$/.exec(name)?.[1];
+  const single = /^1 (?!\d)(.+)$/.exec(name)?.[1]; // but not "1 1/2 pieces"
   if (single === undefined) return quantity === 1 ? name : `${amount} × ${name.toLowerCase()}`;
   if (quantity <= 1) return `${amount} ${single}`;
   // Only the last word before a comma or bracket is the thing being counted.
@@ -21,15 +23,31 @@ export function portionText(name: string, quantity: number): string {
   return `${amount} ${thing}${/(s|x|ch|sh)$/.test(word) ? 'es' : 's'}${detail}`;
 }
 
-/** What the diary shows under a food: "2 large (100 g)", or just "150 g". */
-export function amountText(portion: string | null, quantity: number, grams: number): string {
-  const weight = `${showNumber(grams, grams < 10 ? 1 : 0)} g`;
+/**
+ * One of what a label counts by the handful: "3 cookies" of 34 g makes "1 cookie" of 11.3 g, and
+ * "2/3 cup" makes "1 cup". Null when the serving is one already, or isn't a plain number of things.
+ */
+export function oneOf(name: string, amount: number): { name: string; amount: number } | null {
+  const [, whole = '', top = '', bottom = '', things = ''] =
+    /^(\d*\.?\d*)? ?(?:(\d+)\/(\d+) )?([a-z][a-z ]*)$/i.exec(name) ?? [];
+  const count = Number(whole) + (bottom === '' ? 0 : Number(top) / Number(bottom));
+  if (/^(|.|of|th)( |$)/.test(things) || !(count > 0) || count === 1) return null; // also "1/24 th" and "40 z"
+  return { name: `1 ${things.split(' ').map(singular).join(' ')}`, amount: amount / count };
+}
+
+/** What a food is measured in. One with no known weight, such as a restaurant's burger, goes by the serving. */
+export type FoodUnit = 'g' | 'ml' | 'serving';
+
+/** What the diary shows under a food: "2 large (100 g)", "1 can (355 ml)", "2 servings", or just "150 g". */
+export function amountText(portion: string | null, quantity: number, amount: number, unit: FoodUnit): string {
+  if (unit === 'serving') return portionText(portion ?? '1 serving', quantity);
+  const weight = `${showNumber(amount, amount < 10 ? 1 : 0)} ${unit}`;
   return portion === null ? weight : `${portionText(portion, quantity)} (${weight})`;
 }
 
 /** One press of plus or minus. Portions go by quarters below one and whole numbers above it. */
-export function stepQuantity(quantity: number, up: boolean, inGrams: boolean): number {
-  if (inGrams) {
+export function stepQuantity(quantity: number, up: boolean, byWeight: boolean): number {
+  if (byWeight) {
     const next = up ? Math.floor(quantity / 10) * 10 + 10 : Math.ceil(quantity / 10) * 10 - 10;
     return Math.max(next, 1);
   }

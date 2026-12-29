@@ -1,5 +1,5 @@
-# Logs one day in the app on a virtual Android phone, tries the import, the backup and the rest timer,
-# and saves a picture of every step.
+# Logs one day in the app on a virtual Android phone, tries the import, the backup, a barcode, a recipe
+# and the rest timer, and saves a picture of every step.
 #
 # Run it by hand before a big change goes out: Actions > Try it on a virtual phone > Run workflow.
 # The pictures and the phone's log are at the bottom of the run's page.
@@ -63,8 +63,13 @@ jobs:
           arch: x86_64
           profile: pixel_7
           ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
           # The tools this uses note the version down as "android-0", and then the phone's graphics crash.
-          pre-emulator-launch-script: sed -i 's/^target=.*/target=android-37.2/' ~/.android/avd/test.ini
+          # The rest hangs a poster of a barcode in the room that the phone's camera sees, right in front of it.
+          pre-emulator-launch-script: |
+            sed -i 's/^target=.*/target=android-37.2/' ~/.android/avd/test.ini
+            cp tests/fixtures/barcode.png "$ANDROID_HOME/emulator/resources/barcode.png"
+            printf '\nposter barcode\nsize 2 2\nposition 0 0 -1.5\nrotation 0 0 0\ndefault barcode.png\n' >> "$ANDROID_HOME/emulator/resources/Toren1BD.posters"
           script: bash scripts/one-day.sh app-release.apk results
 
       - uses: actions/upload-artifact@v7

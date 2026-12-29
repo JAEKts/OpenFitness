@@ -1,0 +1,149 @@
+# Packaged food, a food of your own and a recipe. The first barcode goes through the camera when the
+# virtual phone shows it one, which .github/workflows/virtual-phone.yml takes care of. Otherwise it's typed.
+appId: app.openfitness
+---
+- launchApp:
+    clearState: true
+    permissions: # as on a new phone, where the app has to ask
+      notifications: unset
+      camera: unset
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Skip for now
+- tapOn: Skip for now
+- tapOn: Add food to lunch
+
+# A can of cola, by its barcode. It's on the built-in list, so this works offline.
+- tapOn: Scan a barcode
+- extendedWaitUntil:
+    visible: While using the app
+    timeout: 15000
+- takeScreenshot: 35-may-it-use-the-camera
+- tapOn: While using the app
+- extendedWaitUntil:
+    visible: How much\?
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: Hold a barcode in front of the camera\.
+    commands:
+      - takeScreenshot: 36-nothing-to-scan
+      - tapOn: Type the number
+      - inputText: '049000028911'
+      - tapOn: Look it up
+      - extendedWaitUntil:
+          visible: How much\?
+          timeout: 20000
+- assertVisible: Diet Coke.*
+- takeScreenshot: 37-found
+- tapOn: Add to lunch
+
+# By name, from the same list
+- tapOn: Search foods
+- inputText: fairlife
+- extendedWaitUntil:
+    visible: Packaged food
+    timeout: 20000
+- hideKeyboard
+- takeScreenshot: 38-products
+- tapOn: Clear search
+
+# Food that no list has. The label has a typo at first.
+- tapOn: My foods
+- tapOn: Type in a label
+- inputText: Trail mix
+- hideKeyboard
+
+# Leaving halfway has to be on purpose
+- back
+- assertVisible: Leave without saving\?
+- tapOn: Keep typing
+
+# Index 0 is the box, which starts a little higher than the word in front of it.
+- tapOn:
+    text: Barcode
+    index: 0
+- inputText: '071234567805'
+- hideKeyboard
+- scrollUntilVisible:
+    element: Its weight
+- tapOn:
+    text: Serving size
+    index: 0
+- inputText: 1/4 cup
+- tapOn: Grams in a serving
+- inputText: '30'
+- hideKeyboard
+- scrollUntilVisible:
+    element: Total carbs
+# The keyboard's own button goes on to the next number: fat, saturated fat, sodium, carbs, fiber, sugars, protein
+- tapOn: Calories in kcal
+- inputText: '16'
+- pressKey: Enter
+- inputText: '10'
+- pressKey: Enter
+- pressKey: Enter
+- pressKey: Enter
+- inputText: '13'
+- pressKey: Enter
+- pressKey: Enter
+- pressKey: Enter
+- inputText: '5'
+- hideKeyboard
+- scrollUntilVisible:
+    element: Its protein, carbs and fat add up to about 162 kcal.*
+- takeScreenshot: 39-does-not-add-up
+- scrollUntilVisible:
+    element: Calories in kcal
+    direction: UP
+- tapOn: Calories in kcal
+- inputText: '160'
+- hideKeyboard
+- scrollUntilVisible:
+    element: Save food
+- assertNotVisible: Its protein, carbs and fat.*
+- tapOn: Save food
+- assertVisible: 1/4 cup, 30 g
+- assertVisible: 1 cup, 120 g
+- takeScreenshot: 40-own-food
+- tapOn: Add to lunch
+
+# A recipe with both, weighed when it's done
+- tapOn: Recipes
+- tapOn: New recipe
+- inputText: Snack plate
+- tapOn: Create recipe
+- tapOn: Add an ingredient
+- tapOn: Trail mix.*
+- tapOn: Add to Snack plate
+- tapOn: Add an ingredient
+- tapOn: Diet Coke.*
+- tapOn: Add to Snack plate
+- assertVisible: Everything in it weighs 385 g.*
+- tapOn: Weight when it’s done, in grams
+- inputText: '320'
+- tapOn:
+    text: Servings it makes
+    index: 0
+- inputText: '2'
+- hideKeyboard
+- assertVisible: 100 g of it has 50 kcal.*
+- takeScreenshot: 41-recipe
+- scrollUntilVisible:
+    element: Log a portion
+- tapOn: Log a portion
+- tapOn: Weigh it in grams
+- tapOn: Grams
+- inputText: '200'
+- hideKeyboard
+- takeScreenshot: 42-portion
+- tapOn: Add to lunch
+
+- tapOn: Today
+- assertVisible: '260'
+- assertVisible: Snack plate
+- assertVisible: 200 g
+- takeScreenshot: 43-lunch

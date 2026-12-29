@@ -18,15 +18,19 @@ export function plain(text: string): string {
 
 const isPlural = (word: string) => word.length > 3 && word.endsWith('s') && !/(ss|us|is)$/.test(word);
 
-/** eggs → egg, tomatoes → tomato, berries → berry. */
+/** These only lose their s: cookies → cookie, unlike berries, and quiches → quiche, unlike peaches. */
+const onlyTheS = /^((blond|brown|cook|hoag|p|slush|smooth|vegg)ies|(brioch|quich)es)$/;
+
+/** eggs → egg, tomatoes → tomato, peaches → peach, berries → berry. */
 export function singular(word: string): string {
   if (!isPlural(word)) return word;
+  if (onlyTheS.test(word)) return word.slice(0, -1);
   if (word.endsWith('ies')) return word.slice(0, -3) + 'y';
-  return word.endsWith('oes') ? word.slice(0, -2) : word.slice(0, -1);
+  return /(o|ch|sh|x|ss)es$/.test(word) ? word.slice(0, -2) : word.slice(0, -1);
 }
 
 /** The letters a word shares with its plural, for matching either: berry and berries → berr. */
 export function stem(word: string): string {
   const one = singular(word);
-  return one !== word && word.endsWith('ies') ? word.slice(0, -3) : one;
+  return word.endsWith('ies') && one.endsWith('y') ? word.slice(0, -3) : one;
 }

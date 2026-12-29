@@ -28,7 +28,7 @@ export function LoadedBar({ totals, carbsName, height = 88 }: Props) {
   const loaded = plates.some(({ macro }) => totals[macro].amount > 0);
   const name = (macro: string) => (macro === 'carbs' ? carbsName : macro);
   const grams = ({ amount, atLeast }: { amount: number; atLeast: boolean }) =>
-    showNumber(amount, amount < 10 ? 1 : 0) + (atLeast ? '+' : '');
+    atLeast ? `${showNumber(Math.floor(amount))}+` : showNumber(amount, amount < 10 ? 1 : 0);
   const spoken = plates
     .map(({ macro }) => `${name(macro)} ${totals[macro].atLeast ? 'at least ' : ''}${grams(totals[macro])} grams`)
     .join(', ');

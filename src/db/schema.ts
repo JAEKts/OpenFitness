@@ -481,4 +481,38 @@ ALTER TABLE profile ADD COLUMN setup_at TEXT;
 ALTER TABLE profile ADD COLUMN rest_seconds INTEGER NOT NULL DEFAULT 120 CHECK (rest_seconds BETWEEN 0 AND 3600);
 ALTER TABLE profile ADD COLUMN walk_minutes INTEGER CHECK (walk_minutes BETWEEN 0 AND 1440);
 `,
+  /* 5: packaged food, food that goes by the serving, and whether to look barcodes up online */ `
+ALTER TABLE profile ADD COLUMN online_lookup INTEGER NOT NULL DEFAULT 1 CHECK (online_lookup IN (0,1));
+
+-- SQLite can't change what a column allows, so this makes the table again. New are the source
+-- 'usda_branded', the basis_unit 'serving' for food with no known weight, and source_year.
+CREATE TABLE food_new (
+  id           TEXT PRIMARY KEY,
+  kind         TEXT NOT NULL CHECK (kind IN ('generic','branded','custom','recipe','quick')),
+  name         TEXT NOT NULL,
+  brand        TEXT,
+  barcode      TEXT CHECK (barcode IS NULL OR (barcode NOT GLOB '*[^0-9]*' AND length(barcode) BETWEEN 8 AND 14)),
+  basis_unit   TEXT NOT NULL DEFAULT 'g' CHECK (basis_unit IN ('g','ml','serving')),  -- nutrients are per 100 of these
+  source       TEXT NOT NULL CHECK (source IN ('usda_fndds','usda_sr','usda_branded','open_food_facts','user')),
+  source_ref   TEXT,                        -- the food's id in that source
+  source_year  INTEGER,                     -- how old its numbers are
+  is_favourite INTEGER NOT NULL DEFAULT 0 CHECK (is_favourite IN (0,1)),
+  replaced_by  TEXT REFERENCES food(id),
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at   TEXT
+) STRICT;
+INSERT INTO food_new (id, kind, name, brand, barcode, basis_unit, source, source_ref, is_favourite, replaced_by,
+                      created_at, updated_at, deleted_at)
+  SELECT id, kind, name, brand, barcode, basis_unit, source, source_ref, is_favourite, replaced_by,
+         created_at, updated_at, deleted_at FROM food;
+DROP TABLE food;
+ALTER TABLE food_new RENAME TO food;
+CREATE INDEX food_barcode ON food(barcode) WHERE barcode IS NOT NULL;
+CREATE INDEX food_source  ON food(source, source_ref);
+CREATE INDEX food_kind    ON food(kind) WHERE kind <> 'generic';
+CREATE INDEX recipe_item_food ON recipe_item(food_id);
+CREATE TRIGGER food_touch AFTER UPDATE ON food WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE food SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
+`,
 ];

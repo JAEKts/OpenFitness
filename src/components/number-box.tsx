@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, TextInput, type TextStyle } from 'react-native';
+import { type Ref, useState } from 'react';
+import { StyleSheet, TextInput, type TextInputInstance, type TextStyle } from 'react-native';
 
 import { editNumber, readClock, readNumber, showClock } from '@/lib/numbers';
 import { display, useTheme } from '@/theme';
@@ -10,6 +10,8 @@ type Props = {
   hint?: number | null;
   /** Called as you type, whenever the text is a complete number, so nothing is lost if you leave. */
   onChange: (value: number | null) => void;
+  /** Called when you leave the box with nothing in it. */
+  onLeftEmpty?: () => void;
   /** Said by screen readers. The box itself has no visible label. */
   label: string;
   kind?: 'decimal' | 'whole' | 'clock';
@@ -17,6 +19,9 @@ type Props = {
   /** Drops the box once a set is done, leaving just the number. */
   settled?: boolean;
   autoFocus?: boolean;
+  /** For a row of boxes: the keyboard's button then goes on to the next one, and this moves it there. */
+  onNext?: () => void;
+  ref?: Ref<TextInputInstance>;
   style?: TextStyle;
 };
 
@@ -24,11 +29,14 @@ export function NumberBox({
   value,
   hint,
   onChange,
+  onLeftEmpty,
   label,
   kind = 'decimal',
   size = 22,
   settled = false,
   autoFocus,
+  onNext,
+  ref,
   style,
 }: Props) {
   const theme = useTheme();
@@ -54,13 +62,20 @@ export function NumberBox({
 
   return (
     <TextInput
+      ref={ref}
       accessibilityLabel={label}
       value={draft ?? saved}
       placeholder={show(hint)}
       placeholderTextColor={theme.steel}
       onChangeText={type}
       onFocus={() => setDraft(saved)}
-      onBlur={() => setDraft(null)}
+      onBlur={() => {
+        if (draft?.trim() === '') onLeftEmpty?.();
+        setDraft(null);
+      }}
+      onSubmitEditing={onNext}
+      returnKeyType={onNext && 'next'}
+      submitBehavior={onNext && 'submit'} // keeps the keyboard up
       selectTextOnFocus
       autoFocus={autoFocus}
       keyboardType={kind === 'decimal' ? 'decimal-pad' : 'number-pad'}

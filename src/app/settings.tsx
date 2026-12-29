@@ -1,22 +1,31 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { RestTime } from '@/components/rest-time';
-import { Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { CheckRow, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { YourData } from '@/components/your-data';
 import { allExercises } from '@/db/exercises';
 import { foodCount } from '@/db/foods';
-import { getAbout, getUsualRest, getWeightUnit, setUsualRest, setWeightUnit } from '@/db/profile';
+import {
+  getAbout,
+  getOnlineLookup,
+  getUsualRest,
+  getWeightUnit,
+  setOnlineLookup,
+  setUsualRest,
+  setWeightUnit,
+} from '@/db/profile';
 import { getTargets } from '@/db/targets';
 import { today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
+import { openFoodFacts } from '@/lib/open-food-facts';
 import { showHeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 
 export default function Settings() {
   const save = useSave();
-  const { unit, foods, exercises, targets, about, rest } = useQuery(
+  const { unit, foods, exercises, targets, about, rest, online } = useQuery(
     ({ db, ref }) => ({
       unit: getWeightUnit(db),
       foods: foodCount(ref),
@@ -24,6 +33,7 @@ export default function Settings() {
       targets: getTargets(db, today()),
       about: getAbout(db),
       rest: getUsualRest(db),
+      online: getOnlineLookup(db),
     }),
     [],
   );
@@ -64,6 +74,16 @@ export default function Settings() {
       </View>
       <Rule />
       <View style={styles.section}>
+        <Txt kind="section">Barcodes</Txt>
+        <CheckRow
+          label="Look them up online"
+          detail="Only the ones the built-in list doesn’t have. The app then asks Open Food Facts, which sees the barcode and your internet address."
+          checked={online}
+          onChange={(on) => save(({ db }) => setOnlineLookup(db, on))}
+        />
+      </View>
+      <Rule />
+      <View style={styles.section}>
         <Txt kind="section">Weights</Txt>
         <Choice
           options={[
@@ -79,8 +99,13 @@ export default function Settings() {
       <View style={styles.section}>
         <Txt kind="section">Where the lists come from</Txt>
         <Txt>
-          {foods === 0 ? 'Foods' : `${showNumber(foods)} foods`} from USDA FoodData Central, and {exercises} exercises,
-          most of them from free-exercise-db. Both are in the public domain and work offline.
+          {foods === 0 ? 'Foods' : `${showNumber(foods)} foods`} and over 400,000 US products from USDA FoodData
+          Central, and {exercises} exercises, most of them from free-exercise-db. All are in the public domain and work
+          offline.
+        </Txt>
+        <Txt>
+          Barcodes that aren’t in there come from <Link to={openFoodFacts}>Open Food Facts</Link>, under the{' '}
+          <Link to="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</Link>.
         </Txt>
       </View>
       <Rule />
@@ -96,4 +121,15 @@ export default function Settings() {
   );
 }
 
-const styles = StyleSheet.create({ section: { gap: 10, paddingVertical: 20 } });
+function Link({ to, children }: { to: string; children: string }) {
+  return (
+    <Txt accessibilityRole="link" onPress={() => Linking.openURL(to)} style={styles.link}>
+      {children}
+    </Txt>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: 10, paddingVertical: 20 },
+  link: { textDecorationLine: 'underline' },
+});

@@ -11,18 +11,23 @@ const meals = [
 
 /** Brings the user's database up to date, and fills in what a first run needs. */
 export function setUp(db: Db, ref: Db, defaultUnit: WeightUnit) {
-  db.execSync('PRAGMA foreign_keys = ON');
+  // Off while the tables change: with it on, making a table again would empty the ones that point to it.
+  db.execSync('PRAGMA foreign_keys = OFF');
 
   const { user_version: done } = db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!;
   if (done > migrations.length) {
     throw new Error('This data was saved by a newer version of the app. Update the app to open it.');
   }
+  const loose = () => db.getAllSync('PRAGMA foreign_key_check').length;
   for (let version = done; version < migrations.length; version++) {
     db.withTransactionSync(() => {
+      const before = loose();
       db.execSync(migrations[version]!);
+      if (loose() > before) throw new Error('This update would have lost data, so nothing was changed.');
       db.execSync(`PRAGMA user_version = ${version + 1}`);
     });
   }
+  db.execSync('PRAGMA foreign_keys = ON');
 
   db.withTransactionSync(() => {
     db.runSync('INSERT OR IGNORE INTO profile (id, weight_unit) VALUES (1, ?)', defaultUnit);

@@ -10,9 +10,9 @@ expo-env.d.ts
 /ios
 /android
 
-# USDA downloads, and the list built from them by "npm run foods"
+# USDA downloads, and the lists built from them by "npm run foods" and "npm run products"
 /data/usda/
-/assets/reference.db*
+/assets/*.db*
 
 # signing keys
 *.jks

@@ -32,6 +32,14 @@ appId: app.openfitness
 - swipe:
     start: 50%, 0%
     end: 50%, 70%
+# A slow virtual phone can miss the first swipe
+- runFlow:
+    when:
+      notVisible: 'Next: Set 2, 95 .* × 12'
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 70%
 - assertVisible: 'Next: Set 2, 95 .* × 12'
 - tapOn: \+30 seconds
 - takeScreenshot: 33-rest-card

@@ -29,6 +29,15 @@ export function setUsualRest(db: Db, seconds: number) {
   db.runSync('UPDATE profile SET rest_seconds = ? WHERE id = 1', seconds);
 }
 
+/** Whether a barcode that isn't on the built-in list may be looked up online. */
+export function getOnlineLookup(db: Db): boolean {
+  return db.getFirstSync<{ online: number }>('SELECT online_lookup AS online FROM profile WHERE id = 1')!.online === 1;
+}
+
+export function setOnlineLookup(db: Db, online: boolean) {
+  db.runSync('UPDATE profile SET online_lookup = ? WHERE id = 1', online ? 1 : 0);
+}
+
 /** The answers from the setup. Null for anything that hasn't been answered. */
 export type About = {
   sex: Sex | null;

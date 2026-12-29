@@ -3,7 +3,6 @@ import type { FoodUnit } from '../lib/portions.ts';
 import { type Amount, keepFood, macroCodes, macroColumns, type Macros, partialColumn, sameAmount } from './foods.ts';
 import { newId, now, type Db } from './types.ts';
 
-export type Meal = { id: string; name: string };
 export type Entry = Macros & {
   id: string;
   mealId: string;
@@ -17,10 +16,6 @@ export type Entry = Macros & {
   amount: number;
   unit: FoodUnit;
 };
-
-export function getMeals(db: Db): Meal[] {
-  return db.getAllSync<Meal>('SELECT id, name FROM meal WHERE deleted_at IS NULL ORDER BY position');
-}
 
 const entryColumns = `
   SELECT d.id, d.meal_id AS mealId, d.food_id AS foodId, f.name, f.brand, f.basis_unit AS unit,

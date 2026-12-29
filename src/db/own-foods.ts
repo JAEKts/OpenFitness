@@ -61,6 +61,7 @@ export function insertFood(db: Db, food: NewFood): string {
  */
 export function replaceFood(db: Db, oldId: string, food: NewFood, today: Day, everyDay = false): string {
   const id = insertFood(db, food);
+  db.runSync('UPDATE food SET is_favourite = (SELECT is_favourite FROM food WHERE id = ?) WHERE id = ?', oldId, id);
   // Every older version points straight at the newest, so nothing has to follow a chain.
   db.runSync('UPDATE food SET replaced_by = ? WHERE id = ? OR replaced_by = ?', id, oldId, oldId);
   moveEntries(db, id, everyDay ? '0000-00-00' : today);

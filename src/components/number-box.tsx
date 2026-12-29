@@ -74,7 +74,7 @@ export function NumberBox({
         setDraft(null);
       }}
       onSubmitEditing={onNext}
-      returnKeyType={onNext && 'next'}
+      returnKeyType={onNext ? 'next' : 'done'} // an iPhone's number keys only get this button if it has a name
       submitBehavior={onNext && 'submit'} // keeps the keyboard up
       selectTextOnFocus
       autoFocus={autoFocus}

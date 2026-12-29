@@ -8,13 +8,6 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F4F5F3",
     "icon": "./assets/icon.png",
-    "ios": {
-      "bundleIdentifier": "app.openfitness",
-      "supportsTablet": true,
-      "config": {
-        "usesNonExemptEncryption": false
-      }
-    },
     "android": {
       "package": "app.openfitness",
       "blockedPermissions": [

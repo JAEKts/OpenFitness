@@ -1,0 +1,96 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+
+import { Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { foodCount } from '@/db/foods';
+import { showNumber } from '@/lib/numbers';
+import { openFoodFacts } from '@/lib/open-food-facts';
+import { useQuery } from '@/state/database';
+import { useTheme } from '@/theme';
+
+import credits from '../../assets/credits.json';
+
+/** Where the lists come from, and the work of others that the app is built on. */
+export default function Credits() {
+  const theme = useTheme();
+  const { foods, exercises } = useQuery(
+    ({ ref }) => ({
+      foods: foodCount(ref),
+      exercises: ref.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM exercise')!.n,
+    }),
+    [],
+  );
+
+  return (
+    <Page header={<Header back title="Credits" />}>
+      <View style={styles.section}>
+        <Txt>
+          OpenFitness is free software. Anyone can read <Link to="https://github.com/JAEKts/OpenFitness">its code</Link>
+          , change it and share it, as long as their version stays open too.
+        </Txt>
+      </View>
+      <LinkRow
+        label="Its license"
+        detail="GNU Affero General Public License, version 3 or later"
+        onPress={() => router.push({ pathname: '/license', params: { at: 0 } })}
+      />
+      <Rule />
+      <View style={styles.section}>
+        <Txt kind="section">The lists</Txt>
+        <Txt>
+          {foods === 0 ? 'Foods' : `${showNumber(foods)} foods`} and over 400,000 US products from{' '}
+          <Link to="https://fdc.nal.usda.gov">USDA FoodData Central</Link>, and {showNumber(exercises)} exercises, most
+          of them from <Link to="https://github.com/yuhonas/free-exercise-db">free-exercise-db</Link>. All are in the
+          public domain.
+        </Txt>
+        <Txt>
+          Barcodes that aren’t in there come from <Link to={openFoodFacts}>Open Food Facts</Link>, under the{' '}
+          <Link to="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</Link>.
+        </Txt>
+      </View>
+      <Rule />
+      <View style={styles.section}>
+        <Txt kind="section">The code, the font and the icons</Txt>
+        <Txt quiet>All of it is open source. Tap a line to read its license.</Txt>
+      </View>
+      {credits.slice(1).map(({ license, packages }, i) => {
+        const names = Object.keys(packages).join(', ');
+        return (
+          <View key={names}>
+            <Rule />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${names}, ${license}`}
+              onPress={() => router.push({ pathname: '/license', params: { at: i + 1 } })}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+              <View style={styles.names}>
+                <Txt>{names}</Txt>
+                <Txt kind="small" quiet>
+                  {license}
+                </Txt>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={theme.quiet} />
+            </Pressable>
+          </View>
+        );
+      })}
+    </Page>
+  );
+}
+
+function Link({ to, children }: { to: string; children: string }) {
+  return (
+    <Txt accessibilityRole="link" onPress={() => Linking.openURL(to)} style={styles.link}>
+      {children}
+    </Txt>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: 10, paddingVertical: 20 },
+  link: { textDecorationLine: 'underline' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  names: { flex: 1, gap: 2 },
+  pressed: { opacity: 0.6 },
+});

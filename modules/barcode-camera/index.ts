@@ -1,6 +1,6 @@
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import type { ComponentType } from 'react';
-import type { ViewProps } from 'react-native';
+import { PermissionsAndroid, Platform, type ViewProps } from 'react-native';
 
 type Event<T> = (event: { nativeEvent: T }) => void;
 type Props = ViewProps & {
@@ -13,10 +13,21 @@ type Props = ViewProps & {
   onProblem: Event<{ message: string }>;
 };
 
-/**
- * The back camera, reading the barcodes on food. Null on an iPhone and in the browser, which don't
- * have it yet. Ask for the camera permission before showing it.
- */
-export const BarcodeCamera: ComponentType<Props> | null = requireOptionalNativeModule('BarcodeCamera')
-  ? requireNativeView<Props>('BarcodeCamera')
-  : null;
+/** Only on an iPhone. Android has calls for these in React Native. */
+type Permission = { isAllowed(): boolean | null; ask(): Promise<boolean> };
+const camera = requireOptionalNativeModule<Permission>('BarcodeCamera');
+
+/** The back camera, reading the barcodes on food. Null in the browser. Ask for the permission before showing it. */
+export const BarcodeCamera: ComponentType<Props> | null = camera ? requireNativeView<Props>('BarcodeCamera') : null;
+
+/** Asks whether the app may use the camera. The phone remembers the answer, and doesn't show the question again. */
+export async function askForCamera(): Promise<boolean> {
+  if (Platform.OS === 'ios') return camera?.ask() ?? false;
+  return (await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA)) === 'granted';
+}
+
+/** Whether the app may use the camera now, without asking. */
+export async function mayUseCamera(): Promise<boolean> {
+  if (Platform.OS === 'ios') return camera?.isAllowed() ?? false;
+  return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA);
+}

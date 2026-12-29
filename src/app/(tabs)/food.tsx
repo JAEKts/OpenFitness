@@ -1,5 +1,5 @@
 import { FoodPage } from '@/components/food-page';
-import { getMeals } from '@/db/diary';
+import { getMeals } from '@/db/meals';
 import { dayInText } from '@/lib/dates';
 import { useQuery } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';

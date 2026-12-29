@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Elapsed } from '@/components/elapsed';
-import { ExerciseSets } from '@/components/exercise-sets';
+import { ExerciseBlocks } from '@/components/exercise-blocks';
 import { workoutTotals } from '@/components/history';
 import { RestBar } from '@/components/rest-bar';
 import { Sheet } from '@/components/sheet';
@@ -115,16 +115,13 @@ export default function WorkoutPage() {
       {running ? <Elapsed since={workout.startedAt} /> : <Finished id={id} />}
       {workout.notes && <Txt style={styles.notes}>{workout.notes}</Txt>}
 
-      {exercises.map((exercise, i) => (
-        <ExerciseSets
-          key={exercise.id}
-          holder="workout"
-          exercise={exercise}
-          lastSets={last[i]}
-          unit={unit}
-          onTick={running ? rest : undefined}
-        />
-      ))}
+      <ExerciseBlocks
+        holder="workout"
+        exercises={exercises}
+        last={last}
+        unit={unit}
+        onTick={running ? rest : undefined}
+      />
 
       <View style={styles.actions}>
         {exercises.length === 0 && <Txt quiet>Add your first exercises, then log each set as you go.</Txt>}
@@ -161,7 +158,7 @@ export default function WorkoutPage() {
         open={asking === 'update template'}
         onClose={leave}
         title={`Update the ${template?.name ?? ''} template?`}
-        text="Next time, it will start with today’s weights, reps and rests, and anything you added. What you skipped stays in it.">
+        text="Next time, it will start with today’s weights, reps, rests and supersets, and anything you added. What you skipped stays in it.">
         <Button
           label="Update template"
           onPress={() => {

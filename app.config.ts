@@ -16,6 +16,5 @@ export default function config({ config }: ConfigContext): ExpoConfig {
     ...app,
     version: `${major}.${minor}.${build}`,
     android: { ...app.android, versionCode: build },
-    ios: { ...app.ios, buildNumber: String(build) },
   };
 }

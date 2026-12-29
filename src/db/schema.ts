@@ -515,4 +515,15 @@ CREATE INDEX recipe_item_food ON recipe_item(food_id);
 CREATE TRIGGER food_touch AFTER UPDATE ON food WHEN NEW.updated_at = OLD.updated_at
 BEGIN UPDATE food SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
 `,
+  /* 6: more to eat on the days you train, taken from rest days */ `
+CREATE TABLE training_plan (
+  valid_from TEXT PRIMARY KEY CHECK (valid_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  weekdays   INTEGER NOT NULL CHECK (weekdays BETWEEN 0 AND 127), -- a bit for each day, the lowest for Sunday
+  extra_kcal REAL NOT NULL CHECK (extra_kcal >= 0),               -- 0 = the same target every day
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at TEXT
+) STRICT;
+CREATE TRIGGER training_plan_touch AFTER UPDATE ON training_plan WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE training_plan SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE valid_from = NEW.valid_from; END;
+`,
 ];

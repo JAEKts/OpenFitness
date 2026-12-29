@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the app on the connected phone or emulator, logs one day in it, brings workouts over from
-# another app, scans a barcode, goes through a month of charts, tries the rest timer outside the app, and
-# saves the pictures.
+# another app, scans a barcode, goes through a month of charts, sets up training days, meals and a
+# superset, tries the rest timer outside the app, and saves the pictures.
 #
 #   bash scripts/one-day.sh app-release.apk results
 #
@@ -26,11 +26,11 @@ adb logcat -c
 
 # A made-up file from the Strong app, for the second test to import
 adb push tests/fixtures/strong.csv /sdcard/Download/strong.csv > /dev/null
-# And a month of made-up food, weigh-ins and workouts, for the charts
+# And a month of made-up food, weigh-ins and workouts, for the two after that
 adb push openfitness-demo.db /sdcard/Download/openfitness-demo.db > /dev/null
 
 passed=0
-for test in one-day bring-your-data packaged-food progress; do
+for test in one-day bring-your-data packaged-food progress your-own-way; do
   (cd "$results" && maestro test --debug-output "debug-$test" --flatten-debug-output "$tests/$test.yaml") || passed=$?
 done
 

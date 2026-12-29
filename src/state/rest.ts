@@ -2,12 +2,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, PermissionsAndroid, Platform, Vibration } from 'react-native';
 
 import type { RestPlan } from '@/lib/rest';
-import { type Rest, restTimer as android } from '../../modules/rest-timer';
+import { type Rest, restTimer as phone } from '../../modules/rest-timer';
 
 /** How long "Rest over" stays on the workout page. */
 const lingers = 5000;
 
-let rest: Rest | null = android?.current() ?? null;
+let rest: Rest | null = phone?.current() ?? null;
 const watchers = new Set<() => void>();
 
 function watch(watcher: () => void) {
@@ -17,62 +17,71 @@ function watch(watcher: () => void) {
 
 function change(next: Rest | null) {
   rest = next;
+  buzzAtTheEnd();
   watchers.forEach((watcher) => watcher());
 }
 
-/** Catches up with the buttons on Android's notification. A rest that just ended stays for a moment. */
+/** Catches up with the buttons on the lock screen. A rest that just ended stays for a moment. */
 function catchUp() {
   const isOver = rest !== null && rest.endsAt <= Date.now();
-  change(android?.current() ?? (isOver ? rest : null));
+  change(phone?.current() ?? (isOver ? rest : null));
 }
-if (android) {
-  android.addListener('onChange', catchUp);
+if (phone) {
+  phone.addListener('onChange', catchUp);
   AppState.addEventListener('change', (state) => state === 'active' && catchUp());
 }
 
-/** On an iPhone and in the browser, the app has to stay open for the buzz at the end. */
+/**
+ * Android vibrates by itself. An iPhone only does with the app closed or the phone locked, and a browser
+ * never, so there the app does it while it's open.
+ */
 let buzzer: ReturnType<typeof setTimeout> | undefined;
 function buzzAtTheEnd() {
+  if (Platform.OS === 'android') return;
   clearTimeout(buzzer);
-  if (rest) buzzer = setTimeout(() => Vibration.vibrate([0, 300, 150, 300, 150, 500]), rest.endsAt - Date.now());
+  const left = (rest?.endsAt ?? 0) - Date.now();
+  if (left <= 0) return;
+  buzzer = setTimeout(() => {
+    // Back in the app after the end, this comes late, and the phone has vibrated already.
+    if (rest && Date.now() < rest.endsAt + 1000) Vibration.vibrate([0, 300, 150, 300, 150, 500]);
+  }, left);
 }
 
 export function startRest({ seconds, title, text }: RestPlan) {
-  if (android) {
-    android.start(seconds, title, text);
-    change(android.current());
+  if (phone) {
+    phone.start(seconds, title, text);
+    change(phone.current());
     askToNotify();
   } else {
     const startedAt = Date.now();
     change({ startedAt, endsAt: startedAt + seconds * 1000, title, text });
-    buzzAtTheEnd();
   }
 }
 
 export function addRest(seconds: number) {
-  if (android) {
-    android.add(seconds);
+  if (phone) {
+    phone.add(seconds);
     catchUp();
   } else if (rest) {
     change({ ...rest, endsAt: rest.endsAt + seconds * 1000 });
-    buzzAtTheEnd();
   }
 }
 
 export function stopRest() {
-  android?.stop();
-  clearTimeout(buzzer);
+  phone?.stop();
   if (rest) change(null);
 }
 
-/** Android asks once whether the app may show notifications. Without them, the phone still vibrates. */
+/** The phone asks once whether the app may show notifications. Without them, Android still vibrates. */
 let asked = false;
 async function askToNotify() {
-  if (asked || Platform.OS !== 'android' || Platform.Version < 33) return;
+  if (asked) return;
   asked = true;
+  if (Platform.OS === 'ios') return phone?.askToNotify?.();
+  if (Platform.OS !== 'android' || Platform.Version < 33) return;
   const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
   if (await PermissionsAndroid.check(permission)) return;
-  if ((await PermissionsAndroid.request(permission)) === 'granted') android?.add(0); // shows the one that's running
+  if ((await PermissionsAndroid.request(permission)) === 'granted') phone?.add(0); // shows the one that's running
 }
 
 /** The rest that's running and its seconds left, or null. At the end it stays at 0 for a moment. */

@@ -1,16 +1,19 @@
 import { Redirect, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Goals } from '@/components/goals';
 import { LoadedBar } from '@/components/loaded-bar';
+import { Sheet } from '@/components/sheet';
 import { Big, Button, CheckRow, Header, IconButton, type IconName, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { checkIsReady } from '@/db/burn';
-import { addTotals, type Entry, getEntries, getMeals, isFullyLogged, type Meal, setFullyLogged } from '@/db/diary';
+import { addTotals, type Entry, getEntries, isFullyLogged, setFullyLogged } from '@/db/diary';
+import { getMeals, type Meal, mealInText } from '@/db/meals';
 import { getNetCarbs, getWeightUnit, needsSetup } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
-import { getTargets } from '@/db/targets';
+import { getDayTargets, setTrains } from '@/db/training-plan';
 import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
 import { addDays, dayLabel, duration, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
@@ -24,21 +27,22 @@ import { useTheme } from '@/theme';
 export default function Today() {
   const { day, isToday, setDay } = useLogTarget();
   const save = useSave();
-  const { isNew, meals, entries, fullyLogged, workouts, weighIn, unit, targets, net, checkReady } = useQuery(
+  const { isNew, meals, entries, fullyLogged, workouts, weighIn, unit, targets, trains, net, checkReady } = useQuery(
     ({ db }) => ({
       isNew: needsSetup(db),
-      meals: getMeals(db),
+      meals: getMeals(db, day),
       entries: getEntries(db, day),
       fullyLogged: isFullyLogged(db, day),
       workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, 'workout', workout.id) })),
       weighIn: getWeighIn(db, day),
       unit: getWeightUnit(db),
-      targets: getTargets(db, day),
+      ...getDayTargets(db, day),
       net: getNetCarbs(db),
       checkReady: isToday && checkIsReady(db, day),
     }),
     [day],
   );
+  const [isAsking, setAsking] = useState(false);
   const totals = addTotals(entries, net);
   const carbsName = net ? 'net carbs' : 'carbs';
 
@@ -54,7 +58,17 @@ export default function Today() {
       }>
       {!isToday && <Button look="plain" label="Go to today" onPress={() => setDay(today())} />}
       {targets ? (
-        <Goals totals={totals} targets={targets} carbsName={carbsName} />
+        <>
+          <Goals totals={totals} targets={targets} carbsName={carbsName} />
+          {trains !== null && (
+            <Button
+              look="plain"
+              icon={trains ? 'barbell-outline' : 'cafe-outline'}
+              label={trains ? 'Training day' : 'Rest day'}
+              onPress={() => setAsking(true)}
+            />
+          )}
+        </>
       ) : (
         <>
           <View style={styles.energy}>
@@ -110,6 +124,27 @@ export default function Today() {
           />
         </View>
       </View>
+      <Sheet
+        open={isAsking}
+        onClose={() => setAsking(false)}
+        title={trains ? 'Training day' : 'Rest day'}
+        text="You eat a little more on the days you train, and less on the others.">
+        <Button
+          label={trains ? 'Make it a rest day' : 'Make it a training day'}
+          onPress={() => {
+            save(({ db }) => setTrains(db, day, !trains));
+            setAsking(false);
+          }}
+        />
+        <Button
+          look="outlined"
+          label="Change your training days"
+          onPress={() => {
+            setAsking(false);
+            router.push('/targets');
+          }}
+        />
+      </Sheet>
     </Page>
   );
 }
@@ -146,7 +181,7 @@ function MealSection({ meal, entries }: { meal: Meal; entries: Entry[] }) {
           title={meal.name}
           value={entries.length > 0 ? showNumber(kcal.amount) + (kcal.atLeast ? '+' : '') : null}
           icon="add"
-          action={`Add food to ${meal.name.toLowerCase()}`}
+          action={`Add food to ${mealInText(meal.name)}`}
           onPress={() => {
             setMealId(meal.id);
             router.navigate('/food');

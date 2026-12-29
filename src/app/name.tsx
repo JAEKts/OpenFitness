@@ -4,15 +4,16 @@ import { StyleSheet, View } from 'react-native';
 
 import { TextBox } from '@/components/text-box';
 import { Button, Header, Page, Txt } from '@/components/ui';
+import { addMeal, getMeals, renameMeal } from '@/db/meals';
 import { createRecipe, getRecipe, renameRecipe } from '@/db/recipes';
 import { createTemplate, getTemplate, getTemplates, renameTemplate, templateFromWorkout } from '@/db/templates';
 import { getWorkout, renameWorkout } from '@/db/workouts';
 import { goBack } from '@/lib/go-back';
 import { useQuery, useSave } from '@/state/database';
 
-/** What gets the name. `id` is the workout, template or recipe, except for a new one. */
+/** What gets the name. `id` is the workout, template, recipe or meal, except for a new one. */
 type Params = {
-  of: 'new-template' | 'template-from' | 'template' | 'workout' | 'new-recipe' | 'recipe';
+  of: 'new-template' | 'template-from' | 'template' | 'workout' | 'new-recipe' | 'recipe' | 'new-meal' | 'meal';
   id?: string;
 };
 
@@ -23,33 +24,53 @@ const words = {
   workout: { title: 'Rename workout', button: 'Save' },
   'new-recipe': { title: 'New recipe', button: 'Create recipe' },
   recipe: { title: 'Rename recipe', button: 'Save' },
+  'new-meal': { title: 'New meal', button: 'Add meal' },
+  meal: { title: 'Rename meal', button: 'Save' },
 };
-const examples = { template: 'Such as Push, Pull or Legs', recipe: 'Such as Chili or Overnight oats', workout: 'Name' };
+const examples = {
+  template: 'Such as Push, Pull or Legs',
+  recipe: 'Such as Chili or Overnight oats',
+  workout: 'Name',
+  meal: 'Such as After training',
+};
+type Kind = keyof typeof examples;
 
 export default function Name() {
   const { of, id = '' } = useLocalSearchParams<Params>();
   const save = useSave();
   const isNew = of.startsWith('new-');
-  const kind = of.includes('template') ? 'template' : of === 'workout' ? 'workout' : 'recipe';
+  const kind: Kind = of.includes('template') ? 'template' : (of.replace('new-', '') as Kind);
   const { start, taken } = useQuery(
-    ({ db }) => ({
-      start:
-        (isNew ? '' : (of === 'recipe' ? getRecipe : of === 'template' ? getTemplate : getWorkout)(db, id)?.name) ?? '',
-      taken: getTemplates(db)
-        .filter((template) => template.id !== id)
-        .map((template) => template.name.toLowerCase()),
-    }),
+    ({ db }) => {
+      const meals = getMeals(db);
+      const find = {
+        workout: () => getWorkout(db, id),
+        template: () => getTemplate(db, id),
+        recipe: () => getRecipe(db, id),
+        meal: () => meals.find((meal) => meal.id === id),
+      }[kind];
+      const others = kind === 'template' ? getTemplates(db) : kind === 'meal' ? meals : [];
+      return {
+        start: (isNew ? '' : (of === 'template-from' ? getWorkout(db, id) : find())?.name) ?? '',
+        taken: others.filter((other) => other.id !== id).map((other) => other.name.toLowerCase()),
+      };
+    },
     [of, id],
   );
   const [text, setText] = useState(start);
   const name = text.trim();
-  const clash = kind === 'template' && taken.includes(name.toLowerCase());
+  const clash = taken.includes(name.toLowerCase());
 
   function confirm() {
     if (name === '' || clash) return;
     if (of === kind) {
-      const rename = { workout: renameWorkout, template: renameTemplate, recipe: renameRecipe }[kind];
+      const rename = { workout: renameWorkout, template: renameTemplate, recipe: renameRecipe, meal: renameMeal }[kind];
       save(({ db }) => rename(db, id, name));
+      goBack();
+      return;
+    }
+    if (of === 'new-meal') {
+      save(({ db }) => addMeal(db, name));
       goBack();
       return;
     }
@@ -79,7 +100,7 @@ export default function Name() {
           maxLength={60}
           style={styles.box}
         />
-        {clash && <Txt quiet>You already have a template with this name.</Txt>}
+        {clash && <Txt quiet>You already have a {kind} with this name.</Txt>}
         <Button label={words[of].button} disabled={name === '' || clash} onPress={confirm} />
       </View>
     </Page>

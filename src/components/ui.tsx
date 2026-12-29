@@ -133,7 +133,14 @@ export function Segments<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View accessibilityRole="tablist" style={[styles.segments, { borderColor: theme.line }]}>
+    // It scrolls sideways when large letters or a narrow phone leave too little room.
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      accessibilityRole="tablist"
+      style={[styles.segments, { borderColor: theme.line }]}
+      contentContainerStyle={styles.segmentRow}>
       {options.map((option) => {
         const chosen = option.value === value;
         return (
@@ -151,7 +158,7 @@ export function Segments<T extends string>({
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -281,7 +288,7 @@ const styles = StyleSheet.create({
   rule: { height: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
   button: {
     minHeight: 52,
-    paddingHorizontal: 20,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 10,
     flexDirection: 'row',
@@ -296,8 +303,9 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, justifyContent: 'center' },
   choiceLabel: { fontSize: 15, fontWeight: '600' },
-  segments: { flexDirection: 'row', gap: 24, borderBottomWidth: StyleSheet.hairlineWidth },
-  segment: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 3, marginBottom: -1 },
+  segments: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
+  segmentRow: { gap: 18 },
+  segment: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 3 },
   segmentLabel: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 14 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 },

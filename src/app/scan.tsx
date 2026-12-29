@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextBox } from '@/components/text-box';
@@ -10,7 +10,7 @@ import { buzz } from '@/lib/feedback';
 import { openProducts } from '@/state/database';
 import { type ScanResult, useFindBarcode } from '@/state/products';
 import { gutter, useTheme } from '@/theme';
-import { BarcodeCamera } from '../../modules/barcode-camera';
+import { askForCamera, BarcodeCamera, mayUseCamera } from '../../modules/barcode-camera';
 
 type Missing = Exclude<ScanResult, { found: 'yes' }>;
 type State =
@@ -68,12 +68,11 @@ export default function Scan() {
   }, []);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || typing) return;
-    const { CAMERA } = PermissionsAndroid.PERMISSIONS;
-    PermissionsAndroid.request(CAMERA).then((answer) => setAllowed(answer === 'granted'));
+    if (BarcodeCamera === null || typing) return;
+    askForCamera().then(setAllowed);
     // Back from the phone's settings, where it may have been allowed after all.
     const returned = AppState.addEventListener('change', (now) => {
-      if (now === 'active') PermissionsAndroid.check(CAMERA).then(setAllowed);
+      if (now === 'active') mayUseCamera().then(setAllowed);
     });
     return () => returned.remove();
   }, [typing]);

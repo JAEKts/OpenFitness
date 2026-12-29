@@ -1,0 +1,13 @@
+# Puts the number keys away. On an iPhone, they have a button for it, and Maestro's own way doesn't work.
+appId: app.openfitness
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Done

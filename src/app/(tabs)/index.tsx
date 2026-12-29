@@ -17,6 +17,7 @@ import { getDayTargets, setTrains } from '@/db/training-plan';
 import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
 import { addDays, dayLabel, duration, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { amountText } from '@/lib/portions';
 import { summarise } from '@/lib/set-summary';
 import { showWeight, type WeightUnit } from '@/lib/units';
@@ -53,7 +54,7 @@ export default function Today() {
         <Header title={dayLabel(day)}>
           <IconButton label="Day before" icon="chevron-back" onPress={() => setDay(addDays(day, -1))} />
           {!isToday && <IconButton label="Day after" icon="chevron-forward" onPress={() => setDay(addDays(day, 1))} />}
-          <IconButton label="Settings" icon="settings-outline" onPress={() => router.push('/settings')} />
+          <IconButton label="Settings" icon="settings-outline" onPress={() => openPage('/settings')} />
         </Header>
       }>
       {!isToday && <Button look="plain" label="Go to today" onPress={() => setDay(today())} />}
@@ -85,7 +86,7 @@ export default function Today() {
             look="plain"
             icon="calculator-outline"
             label="Work out your calories"
-            onPress={() => router.push('/setup')}
+            onPress={() => openPage('/setup')}
           />
         </>
       )}
@@ -93,7 +94,7 @@ export default function Today() {
       <View style={styles.sections}>
         {checkReady && (
           <>
-            <LinkRow label="Your four-week check is ready" onPress={() => router.push('/check-in')} />
+            <LinkRow label="Your four-week check is ready" onPress={() => openPage('/check-in')} />
             <Rule />
           </>
         )}
@@ -120,7 +121,7 @@ export default function Today() {
             value={weighIn && showWeight(weighIn.value, weighIn.unit, unit)}
             icon={weighIn ? 'create-outline' : 'add'}
             action={weighIn ? 'Change body weight' : 'Weigh in'}
-            onPress={() => router.push('/weigh-in')}
+            onPress={() => openPage('/weigh-in')}
           />
         </View>
       </View>
@@ -141,7 +142,7 @@ export default function Today() {
           label="Change your training days"
           onPress={() => {
             setAsking(false);
-            router.push('/targets');
+            openPage('/targets');
           }}
         />
       </Sheet>
@@ -191,7 +192,7 @@ function MealSection({ meal, entries }: { meal: Meal; entries: Entry[] }) {
           <Pressable
             key={entry.id}
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/amount', params: { entry: entry.id } })}
+            onPress={() => openPage({ pathname: '/amount', params: { entry: entry.id } })}
             style={({ pressed }) => [styles.line, styles.entry, pressed && styles.pressed]}>
             <View style={styles.grow}>
               <Txt>{entry.name}</Txt>
@@ -231,7 +232,7 @@ function WorkoutSection({ workouts, unit, canStart }: Props) {
           <Pressable
             key={workout.id}
             accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/workout/[id]', params: { id: workout.id } })}
+            onPress={() => openPage({ pathname: '/workout/[id]', params: { id: workout.id } })}
             style={({ pressed }) => [styles.workout, pressed && styles.pressed]}>
             <View style={styles.line}>
               <Txt kind="section" style={styles.grow}>

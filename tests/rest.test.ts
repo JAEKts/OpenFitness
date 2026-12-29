@@ -5,6 +5,7 @@ import { getUsualRest, setUsualRest } from '../src/db/profile.ts';
 import { addExercise, addSet, getExercises, saveSetValue, setRest, tickSet } from '../src/db/sets.ts';
 import { createTemplate, goesBeyondTemplate, updateTemplate } from '../src/db/templates.ts';
 import { finishWorkout, startWorkout } from '../src/db/workouts.ts';
+import { fillIn, hintsFor } from '../src/lib/hints.ts';
 import { restAfter, showRest, stepRest } from '../src/lib/rest.ts';
 import type { SetType } from '../src/lib/tracking.ts';
 import { freshPhone } from './helpers.ts';
@@ -40,6 +41,21 @@ test('a rest says what comes after it', () => {
   assert.deepEqual(after('b2'), { seconds: 120, title: 'Set 1, 225 lb × 5', text: 'Squat (Barbell)' });
   assert.deepEqual(after('s1'), { seconds: 180, title: 'Set 2, 225 lb × 5', text: 'Squat (Barbell)' }, 'its own');
   assert.equal(after('gone'), null);
+});
+
+test('a rest says last time’s numbers when the next set is still empty', () => {
+  const lastTime = [set('x', 100, 6), set('y', 90, 8)];
+  const sets = [set('b1', 95, 12), set('b2', null, null), set('b3', null, null)];
+  const plan = [{ ...bench, sets: fillIn(sets, lastTime, 'lb') }];
+  assert.equal(restAfter(plan, 'b1', 120, 'lb')?.title, 'Set 2, 90 lb × 8');
+  assert.equal(restAfter(plan, 'b2', 120, 'lb')?.title, 'Set 3, 90 lb × 8', 'last time had only two sets');
+  assert.deepEqual(
+    hintsFor(sets, [], 'lb').map((hint) => hint && [hint.weight, hint.reps]),
+    [null, [95, 12], [95, 12]],
+    'without a last time, the one above',
+  );
+  const heavier = [set('k', 200, 5)];
+  assert.equal(hintsFor([set('b1', null, null)], heavier, 'kg')[0]?.weight, 90.7, 'in the unit you use now');
 });
 
 test('no rest when the timer is off, before a drop set, and after the last set', () => {

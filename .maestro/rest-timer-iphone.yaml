@@ -1,6 +1,6 @@
 # The rest timer outside the app on an iPhone: the time left in the Dynamic Island and on the lock screen,
-# and the notification at the end. What iOS draws there is mostly out of Maestro's sight, so look at the
-# pictures.
+# and the buttons there. Maestro can't find those, so it goes by their place on an iPhone 17 Pro. Look at
+# the pictures too.
 appId: app.openfitness
 ---
 - launchApp:
@@ -13,26 +13,37 @@ appId: app.openfitness
 - scrollUntilVisible:
     element: Skip for now
 - tapOn: Skip for now
-- tapOn: Workouts
+- tapOn: Workouts(, tab.*)?
 - tapOn: Start an empty workout
 - tapOn: Add exercises
 - tapOn: Search exercises
 - inputText: bench press
-- tapOn: Bench Press \(Barbell\)
+- tapOn: Bench Press \(Barbell\).*
+- takeScreenshot: 60-add-exercises
 - tapOn: Add 1 exercise
 - tapOn: Set 1 weight in .*
 - inputText: '95'
 - takeScreenshot: 61-number-keys
-- tapOn: Set 1 reps
+- runFlow: steps/next-box.yaml
 - inputText: '12'
-- hideKeyboard
-- tapOn: Add set to Bench Press \(Barbell\)
-- tapOn: Set 1 done
+- runFlow: steps/close-keyboard.yaml
+- repeat: # one set more than the rests below, because there's none after the last set
+    times: 2
+    commands:
+      - tapOn: Add set to Bench Press \(Barbell\)
+- tapOn:
+    text: Set 1 done
+    index: 0
 - extendedWaitUntil:
     visible: Allow
-    timeout: 10000
+    timeout: 5000
+    optional: true # it remembers the answer when another flow came first
 - takeScreenshot: 62-may-it-notify
-- tapOn: Allow
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
 - assertVisible: Skip the rest
 - takeScreenshot: 63-resting
 
@@ -42,9 +53,22 @@ appId: app.openfitness
 - longPressOn:
     point: 50%, 4%
 - takeScreenshot: 65-dynamic-island-open
+- tapOn:
+    point: 29%, 16% # +30 s
+- takeScreenshot: 66-half-a-minute-more
 - pressKey: Home
+- longPressOn:
+    point: 50%, 4%
+- tapOn:
+    point: 71%, 16% # Skip
+- takeScreenshot: 67-skipped
+- launchApp:
+    stopApp: false
+- assertNotVisible: Skip the rest
 
 # On the lock screen. The first press turns the screen off, the second one back on.
+- tapOn: Set 2 done
+- assertVisible: Skip the rest
 - pressKey: Lock
 - pressKey: Lock
-- takeScreenshot: 66-lock-screen
+- takeScreenshot: 68-lock-screen

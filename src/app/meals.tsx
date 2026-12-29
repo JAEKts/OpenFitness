@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Sheet } from '@/components/sheet';
 import { Button, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getMeals, moveMeal, removeMeal } from '@/db/meals';
+import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
 
 /** The meals a day is divided into: their names, their order, and as many as you like. */
@@ -29,7 +29,7 @@ export default function Meals() {
           look="outlined"
           icon="add"
           label="Add a meal"
-          onPress={() => router.push({ pathname: '/name', params: { of: 'new-meal' } })}
+          onPress={() => openPage({ pathname: '/name', params: { of: 'new-meal' } })}
         />
       </View>
 
@@ -44,7 +44,7 @@ export default function Meals() {
           onPress={() => {
             if (!chosen) return;
             close();
-            router.push({ pathname: '/name', params: { of: 'meal', id: chosen.id } });
+            openPage({ pathname: '/name', params: { of: 'meal', id: chosen.id } });
           }}
         />
         {meals.length > 1 && (

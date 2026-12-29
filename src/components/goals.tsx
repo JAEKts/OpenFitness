@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -7,6 +6,7 @@ import { Big, Txt } from '@/components/ui';
 import type { Total, Totals } from '@/db/diary';
 import type { Targets } from '@/db/targets';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { useTheme } from '@/theme';
 
 const plus = (total: Total) => (total.atLeast ? '+' : '');
@@ -18,7 +18,7 @@ export function Goals({ totals, targets, carbsName }: { totals: Totals; targets:
     <Pressable
       accessibilityRole="button"
       accessibilityHint="Opens your targets"
-      onPress={() => router.push('/targets')}
+      onPress={() => openPage('/targets')}
       style={({ pressed }) => [styles.goals, pressed && styles.pressed]}>
       <View style={styles.energy}>
         <View style={styles.eaten}>

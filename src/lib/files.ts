@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
-import { Platform } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 /** Android would start at the top of the storage, which apps can't save in. Documents is fine. */
 const startIn =
@@ -16,10 +16,13 @@ export const listFolder: string | undefined =
     ? `${Paths.document.uri.replace(/\/*$/, '')}/../no_backup/lists`
     : new Directory(Paths.cache, 'lists').uri;
 
-/** Unpacking a list leaves a second copy behind, and up to 0.2.7 the food list was kept somewhere else. */
-export function removeOldLists() {
+/**
+ * Unpacking a list leaves a second copy behind, and so does saving a copy on an iPhone. Up to 0.2.7, the
+ * food list was kept somewhere else.
+ */
+export function removeLeftovers() {
   try {
-    const copies = Paths.cache.list().filter(({ name }) => /^ExponentAsset-.*\.db$/.test(name));
+    const copies = Paths.cache.list().filter(({ name }) => /^(ExponentAsset|openfitness)-.*\.db$/.test(name));
     for (const copy of [...copies, new File(Paths.document, 'SQLite', 'reference.db')]) {
       if (copy.exists) copy.delete();
     }
@@ -37,11 +40,25 @@ export async function pickText(): Promise<string | null> {
 
 export async function pickBytes(): Promise<Uint8Array | null> {
   const { canceled, result } = await File.pickFileAsync({ mimeTypes: ['*/*'] });
-  return canceled ? null : result.bytes();
+  if (canceled) return null;
+  // An iPhone hands over the file while its picker is still sliding away, and a sheet that opens
+  // during that never shows up.
+  if (Platform.OS === 'ios') await new Promise((resolve) => setTimeout(resolve, 700));
+  return result.bytes();
 }
 
-/** Saves a file in a folder you pick. False if you change your mind. */
+/** Saves a file where you pick. False if you change your mind. */
 export async function saveFile(name: string, type: string, data: Uint8Array): Promise<boolean> {
+  if (Platform.OS === 'ios') {
+    // An iPhone saves and sends files from its share sheet, which starts from a file of our own.
+    removeLeftovers();
+    const file = new File(Paths.cache, name);
+    file.create({ overwrite: true });
+    file.write(data);
+    const onlyCopies = 'com.apple.UIKit.activity.CopyToPasteboard'; // and that's gone with the next thing you copy
+    const { action } = await Share.share({ url: file.uri }, { excludedActivityTypes: [onlyCopies] });
+    return action === Share.sharedAction;
+  }
   let folder: Directory;
   try {
     folder = await Directory.pickDirectoryAsync(startIn);

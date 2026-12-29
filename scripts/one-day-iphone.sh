@@ -18,6 +18,12 @@ xcrun simctl bootstatus "$phone" -b
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryLevel 100 --batteryState charged
 xcrun simctl install "$phone" "$app"
 
+# A made-up file from the Strong app in the Files app, under "On My iPhone", for the test to import
+files=$(xcrun simctl get_app_container "$phone" com.apple.DocumentsApp groups |
+  grep 'FileProvider\.LocalStorage' | cut -f 2)
+mkdir -p "$files/File Provider Storage"
+cp tests/fixtures/strong.csv "$files/File Provider Storage/"
+
 passed=0
 run() {
   (cd "$results" && maestro --device "$phone" test --debug-output "debug-$1" --flatten-debug-output "$tests/$1.yaml") ||
@@ -25,14 +31,9 @@ run() {
 }
 run one-day
 run packaged-food
-run rest-timer-iphone
-
-# The rest is over after two minutes. With the phone locked, that's up to iOS.
-sleep 125
-xcrun simctl io "$phone" screenshot "$results/67-rest-over.png"
 
 # A month of data, in the place of what's there
-for test in progress your-own-way; do
+for test in progress your-own-way bring-your-data-iphone; do
   xcrun simctl terminate "$phone" app.openfitness || true
   folder=$(xcrun simctl get_app_container "$phone" app.openfitness data)/Documents/SQLite
   rm -f "$folder"/user.db*
@@ -42,10 +43,13 @@ done
 
 xcrun simctl ui "$phone" appearance dark
 sleep 3
-xcrun simctl io "$phone" screenshot "$results/68-dark-mode.png"
+xcrun simctl io "$phone" screenshot "$results/69-dark-mode.png"
+xcrun simctl ui "$phone" appearance light
+
+run rest-timer-iphone # last, because it ends with the phone locked
 
 echo "What the app's log says:"
 xcrun simctl spawn "$phone" log show --last 30m --style compact \
   --predicate 'process == "OpenFitness" OR process == "RestWidget"' > "$results/phone-log.txt" || true
-grep -iE 'error|fault|exception|crash' "$results/phone-log.txt" | grep -viE 'nw_|CFNetwork|boringssl' | tail -40 || echo "nothing unusual"
+grep -iE 'error|fault|exception|crash' "$results/phone-log.txt" | grep -viE 'nw_|CFNetwork|boringssl|xctest' | tail -40 || echo "nothing unusual"
 exit "$passed"

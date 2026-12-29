@@ -19,14 +19,20 @@ struct RestActivity: Widget {
       let rest = context.state
       let isOver = context.isStale
       return DynamicIsland {
+        // The camera leaves little room beside it, so what comes next goes under it.
         DynamicIslandExpandedRegion(.leading) {
-          Next(rest: rest, isOver: isOver).padding(.leading, 6)
+          Text(isOver ? "Rest over" : "Rest").font(.big(20)).frame(maxHeight: .infinity).padding(.leading, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Countdown(rest: rest, isOver: isOver).font(.big(30)).padding(.trailing, 6)
+          Countdown(rest: rest, isOver: isOver).font(.big(30)).frame(maxHeight: .infinity).padding(.trailing, 6)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          if !isOver { Actions() }
+          VStack(alignment: .leading, spacing: 10) {
+            Next(rest: rest)
+            if !isOver { Actions() }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 6)
         }
       } compactLeading: {
         Image(systemName: "timer").accessibilityLabel("Rest")
@@ -56,7 +62,10 @@ private struct LockScreen: View {
         .tint(Color.ink)
       }
       HStack(alignment: .center, spacing: 16) {
-        Next(rest: rest, isOver: isOver)
+        VStack(alignment: .leading, spacing: 2) {
+          if isOver { Text("Rest over").font(.big(20)) }
+          Next(rest: rest)
+        }
         Spacer(minLength: 0)
         if !isOver { Countdown(rest: rest, isOver: false).font(.big(40)).frame(maxWidth: 130) }
       }
@@ -70,11 +79,9 @@ private struct LockScreen: View {
 /// What comes after the rest.
 private struct Next: View {
   let rest: RestActivityAttributes.ContentState
-  let isOver: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      if isOver { Text("Rest over").font(.big(20)) }
       Text("Next: \(rest.title)").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
       Text(rest.text).font(.subheadline).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7)
     }

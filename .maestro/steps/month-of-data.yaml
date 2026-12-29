@@ -41,5 +41,5 @@ appId: app.openfitness
     commands:
       - launchApp
 - extendedWaitUntil:
-    visible: Breakfast
+    visible: Breakfast.*
     timeout: 30000

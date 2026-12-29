@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { foodCount } from '@/db/foods';
 import { showNumber } from '@/lib/numbers';
 import { openFoodFacts } from '@/lib/open-food-facts';
+import { openPage } from '@/lib/open-page';
 import { useQuery } from '@/state/database';
 import { useTheme } from '@/theme';
 
@@ -33,7 +33,7 @@ export default function Credits() {
       <LinkRow
         label="Its license"
         detail="GNU Affero General Public License, version 3 or later"
-        onPress={() => router.push({ pathname: '/license', params: { at: 0 } })}
+        onPress={() => openPage({ pathname: '/license', params: { at: 0 } })}
       />
       <Rule />
       <View style={styles.section}>
@@ -62,7 +62,7 @@ export default function Credits() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${names}, ${license}`}
-              onPress={() => router.push({ pathname: '/license', params: { at: i + 1 } })}
+              onPress={() => openPage({ pathname: '/license', params: { at: i + 1 } })}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
               <View style={styles.names}>
                 <Txt>{names}</Txt>

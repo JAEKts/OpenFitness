@@ -1,6 +1,6 @@
-import { Redirect, router, useIsFocused } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Redirect, useIsFocused } from 'expo-router';
+import { type RefObject, useRef, useState } from 'react';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { Field, SetupPage } from '@/components/setup-page';
@@ -12,6 +12,7 @@ import { getTargets } from '@/db/targets';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { isAdult, type Sex } from '@/lib/needs';
+import { openPage } from '@/lib/open-page';
 import { convertWeight, fromFeet, toFeet, type WeightUnit } from '@/lib/units';
 import { getContents } from '@/state/backup';
 import { useQuery, useSave } from '@/state/database';
@@ -46,6 +47,8 @@ export default function AboutYou() {
   const [weight, setWeight] = useState(lastWeight);
   const [problem, setProblem] = useState<string | null>(null);
   const child = age !== null && age >= 5 && !isAdult(age);
+  const heightBox = useRef<TextInputInstance>(null);
+  const weightBox = useRef<TextInputInstance>(null);
 
   // Skipped, or filled in by restoring a copy from another phone
   if (first && !isNew && focused) return <Redirect href={knowsCalories ? '/targets' : '/'} />;
@@ -67,7 +70,7 @@ export default function AboutYou() {
       if (weight !== lastWeight) saveWeighIn(db, today(), weight, unit);
       if (child) endSetup(db);
     });
-    if (!child) router.push('/setup/activity');
+    if (!child) openPage('/setup/activity');
     else if (!first) goBack();
   }
 
@@ -121,7 +124,14 @@ export default function AboutYou() {
         />
       </View>
       <Field label="Age">
-        <NumberBox kind="whole" label="Age in years" value={age} onChange={setAge} style={styles.box} />
+        <NumberBox
+          kind="whole"
+          label="Age in years"
+          value={age}
+          onChange={setAge}
+          onNext={() => heightBox.current?.focus()}
+          style={styles.box}
+        />
         <Txt quiet style={styles.unit}>
           years
         </Txt>
@@ -133,11 +143,19 @@ export default function AboutYou() {
         </Txt>
       )}
       <Field label="Height">
-        <HeightBoxes key={unit} unit={unit} cm={heightCm} onChange={setHeightCm} />
+        <HeightBoxes
+          key={unit}
+          unit={unit}
+          cm={heightCm}
+          onChange={setHeightCm}
+          first={heightBox}
+          onNext={() => weightBox.current?.focus()}
+        />
       </Field>
       <Field label="Weight">
         <NumberBox
           key={unit}
+          ref={weightBox}
           label={`Weight in ${unit === 'kg' ? 'kilograms' : 'pounds'}`}
           value={weight}
           onChange={setWeight}
@@ -156,9 +174,16 @@ export default function AboutYou() {
   );
 }
 
-type HeightProps = { unit: WeightUnit; cm: number | null; onChange: (cm: number | null) => void };
+type HeightProps = {
+  unit: WeightUnit;
+  cm: number | null;
+  onChange: (cm: number | null) => void;
+  first: RefObject<TextInputInstance | null>;
+  onNext: () => void;
+};
 
-function HeightBoxes({ unit, cm, onChange }: HeightProps) {
+function HeightBoxes({ unit, cm, onChange, first, onNext }: HeightProps) {
+  const inchesBox = useRef<TextInputInstance>(null);
   const start = cm === null ? null : toFeet(cm);
   const [feet, setFeet] = useState(start && start.feet);
   const [inches, setInches] = useState(start && start.inches);
@@ -167,10 +192,12 @@ function HeightBoxes({ unit, cm, onChange }: HeightProps) {
     return (
       <>
         <NumberBox
+          ref={first}
           kind="whole"
           label="Height in centimeters"
           value={cm === null ? null : Math.round(cm)}
           onChange={onChange}
+          onNext={onNext}
           style={styles.box}
         />
         <Txt quiet style={styles.unit}>
@@ -187,18 +214,22 @@ function HeightBoxes({ unit, cm, onChange }: HeightProps) {
   return (
     <>
       <NumberBox
+        ref={first}
         kind="whole"
         label="Height, feet"
         value={feet}
         onChange={(value) => change(value, inches)}
+        onNext={() => inchesBox.current?.focus()}
         style={styles.small}
       />
       <Txt quiet>ft</Txt>
       <NumberBox
+        ref={inchesBox}
         kind="whole"
         label="Height, inches"
         value={inches}
         onChange={(value) => change(feet, value)}
+        onNext={onNext}
         style={styles.small}
       />
       <Txt quiet style={styles.unit}>

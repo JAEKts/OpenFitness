@@ -128,7 +128,7 @@ Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs
 
 In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), [goes through a month of charts](.maestro/progress.yaml), [sets up training days, meals and a superset](.maestro/your-own-way.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
 
-"Try it on a virtual iPhone" does most of the same on an iPhone. It runs on one of GitHub's Macs.
+"Try it on a virtual iPhone" does the same on an iPhone, except for scanning a barcode, because a virtual iPhone has no camera. It runs on one of GitHub's Macs, so it can take a while to start.
 
 ### The signing key
 

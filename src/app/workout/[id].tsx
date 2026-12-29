@@ -10,7 +10,7 @@ import { Sheet } from '@/components/sheet';
 import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
 import { records } from '@/db/history';
 import { getUsualRest, getWeightUnit } from '@/db/profile';
-import { getExercises } from '@/db/sets';
+import { getExercises, lineUp } from '@/db/sets';
 import { getTemplate, goesBeyondTemplate, updateTemplate } from '@/db/templates';
 import {
   currentWorkout,
@@ -23,6 +23,8 @@ import {
 } from '@/db/workouts';
 import { clockTime, dayLabel, today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
+import { fillIn } from '@/lib/hints';
+import { openPage } from '@/lib/open-page';
 import { restAfter } from '@/lib/rest';
 import { useQuery, useSave } from '@/state/database';
 import { startRest, stopRest } from '@/state/rest';
@@ -71,7 +73,15 @@ export default function WorkoutPage() {
 
   /** Ticking a set starts the rest after it. Taking a tick back stops it. */
   function rest(setId: string, done: boolean) {
-    const plan = done && save(({ db }) => restAfter(getExercises(db, 'workout', id), setId, getUsualRest(db), unit));
+    const plan =
+      done &&
+      save(({ db }) => {
+        const planned = getExercises(db, 'workout', id).map((exercise) => {
+          const lastSets = lineUp(exercise.sets, lastTime(db, exercise.exerciseId, workout!));
+          return { ...exercise, sets: fillIn(exercise.sets, lastSets, unit) };
+        });
+        return restAfter(planned, setId, getUsualRest(db), unit);
+      });
     if (plan) startRest(plan);
     else stopRest();
   }
@@ -93,7 +103,7 @@ export default function WorkoutPage() {
 
   function saveAsTemplate() {
     close();
-    router.push({ pathname: '/name', params: { of: 'template-from', id } });
+    openPage({ pathname: '/name', params: { of: 'template-from', id } });
   }
 
   if (!workout) {
@@ -129,7 +139,7 @@ export default function WorkoutPage() {
           icon="add"
           label="Add exercises"
           look={exercises.length === 0 ? 'filled' : 'outlined'}
-          onPress={() => router.push({ pathname: '/add-exercise', params: { holder: 'workout', id } })}
+          onPress={() => openPage({ pathname: '/add-exercise', params: { holder: 'workout', id } })}
         />
         {running && exercises.length > 0 && <Button label="Finish workout" onPress={askToFinish} />}
       </View>
@@ -182,7 +192,7 @@ export default function WorkoutPage() {
           label="Rename"
           onPress={() => {
             close();
-            router.push({ pathname: '/name', params: { of: 'workout', id } });
+            openPage({ pathname: '/name', params: { of: 'workout', id } });
           }}
         />
         {sets.some((set) => set.done) && <Button look="outlined" label="Save as template" onPress={saveAsTemplate} />}
@@ -238,7 +248,7 @@ function DoAgain({ id, name, onStart }: { id: string; name: string; onStart: () 
       onPress={() => {
         onStart();
         const next = save(({ db }) => startWorkout(db, today(), name, { holder: 'workout', id }));
-        router.push({ pathname: '/workout/[id]', params: { id: next } });
+        openPage({ pathname: '/workout/[id]', params: { id: next } });
       }}
     />
   );

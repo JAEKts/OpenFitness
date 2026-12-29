@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
@@ -16,6 +15,7 @@ import {
 } from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { useQuery } from '@/state/database';
 import { useKeepProduct, useProductSearch } from '@/state/products';
 import { gutter, useTheme } from '@/theme';
@@ -103,9 +103,9 @@ export function FoodPage({ title, note, back, recipe }: Props) {
   async function pick(food: FoodResult) {
     // Packaged food is copied from the list first, like any food that gets logged.
     const id = food.id.startsWith('product:') ? await keep(food.barcode!) : food.id;
-    router.push({ pathname: '/amount', params: { food: id, ...into } });
+    openPage({ pathname: '/amount', params: { food: id, ...into } });
   }
-  const typeIn = () => router.push({ pathname: '/food-form', params: { ...(search && { name: search }), ...into } });
+  const typeIn = () => openPage({ pathname: '/food-form', params: { ...(search && { name: search }), ...into } });
 
   let empty = {
     recent: `Search ${showNumber(count)} foods, or scan a barcode. What you log will show up here.`,
@@ -134,7 +134,7 @@ export function FoodPage({ title, note, back, recipe }: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Scan a barcode"
-              onPress={() => router.push({ pathname: '/scan', params: into })}
+              onPress={() => openPage({ pathname: '/scan', params: into })}
               style={({ pressed }) => [styles.scan, { backgroundColor: theme.ink }, pressed && styles.pressed]}>
               <Ionicons name="barcode-outline" size={28} color={theme.ground} />
             </Pressable>
@@ -156,8 +156,8 @@ export function FoodPage({ title, note, back, recipe }: Props) {
                 ? undefined
                 : () =>
                     kind === 'recipe'
-                      ? router.push({ pathname: '/recipe/[id]', params: { id: item.id } })
-                      : router.push({ pathname: '/food-form', params: { food: item.id } })
+                      ? openPage({ pathname: '/recipe/[id]', params: { id: item.id } })
+                      : openPage({ pathname: '/food-form', params: { food: item.id } })
             }
           />
         )}
@@ -172,9 +172,7 @@ export function FoodPage({ title, note, back, recipe }: Props) {
               look="plain"
               icon="add"
               label={kind === 'recipe' ? 'New recipe' : 'Type in a label'}
-              onPress={
-                kind === 'recipe' ? () => router.push({ pathname: '/name', params: { of: 'new-recipe' } }) : typeIn
-              }
+              onPress={kind === 'recipe' ? () => openPage({ pathname: '/name', params: { of: 'new-recipe' } }) : typeIn}
             />
           )
         }

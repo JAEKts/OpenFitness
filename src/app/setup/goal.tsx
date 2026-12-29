@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { getGoal } from '@/db/goals';
 import { getAbout, getWeightUnit } from '@/db/profile';
 import { today } from '@/lib/dates';
 import { type GoalKind, isUnderweight, rates } from '@/lib/needs';
+import { openPage } from '@/lib/open-page';
 import { convertWeight, showWeight } from '@/lib/units';
 import { useQuery } from '@/state/database';
 
@@ -45,7 +45,7 @@ export default function YourGoal() {
       title="Your goal"
       next={{
         disabled: rate === null,
-        onPress: () => router.push({ pathname: '/setup/result', params: { rate: String(rate) } }),
+        onPress: () => openPage({ pathname: '/setup/result', params: { rate: String(rate) } }),
       }}>
       <View accessibilityRole="radiogroup">
         {kinds.map((option) => {

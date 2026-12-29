@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -22,6 +21,7 @@ import { targetHistory } from '@/db/targets';
 import { targetsByDay } from '@/db/training-plan';
 import { checkDays, checkNeeds } from '@/lib/burn';
 import { addDays, dayNumber, shortDate, today } from '@/lib/dates';
+import { openPage } from '@/lib/open-page';
 import { startOf, stepFor } from '@/lib/scale';
 import { standsOut } from '@/lib/stands-out';
 import { strengthLine } from '@/lib/strength';
@@ -109,7 +109,7 @@ export default function Progress() {
             Your charts start with the first thing you log. Weigh in most mornings and tick your full days of food, and
             the app can work out what you really burn.
           </Txt>
-          <Button look="outlined" label="Weigh in" onPress={() => router.push('/weigh-in')} />
+          <Button look="outlined" label="Weigh in" onPress={() => openPage('/weigh-in')} />
         </View>
       ) : (
         <>
@@ -129,7 +129,7 @@ export default function Progress() {
                 look="plain"
                 icon="barbell-outline"
                 label={data.lifts.length > 0 ? 'Change your key lifts' : 'Pick your key lifts to see your strength'}
-                onPress={() => router.push('/key-lifts')}
+                onPress={() => openPage('/key-lifts')}
               />
             )}
           </View>
@@ -200,7 +200,7 @@ function BurnStatus({ burn }: { burn: Burn }) {
           The app works this out from your food and your weigh-ins. It starts from your size and your days, so answer
           the setup and weigh in first.
         </Txt>
-        <Button look="outlined" label="Open the setup" onPress={() => router.push('/setup')} />
+        <Button look="outlined" label="Open the setup" onPress={() => openPage('/setup')} />
       </>
     );
   }
@@ -208,7 +208,7 @@ function BurnStatus({ burn }: { burn: Burn }) {
     return (
       <>
         <Txt>Your four weeks are up. See whether your target still fits what you burn.</Txt>
-        <Button label="See your four-week check" onPress={() => router.push('/check-in')} />
+        <Button label="See your four-week check" onPress={() => openPage('/check-in')} />
       </>
     );
   }

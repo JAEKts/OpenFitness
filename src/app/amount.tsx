@@ -17,6 +17,7 @@ import { dayInText, today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { misfitText } from '@/lib/label';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { type FoodUnit, stepQuantity } from '@/lib/portions';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
@@ -256,7 +257,7 @@ function Origin({ food, isEarlier }: { food: Food; isEarlier: boolean }) {
         <Button
           look="outlined"
           label="Open the recipe"
-          onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: food.id } })}
+          onPress={() => openPage({ pathname: '/recipe/[id]', params: { id: food.id } })}
         />
       </View>
     );
@@ -276,7 +277,7 @@ function Origin({ food, isEarlier }: { food: Food; isEarlier: boolean }) {
         look="outlined"
         label={isOwn ? 'Change this food' : 'Correct the numbers'}
         onPress={() =>
-          router.push({ pathname: '/food-form', params: { food: food.id, ...(isEarlier && { earlier: 'yes' }) } })
+          openPage({ pathname: '/food-form', params: { food: food.id, ...(isEarlier && { earlier: 'yes' }) } })
         }
       />
     </View>

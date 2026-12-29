@@ -1,0 +1,83 @@
+# The same as bring-your-data.yaml, with an iPhone's own file screens. It saves a copy of a month of data
+# in the Files app, starts over, as if on a new iPhone, and gets everything back from that copy. Then it
+# brings workouts over from a Strong file.
+# Needs tests/fixtures/strong.csv in the Files app, where scripts/one-day-iphone.sh puts it.
+appId: app.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- tapOn: Settings
+- extendedWaitUntil:
+    visible: Save a copy
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: Save a copy
+# Maestro doesn't know where the buttons are on the next two screens, so it taps the places where an
+# iPhone Pro has them.
+- extendedWaitUntil:
+    visible: Save to Files
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 71-share-sheet
+- tapOn:
+    point: 17%,89% # Save to Files
+- extendedWaitUntil: # five seconds for the second one to load, because it doesn't say when it's ready
+    visible: Saved openfitness-.*
+    timeout: 5000
+    optional: true
+- takeScreenshot: 72-where-to
+- tapOn:
+    point: 88%,13% # Save
+- extendedWaitUntil:
+    visible: Saved openfitness-.*\.db with .*
+    timeout: 20000
+- takeScreenshot: 73-saved
+
+# A new iPhone
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Restore a copy from another phone
+- tapOn: Restore a copy from another phone
+- runFlow: steps/files-iphone.yaml
+- takeScreenshot: 74-files
+- tapOn:
+    text: openfitness-.*, db, .*
+    point: 50%,25% # its icon, because nothing happens between that and the name
+# The question has to come up once the file picker is gone
+- extendedWaitUntil:
+    visible: Restore it
+    timeout: 20000
+- takeScreenshot: 75-restore-it
+- tapOn: Restore it
+- extendedWaitUntil:
+    visible: Breakfast.*
+    timeout: 30000
+- takeScreenshot: 76-restored
+- tapOn: Workouts(, tab.*)?
+- tapOn: History
+- assertVisible: .*Squat day.*
+- takeScreenshot: 77-restored-workouts
+
+# Workouts from Strong
+- tapOn: Today(, tab.*)?
+- tapOn: Settings
+- tapOn: Import from Strong
+- tapOn: Choose the file
+- runFlow: steps/files-iphone.yaml
+- tapOn:
+    text: strong, csv, .*
+    point: 50%,25%
+- extendedWaitUntil:
+    visible: Found 3 workouts
+    timeout: 20000
+- takeScreenshot: 78-found
+- scrollUntilVisible:
+    element: Import 3 workouts
+- tapOn: Import 3 workouts
+- scrollUntilVisible: # they're older than what was restored, so further down
+    element: .*Leg Day.*
+    timeout: 60000
+- takeScreenshot: 79-imported

@@ -9,6 +9,7 @@
     "postinstall": "node --no-warnings scripts/build-reference.ts --if-missing && node --no-warnings scripts/build-products.ts --if-missing",
     "start": "expo start",
     "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "foods": "node --no-warnings scripts/build-reference.ts",
     "products": "node --no-warnings scripts/build-products.ts",

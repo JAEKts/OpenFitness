@@ -16,6 +16,8 @@ on:
       - .maestro/**
       - scripts/one-day*.sh
       - .github/workflows/virtual-*.yml
+      - modules/*/ios/**
+      - modules/rest-timer/widget/**
   pull_request:
     paths-ignore: ['**.md', LICENSE]
   workflow_dispatch:

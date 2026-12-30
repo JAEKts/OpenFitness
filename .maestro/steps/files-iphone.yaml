@@ -1,0 +1,19 @@
+# Waits for an iPhone's file picker to show the files on the phone. The first time, it opens with the
+# latest files instead, and there are none yet.
+appId: io.github.jaekts.openfitness
+---
+- extendedWaitUntil:
+    visible: Recents # one of its tabs
+    timeout: 20000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible: On My iPhone
+    commands:
+      - tapOn:
+          text: Browse
+          index: -1
+- extendedWaitUntil:
+    visible: strong, csv, .*
+    timeout: 20000
+- waitForAnimationToEnd

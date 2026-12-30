@@ -1,11 +1,11 @@
 # OpenFitness
 
-An open source Android app that logs workouts, food and body weight in one place. From your food and your weigh-ins it works out how many calories you really burn, and checks every four weeks whether your target still fits. It works offline, needs no account and uses no Google services. Only one thing goes online, a barcode that isn't on the built-in list, and you can switch that off.
+An open source app for iPhone and Android that logs workouts, food and body weight in one place. From your food and your weigh-ins it works out how many calories you really burn, and checks every four weeks whether your target still fits. It works offline, needs no account and uses no Google services. Only one thing goes online, a barcode that isn't on the built-in list, and you can switch that off.
 
 What works now:
 
 - **Workouts.** Templates with their own weights and reps, last time's numbers beside every set, supersets, warm-up, drop and failure sets, and a history with a calendar and your records.
-- **Rest timer.** Starts when you tick a set and vibrates when it's over. The time left also shows on the lock screen and beside the camera, so the phone can stay locked.
+- **Rest timer.** Starts when you tick a set and vibrates when it's over. The time left also shows on the lock screen and beside the camera, in the Dynamic Island on an iPhone, so the phone can stay locked.
 - **Exercises.** 950 of them, from A to Z or by muscle group, most with instructions, and each with every set you've done. You can add your own.
 - **Calories.** A short setup works out how much to eat from your size, your walking, your workouts and your goal, and shows the sum. Or enter your own number. If you like, the days you train get more and the others less, with the same total for the week.
 - **Food.** 13,000 plain foods and 433,000 US products from USDA, stars for your favorites, meals you can name and order yourself, and a day measured against your calorie and macro targets, with total or net carbs.
@@ -42,6 +42,44 @@ Versions up to 0.2.11 had another ID, so newer ones install beside them, as a se
 
 [Obtainium](https://obtainium.imranr.dev), a free app, can do this for you: choose Add app and enter `https://github.com/JAEKts/OpenFitness`.
 
+## Install it on an iPhone
+
+There's no App Store version yet, so a Mac builds the app and puts it on the phone. That works with a free Apple account, but then only on your own iPhones, and [for 7 days at a time](https://developer.apple.com/support/compare-memberships). After that the app doesn't open until you install it again. What you logged stays on the phone.
+
+The Mac needs an M1 chip or newer and macOS 26.6 or later, and the iPhone needs iOS 17 or later. That's what Xcode 27 asks for.
+
+1. Install [Xcode](https://apps.apple.com/us/app/xcode/id497799835) from the Mac App Store and open it once. If it asks which platforms to install, pick iOS.
+2. In Xcode, go to Settings > Apple Accounts and sign in. Select your account and its team, click Manage Certificates, and add an Apple Development certificate with the + button.
+3. Connect the iPhone with a cable and tap Trust. On the Mac, go to Xcode > Open Developer Tool > Device Hub, select the phone and follow what it says.
+4. On the iPhone, turn on Developer Mode, in Settings under Privacy & Security. It only shows up there after step 3.
+5. Install [Homebrew](https://brew.sh), then run this in Terminal. At the end, pick your iPhone from the list. If "codesign" asks for a password, it's the one you log in to the Mac with.
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app
+sudo xcodebuild -license accept
+sudo xcodebuild -runFirstLaunch
+brew install node cocoapods
+git clone --branch iphone https://github.com/JAEKts/OpenFitness.git
+cd OpenFitness
+npm install
+npm run foods
+npm run products
+npm run ios -- --device --configuration Release
+```
+
+There's no project to open in Xcode yourself. The last command creates it, in the folder `ios`.
+
+The first time, the iPhone refuses to open the app. Allow it in Settings, under General > VPN & Device Management.
+
+To install a new version, or the same one after 7 days, run this in the project's folder. The signature is only renewed when the folder `ios` is made anew.
+
+```sh
+git pull
+npm install
+rm -rf ios
+npm run ios -- --device --configuration Release
+```
+
 ## Try your changes on a phone
 
 This runs the app inside Expo Go, Expo's free test app. Your computer has to stay on.
@@ -52,6 +90,10 @@ This runs the app inside Expo Go, Expo's free test app. Your computer has to sta
 2. On the phone, open Settings > About phone and tap Build number seven times. Then turn on USB debugging in Settings > System > Developer options.
 3. Unlock the phone, plug it in, and allow USB debugging. GrapheneOS ignores new USB connections while it's locked.
 4. Run `npm start` and press `a`. Expo installs Expo Go over USB, so you don't need the Play Store.
+
+**iPhone simulator**
+
+Install Xcode from the Mac App Store, run `npm start` and press `i`.
 
 ## Build it yourself
 
@@ -99,6 +141,8 @@ On either system, connect the phone as in steps 2 and 3 of "Try your changes on 
 npm run android -- --variant release
 ```
 
+For an iPhone, see [Install it on an iPhone](#install-it-on-an-iphone).
+
 ## How releases work
 
 Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs the tests, builds the food lists from USDA's files, builds the app, signs it and publishes it. Build 12 becomes version 0.2.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files alone don't start a build.
@@ -106,6 +150,8 @@ Pushing to `main` starts [the build](.github/workflows/android.yml). GitHub runs
 ### Try a change first
 
 In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](.maestro/packaged-food.yaml), [goes through a month of charts](.maestro/progress.yaml), [sets up training days, meals and a superset](.maestro/your-own-way.yaml), and [closes the app during a rest](.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+
+"Try it on a virtual iPhone" does the same on an iPhone, except for scanning a barcode, because a virtual iPhone has no camera. It runs on one of GitHub's Macs, so it can take a while to start.
 
 ### The signing key
 
@@ -166,8 +212,8 @@ When a label or a recipe changes, only today and later get the new numbers. If t
 | `src/db` | The database design and every query |
 | `src/lib` | Plain functions with no screens or database: dates, units, barcodes, search, wording |
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
-| `modules/rest-timer` | The phone's side of the rest timer, in Kotlin. The phone keeps the countdown going while the app sleeps |
-| `modules/barcode-camera` | The camera that reads barcodes, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader. It never saves a picture |
+| `modules/rest-timer` | The phone's side of the rest timer, in Kotlin and Swift. The phone keeps the countdown going while the app sleeps. On an iPhone, `widget` is what the lock screen and the Dynamic Island show |
+| `modules/barcode-camera` | The camera that reads barcodes, in Kotlin and Swift. On Android it uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader, and on an iPhone the one in iOS. It never saves a picture |
 | `data` | The exercise lists: the public one as it comes, and the common ones it lacks. Also the credits that are kept by hand |
 | `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the virtual phone test |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database. `node tests/demo-data.ts` makes a month of made-up data to restore in the app, for trying the charts |

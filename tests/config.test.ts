@@ -13,9 +13,10 @@ afterEach(() => {
 
 test('a build on GitHub gets its own rising version', () => {
   process.env.APP_BUILD = '12';
-  const { version, android } = resolve();
+  const { version, android, ios } = resolve();
   assert.equal(version, app.version.replace(/\d+$/, '12'));
   assert.equal(android?.versionCode, 12);
+  assert.equal(ios?.buildNumber, '12');
   assert.equal(android?.package, app.android.package, 'the rest of app.json is kept');
 });
 

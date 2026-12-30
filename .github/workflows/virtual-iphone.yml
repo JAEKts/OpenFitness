@@ -1,0 +1,111 @@
+# The same as "Try it on a virtual phone", on a virtual iPhone.
+#
+# It runs after every change to the branch "iphone". The pictures are at the bottom of the run's page.
+name: Try it on a virtual iPhone
+
+on:
+  push:
+    branches: [iphone]
+    paths-ignore: ['**.md', LICENSE]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_NO_TELEMETRY: 1
+  MAESTRO_CLI_NO_ANALYTICS: 1
+
+jobs:
+  # Everything that doesn't need a Mac
+  lists:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Keep USDA's files between builds
+        uses: actions/cache@v6
+        with:
+          path: data/usda
+          key: usda-${{ hashFiles('scripts/build-reference.ts') }}
+      - run: npm run foods
+      - name: Keep the product list between builds
+        id: products
+        uses: actions/cache@v6
+        with:
+          path: assets/products.db
+          key: products-${{ hashFiles('scripts/build-products.ts', 'scripts/product-names.ts', 'scripts/big-csv.ts', 'src/lib/serving.ts', 'src/lib/text.ts') }}
+      - if: steps.products.outputs.cache-hit != 'true'
+        run: npm run products
+      - name: Make up a month of data for the charts
+        run: node --no-warnings tests/demo-data.ts openfitness-demo.db
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lists
+          path: |
+            assets/*.db
+            openfitness-demo.db
+          if-no-files-found: error
+          retention-days: 1
+
+  try:
+    needs: lists
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          name: lists
+
+      - name: Create the iPhone project
+        run: npx expo prebuild --platform ios --no-install
+      - name: Keep the iPhone libraries between builds
+        uses: actions/cache@v6
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ hashFiles('package-lock.json', 'modules/*/ios/*.podspec') }}
+      - run: pod install
+        working-directory: ios
+      - name: Build the app
+        working-directory: ios
+        env:
+          NODE_ENV: production
+        run: >-
+          xcodebuild -workspace OpenFitness.xcworkspace -scheme OpenFitness -configuration Release
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          -quiet ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Get Maestro, which taps through the app
+        run: |
+          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          unzip -q maestro.zip -d "$RUNNER_TEMP"
+          rm maestro.zip
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Log one day in the app
+        run: bash scripts/one-day-iphone.sh ios/build/Build/Products/Release-iphonesimulator/OpenFitness.app results
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results
+          path: results
+          retention-days: 14

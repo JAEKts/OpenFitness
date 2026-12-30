@@ -8,6 +8,17 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F4F5F3",
     "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "io.github.jaekts.openfitness",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "NSCameraUsageDescription": "To read barcodes on food. The app never saves or sends a picture."
+      }
+    },
     "android": {
       "package": "io.github.jaekts.openfitness",
       "blockedPermissions": [

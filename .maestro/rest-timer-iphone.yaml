@@ -1,0 +1,74 @@
+# The rest timer outside the app on an iPhone: the time left in the Dynamic Island and on the lock screen,
+# and the buttons there. Maestro can't find those, so it goes by their place on an iPhone 17 Pro. Look at
+# the pictures too.
+appId: io.github.jaekts.openfitness
+---
+- launchApp:
+    clearState: true
+    permissions: # as on a new phone, where the app has to ask
+      notifications: unset
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Skip for now
+- tapOn: Skip for now
+- tapOn: Workouts(, tab.*)?
+- tapOn: Start an empty workout
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: bench press
+- tapOn: Bench Press \(Barbell\).*
+- takeScreenshot: 60-add-exercises
+- tapOn: Add 1 exercise
+- tapOn: Set 1 weight in .*
+- inputText: '95'
+- takeScreenshot: 61-number-keys
+- runFlow: steps/next-box.yaml
+- inputText: '12'
+- runFlow: steps/close-keyboard.yaml
+- repeat: # one set more than the rests below, because there's none after the last set
+    times: 2
+    commands:
+      - tapOn: Add set to Bench Press \(Barbell\)
+- tapOn:
+    text: Set 1 done
+    index: 0
+- extendedWaitUntil:
+    visible: Allow
+    timeout: 5000
+    optional: true # it remembers the answer when another flow came first
+- takeScreenshot: 62-may-it-notify
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
+- assertVisible: Skip the rest
+- takeScreenshot: 63-resting
+
+# In the Dynamic Island, small and then pressed open
+- pressKey: Home
+- takeScreenshot: 64-dynamic-island
+- longPressOn:
+    point: 50%, 4%
+- takeScreenshot: 65-dynamic-island-open
+- tapOn:
+    point: 29%, 16% # +30 s
+- takeScreenshot: 66-half-a-minute-more
+- pressKey: Home
+- longPressOn:
+    point: 50%, 4%
+- tapOn:
+    point: 71%, 16% # Skip
+- takeScreenshot: 67-skipped
+- launchApp:
+    stopApp: false
+- assertNotVisible: Skip the rest
+
+# On the lock screen. The first press turns the screen off, the second one back on.
+- tapOn: Set 2 done
+- assertVisible: Skip the rest
+- pressKey: Lock
+- pressKey: Lock
+- takeScreenshot: 68-lock-screen

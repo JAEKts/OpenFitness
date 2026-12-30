@@ -40,6 +40,16 @@ appId: io.github.jaekts.openfitness
       platform: iOS
     commands:
       - launchApp
+      # Now and then on iOS 27, Maestro doesn't notice that the app is open
+      - extendedWaitUntil:
+          visible: Breakfast.*
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: Breakfast.*
+          commands:
+            - launchApp
 - extendedWaitUntil:
     visible: Breakfast.*
     timeout: 30000

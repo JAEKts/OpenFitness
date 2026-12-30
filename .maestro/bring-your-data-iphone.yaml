@@ -46,6 +46,7 @@ appId: io.github.jaekts.openfitness
 - tapOn:
     text: openfitness-.*, db, .*
     point: 50%,25% # its icon, because nothing happens between that and the name
+    retryTapIfNoChange: true # the first tap can come before the screen is ready for it
 # The question has to come up once the file picker is gone
 - extendedWaitUntil:
     visible: Restore it
@@ -70,6 +71,7 @@ appId: io.github.jaekts.openfitness
 - tapOn:
     text: strong, csv, .*
     point: 50%,25%
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: Found 3 workouts
     timeout: 20000

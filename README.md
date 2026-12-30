@@ -19,17 +19,15 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/today-dark.png">
-    <img src="docs/pictures/today.png" width="30%" alt="Today: 1,356 of 2,850 calories eaten, a plate each for protein, carbs and fat, then breakfast and lunch, and a plus button to add food">
+    <img src="docs/pictures/today.png" width="32%" alt="Today: 1,356 of 2,850 calories eaten, a plate each for protein, carbs and fat, then breakfast and lunch, and a plus button to add food">
   </picture>
-  &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/workout-dark.png">
-    <img src="docs/pictures/workout.png" width="30%" alt="A workout: three sets of bench press beside last time's numbers, two of them ticked, and a rest timer counting down">
+    <img src="docs/pictures/workout.png" width="32%" alt="A workout: three sets of bench press beside last time's numbers, two of them ticked, and a rest timer counting down">
   </picture>
-  &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/progress-dark.png">
-    <img src="docs/pictures/progress.png" width="30%" alt="Progress: twelve weeks of strength, calories, protein, body weight and burn on one timeline">
+    <img src="docs/pictures/progress.png" width="32%" alt="Progress: twelve weeks of strength, calories, protein, body weight and burn on one timeline">
   </picture>
 </p>
 
@@ -55,12 +53,11 @@ Those versions had another ID, so newer ones install beside them, as a separate 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/add-food-dark.png">
-    <img src="docs/pictures/add-food.png" width="30%" alt="Add food: what you had lately with a plus beside each, and a line that says Added to today, with Undo">
+    <img src="docs/pictures/add-food.png" width="32%" alt="Add food: what you had lately with a plus beside each, and a line that says Added to today, with Undo">
   </picture>
-  &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/recipe-dark.png">
-    <img src="docs/pictures/recipe.png" width="30%" alt="A recipe for chicken and rice: 660 calories in a serving, its ingredients, how many servings it makes and what it weighs when it's done">
+    <img src="docs/pictures/recipe.png" width="32%" alt="A recipe for chicken and rice: 660 calories in a serving, its ingredients, how many servings it makes and what it weighs when it's done">
   </picture>
 </p>
 
@@ -75,12 +72,11 @@ Those versions had another ID, so newer ones install beside them, as a separate 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/history-dark.png">
-    <img src="docs/pictures/history.png" width="30%" alt="History: a calendar with the workout days filled in, and below it each workout with its best sets and records">
+    <img src="docs/pictures/history.png" width="32%" alt="History: a calendar with the workout days filled in, and below it each workout with its best sets and records">
   </picture>
-  &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/exercise-dark.png">
-    <img src="docs/pictures/exercise.png" width="30%" alt="Bench press: the best set, the estimated one-rep max and its chart over three months">
+    <img src="docs/pictures/exercise.png" width="32%" alt="Bench press: the best set, the estimated one-rep max and its chart over three months">
   </picture>
 </p>
 
@@ -109,12 +105,11 @@ Those versions had another ID, so newer ones install beside them, as a separate 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/burn-dark.png">
-    <img src="docs/pictures/burn.png" width="30%" alt="Your real burn: the estimate as a line with its likely range, next to what was eaten and the target, and a line that says 6 days were left out">
+    <img src="docs/pictures/burn.png" width="32%" alt="Your real burn: the estimate as a line with its likely range, next to what was eaten and the target, and a line that says 6 days were left out">
   </picture>
-  &nbsp;
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/check-dark.png">
-    <img src="docs/pictures/check.png" width="30%" alt="The four-week check: you burn about 2,630 calories a day, so your target of 2,850 still fits">
+    <img src="docs/pictures/check.png" width="32%" alt="The four-week check: you burn about 2,630 calories a day, so your target of 2,850 still fits">
   </picture>
 </p>
 

@@ -473,7 +473,9 @@ type ExerciseProps = { title: string; points: Point[]; show: (value: number) => 
 
 /** One of the numbers an exercise has, workout by workout. */
 export function ExerciseChart({ title, points, show }: ExerciseProps) {
-  const [from, to] = [points[0]!.day, today()];
+  const [first, to] = [points[0]!.day, today()];
+  // A little room before the first dot, or half of it would be off the chart.
+  const from = addDays(first, -Math.ceil((dayNumber(to) - dayNumber(first)) / 60));
   const placed = points.map(({ day, value }) => ({ day, at: noon(day), value }));
   const span: Span = { from, to, step: 'day' };
   const highest = Math.max(...points.map(({ value }) => value));
@@ -487,8 +489,8 @@ export function ExerciseChart({ title, points, show }: ExerciseProps) {
         { kind: 'dots', colour: 'ink', points: placed, size: points.length > 40 ? 2 : 3.5 },
       ],
       read: (day) => {
-        const point = upTo(placed, day);
-        return point ? { text: show(point.value), at: point.at, value: point.value, day: point.day } : null;
+        const point = upTo(placed, day) ?? placed[0]!;
+        return { text: show(point.value), at: point.at, value: point.value, day: point.day };
       },
     },
     highest * 0.1,

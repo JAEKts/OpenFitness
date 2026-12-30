@@ -138,11 +138,22 @@ appId: io.github.jaekts.openfitness
 - tapOn:
     text: Set 1 done
     index: 0
-# The first rest makes Android ask whether the app may show notifications.
+# The first rest makes the phone ask whether the app may show notifications. A virtual iPhone with iOS 27
+# has already said yes.
 - extendedWaitUntil:
-    visible: Allow
+    visible: Allow|Skip the rest
     timeout: 10000
-- tapOn: Allow
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Allow
+- runFlow:
+    when:
+      platform: iOS
+      visible: Allow
+    commands:
+      - tapOn: Allow
 - assertVisible: .*Set 2, 95 lb × 12.*
 - assertVisible: Skip the rest
 - takeScreenshot: 14-resting

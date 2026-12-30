@@ -71,4 +71,5 @@ appId: io.github.jaekts.openfitness
 - assertVisible: Skip the rest
 - pressKey: Lock
 - pressKey: Lock
+- waitForAnimationToEnd # the timer appears a moment after the screen comes on
 - takeScreenshot: 68-lock-screen

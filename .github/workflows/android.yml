@@ -13,11 +13,12 @@ on:
     paths-ignore: # changes that don't reach the app
       - '**.md'
       - LICENSE
+      - docs/**
       - .maestro/**
       - scripts/one-day*.sh
       - .github/workflows/virtual-*.yml
   pull_request:
-    paths-ignore: ['**.md', LICENSE]
+    paths-ignore: ['**.md', LICENSE, docs/**]
   workflow_dispatch:
 
 permissions:
@@ -56,7 +57,7 @@ jobs:
           if [ -n "$SIGNING_KEY" ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning title=Built, but not released::There is no signing key yet. See 'The signing key' in the README."
+            echo "::warning title=Built, but not released::There is no signing key yet. See 'The signing key' in docs/development.md."
           fi
 
       - uses: actions/download-artifact@v8

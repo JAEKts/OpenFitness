@@ -1,0 +1,87 @@
+# Goes to each page that's in the README and takes its picture. docs/pictures/take.sh runs it, twice: in
+# light and in dark mode. It leaves the app the way it was, so the second time goes the same.
+appId: io.github.jaekts.openfitness
+---
+- launchApp
+- extendedWaitUntil:
+    visible: .*of 2,850 kcal.*
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: today
+
+- tapOn: Add food
+- tapOn: Add .* of Almonds, unsalted
+- extendedWaitUntil:
+    visible: 'Added to today: Almonds, unsalted'
+    timeout: 5000
+- takeScreenshot: add-food
+- tapOn: Undo
+- extendedWaitUntil:
+    notVisible: Undone
+    timeout: 15000
+- tapOn: Back
+
+- tapOn: Continue Push
+- tapOn:
+    text: Set 2 done
+    index: 0
+- extendedWaitUntil:
+    visible: Skip the rest
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: workout
+# The timer's card outside the app
+- pressKey: Home
+- swipe:
+    start: 50%, 0%
+    end: 50%, 70%
+- waitForAnimationToEnd
+- takeScreenshot: rest-card
+- pressKey: Back
+- launchApp:
+    stopApp: false
+- tapOn: Skip the rest
+- tapOn:
+    text: Set 2 done
+    index: 0
+- tapOn: Back
+
+- openLink: openfitness:///progress
+- extendedWaitUntil:
+    visible: Strength
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: progress
+# Slow enough that the page stops where the finger does, with the burn chart at the top
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          start: 50%, 78%
+          end: 50%, 40%
+          duration: 3000
+- waitForAnimationToEnd
+- takeScreenshot: burn
+- openLink: openfitness:///check-in
+- assertVisible: You burn about
+- waitForAnimationToEnd
+- takeScreenshot: check
+- tapOn: Back
+- openLink: openfitness:///workouts?view=exercises
+- tapOn: Bench Press \(Barbell\), Chest.*
+- assertVisible: One-rep max
+- waitForAnimationToEnd
+- takeScreenshot: exercise
+- tapOn: Back
+- openLink: openfitness:///workouts?view=history
+- tapOn: Show calendar
+- waitForAnimationToEnd
+- takeScreenshot: history
+- tapOn: Hide calendar
+- openLink: openfitness:///food
+- tapOn: Recipes
+- tapOn: Change Chicken and rice
+- assertVisible: Servings it makes
+- waitForAnimationToEnd
+- takeScreenshot: recipe
+- tapOn: Back

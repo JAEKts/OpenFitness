@@ -1,11 +1,12 @@
-import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
+import { useLeaveGuard } from '@/components/leave-guard';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
 import { TextBox } from '@/components/text-box';
-import { Button, CheckRow, Choice, Header, Page, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, Choice, Header, Notices, Page, Rule, Txt } from '@/components/ui';
 import { getFood, newestVersion } from '@/db/foods';
 import { daysLoggedBefore, getNutrients, insertFood, type NewFood, removeFood, replaceFood } from '@/db/own-foods';
 import { readBarcode, showBarcode } from '@/lib/barcode';
@@ -13,6 +14,7 @@ import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { labelLines, misfitText, tooMuchText } from '@/lib/label';
 import { useQuery, useSave } from '@/state/database';
+import { isLarge, useZoom } from '@/theme';
 
 /**
  * A new food, with what's known about it already. Or a `food` that gets changed, with `earlier` when
@@ -65,17 +67,7 @@ export default function FoodForm() {
   const [removing, setRemoving] = useState(false);
 
   // A label is a lot of typing, so leaving halfway has to be on purpose.
-  const typed = JSON.stringify([name, brand, barcode, basis, serving, size, unit, values]);
-  const [untouched] = useState(typed);
-  const [isDone, setIsDone] = useState(false);
-  const [goOn, setGoOn] = useState<(() => void) | null>(null);
-  const letGo = usePreventRemove(typed !== untouched && !isDone, ({ repeat }) => setGoOn(() => repeat));
-  function leave(how: () => void) {
-    setGoOn(null);
-    setIsDone(true);
-    letGo();
-    how();
-  }
+  const { leave, question } = useLeaveGuard([name, brand, barcode, basis, serving, size, unit, values]);
 
   /** The boxes from top to bottom, so the keyboard's button can go through them without scrolling. */
   const boxes = useRef<(TextInputInstance | null)[]>([]);
@@ -93,7 +85,8 @@ export default function FoodForm() {
   const notes = [isSolid ? tooMuchText(macros, amount, unit) : null, misfitText(macros)].filter(
     (note) => note !== null,
   );
-  const canSave = name.trim() !== '' && macros.kcal !== null && !wrongCode;
+  const missing = [name.trim() === '' && 'a name', macros.kcal === null && 'the calories'].filter(Boolean);
+  const canSave = missing.length === 0 && !wrongCode;
 
   function confirm() {
     if (!canSave) return;
@@ -178,7 +171,9 @@ export default function FoodForm() {
       <Rule />
 
       <View style={styles.section}>
-        <Txt kind="section">The numbers are for</Txt>
+        <Txt kind="section" heading>
+          The numbers are for
+        </Txt>
         <Choice
           options={[
             { value: 'serving', label: 'One serving' },
@@ -248,11 +243,11 @@ export default function FoodForm() {
             </Txt>
           </Field>
         ))}
-        {notes.map((note) => (
-          <Txt key={note} accessibilityLiveRegion="polite">
-            {note}
-          </Txt>
-        ))}
+        <Notices>
+          {notes.map((note) => (
+            <Txt key={note}>{note}</Txt>
+          ))}
+        </Notices>
         <Txt quiet>Only the calories have to be filled in. What you leave empty counts as unknown, not as zero.</Txt>
       </View>
 
@@ -265,6 +260,7 @@ export default function FoodForm() {
             onChange={setEveryDay}
           />
         )}
+        {missing.length > 0 && <Txt quiet>It still needs {missing.join(' and ')}.</Txt>}
         <Button label={food ? 'Save changes' : 'Save food'} disabled={!canSave} onPress={confirm} />
         {isOwn && (
           <Button look="outlined" icon="trash-outline" label="Remove from my foods" onPress={() => setRemoving(true)} />
@@ -287,22 +283,16 @@ export default function FoodForm() {
         />
         <Button look="outlined" label="Keep it" onPress={() => setRemoving(false)} />
       </Sheet>
-      <Sheet
-        open={goOn !== null}
-        onClose={() => setGoOn(null)}
-        title="Leave without saving?"
-        text="What you typed in here will be gone.">
-        <Button label="Keep typing" onPress={() => setGoOn(null)} />
-        <Button look="outlined" label="Leave" onPress={() => goOn && leave(goOn)} />
-      </Sheet>
+      {question}
     </Page>
   );
 }
 
 function Field({ label, isPart = false, children }: { label: string; isPart?: boolean; children: ReactNode }) {
+  const isTall = isLarge(useZoom());
   return (
-    <View style={styles.field}>
-      <Txt style={[styles.grow, isPart && styles.part]}>{label}</Txt>
+    <View style={[styles.field, isTall && styles.tall]}>
+      <Txt style={[isTall ? styles.over : styles.grow, isPart && styles.part]}>{label}</Txt>
       {children}
     </View>
   );
@@ -312,10 +302,13 @@ const styles = StyleSheet.create({
   section: { gap: 10, paddingVertical: 18 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
+  // With large text, there's no room for a label beside its box.
+  tall: { flexWrap: 'wrap', rowGap: 4 },
+  over: { flexBasis: '100%' },
   // Fiber and sugars are a part of the carbs above them, and indented like on the label.
   part: { paddingLeft: 18 },
   wide: { flex: 2.4 },
   box: { width: 96 },
-  unit: { width: 34 },
+  unit: { minWidth: 34 },
   actions: { gap: 12, paddingTop: 4 },
 });

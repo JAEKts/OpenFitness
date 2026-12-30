@@ -76,13 +76,15 @@ export default function AddExercises() {
         </View>
       )}
       <Sheet open={creating !== null} onClose={() => setCreating(null)} title={creating ?? ''}>
-        <Txt kind="section">Muscle group</Txt>
+        <Txt kind="section" heading>
+          Muscle group
+        </Txt>
         <Choice
           options={(Object.keys(musclesIn) as MuscleGroup[]).map((name) => ({ value: name, label: name }))}
           value={group}
           onChange={(name) => setGroup(name === group ? '' : name)}
         />
-        <Txt kind="section" style={styles.question}>
+        <Txt kind="section" heading style={styles.question}>
           What do you log for it?
         </Txt>
         {(Object.keys(trackingLabel) as Tracking[]).map((tracking) => (

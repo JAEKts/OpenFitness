@@ -13,7 +13,7 @@ import type { Point } from '@/lib/trend';
 import { capital } from '@/lib/text';
 import { convertWeight, type WeightUnit } from '@/lib/units';
 import { firstWeekday } from '@/lib/weekdays';
-import { useTheme } from '@/theme';
+import { useTheme, useZoom } from '@/theme';
 
 /** The dates every chart on the page covers. */
 export type Span = { from: Day; to: Day; step: Step };
@@ -39,22 +39,22 @@ const dayUnder = (start: Day, { step, to }: Span): Day => {
 const upTo = <T extends { day: Day }>(points: T[], day: Day | null): T | undefined =>
   (day === null ? points : points.filter((point) => point.day <= day)).at(-1);
 
-type FoodStep = { start: Day; at: number; full: boolean } & Record<'kcal' | 'protein' | 'carbs' | 'fat', number>;
+type FoodStep = { start: Day; at: number; counts: boolean } & Record<'kcal' | 'protein' | 'carbs' | 'fat', number>;
 
 /**
- * One bar for each day, or the average day of each week. Averages leave out days that weren't ticked as
- * fully logged, unless a week has no others. Those bars are drawn faint.
+ * One bar for each day, or the average day of each week. Averages leave out today and the odd days,
+ * unless a week has no others. Those bars are drawn faint.
  */
 export function foodSteps(days: FoodDay[], { step }: Span): FoodStep[] {
   const groups = groupBy(days, ({ day }) => barOf(day, step));
   return [...groups].map(([start, all]) => {
-    const full = all.filter((day) => day.full);
-    const used = full.length > 0 ? full : all;
+    const counting = all.filter((day) => day.counts);
+    const used = counting.length > 0 ? counting : all;
     const mean = (name: 'kcal' | 'protein' | 'carbs' | 'fat') => average(used.map((day) => day[name]))!;
     return {
       start,
       at: middle(start, step),
-      full: full.length > 0,
+      counts: counting.length > 0,
       kcal: mean('kcal'),
       protein: mean('protein'),
       carbs: mean('carbs'),
@@ -115,7 +115,7 @@ const foodRow = (
     height,
     tick: (value) => showNumber(value),
     marks: [
-      { kind: 'bars', colour, bars: steps.map(({ at, full, ...step }) => ({ at, value: step[name], faint: !full })) },
+      { kind: 'bars', colour, bars: steps.map((step) => ({ at: step.at, value: step[name], faint: !step.counts })) },
       targetLine(targets, name, span),
     ],
     read: (day) => {
@@ -237,7 +237,7 @@ export function BurnChart({ span, estimates, food, targets }: BurnProps) {
   const burn = estimates.filter(({ day }) => day >= span.from);
   // By week at the least: single days of eating jump about far more than burn does.
   const eaten = foodSteps(food, { ...span, step: span.step === 'day' ? 'week' : span.step }).filter(
-    ({ full, at }) => full && at >= dayNumber(span.from),
+    ({ counts, at }) => counts && at >= dayNumber(span.from),
   );
   const target = targetLine(targets, 'kcal', span);
   const hasTarget = target.kind === 'line' && target.points.length > 0;
@@ -312,7 +312,7 @@ export function WeightChart({ span, weighIns, trend, unit, goal }: WeightProps) 
         }))
       : [];
   const row = weightRow('Trend', trend, unit, span, 160, [
-    { kind: 'dots', colour: 'steel', points: shown.map(({ day, value }) => ({ at: noon(day), value: inUnit(value) })) },
+    { kind: 'dots', colour: 'edge', points: shown.map(({ day, value }) => ({ at: noon(day), value: inUnit(value) })) },
     { kind: 'line', colour: 'ink', dashed: true, points: pace },
   ]);
   return (
@@ -348,7 +348,7 @@ export function FoodCharts({ span, steps, targets, carbsName }: FoodProps) {
     colour,
     bars: stacked.map((step) => {
       const [under, value] = edges(step);
-      return { at: step.at, under, value, faint: !step.full, capped: colour === 'yellow' };
+      return { at: step.at, under, value, faint: !step.counts, capped: colour === 'yellow' };
     }),
   });
   const calories = barRow(
@@ -375,9 +375,14 @@ export function FoodCharts({ span, steps, targets, carbsName }: FoodProps) {
     foodRow(carbsName, 'carbs', 'blue', steps, targets, span, 52),
     foodRow('Fat', 'fat', 'yellow', steps, targets, span, 52),
   ];
+  const faint = steps.filter(({ counts }) => !counts);
+  const isToday = span.step === 'day' && faint.at(-1)?.start === span.to;
   const notes = [
     span.step === 'day' ? null : `Each bar is the average day of a ${span.step}.`,
-    steps.some(({ full }) => !full) ? 'Faint bars aren’t ticked as fully logged.' : null,
+    isToday ? 'Today is faint because it isn’t over yet.' : null,
+    faint.length > (isToday ? 1 : 0)
+      ? `${isToday ? 'The other faint' : 'Faint'} bars are left out of your burn.`
+      : null,
     targets.length > 0 ? 'The dashed lines are your targets.' : null,
   ];
   return (
@@ -400,6 +405,7 @@ type TrainingProps = {
 /** How often you trained, how much you lifted, and which muscles got the sets. */
 export function TrainingCharts({ span, days, muscles, unit }: TrainingProps) {
   const theme = useTheme();
+  const zoom = useZoom();
   const step: Step = span.step === 'month' ? 'month' : 'week';
   const starts = stepsBetween(span.from, span.to, step, firstWeekday);
   const groups = groupBy(days, ({ day }) => barOf(day, step));
@@ -443,13 +449,13 @@ export function TrainingCharts({ span, days, muscles, unit }: TrainingProps) {
               accessible
               accessibilityLabel={`${capital(muscle)}, ${showNumber(sets / weeks, 1)} sets a week`}
               style={styles.muscle}>
-              <Txt kind="small" style={styles.muscleName}>
+              <Txt kind="small" style={{ width: 92 * zoom }}>
                 {capital(muscle)}
               </Txt>
               <View style={styles.track}>
                 <View style={[styles.bar, { width: `${(sets / most) * 100}%`, backgroundColor: theme.ink }]} />
               </View>
-              <Txt kind="small" style={styles.sets}>
+              <Txt kind="small" style={[styles.sets, { minWidth: 34 * zoom }]}>
                 {showNumber(sets / weeks, 1)}
               </Txt>
             </View>
@@ -489,7 +495,14 @@ export function ExerciseChart({ title, points, show }: ExerciseProps) {
     4,
   );
   return (
-    <TimeChart {...span} rows={[row]} latest="Last time" spoken={`${spoken([row])}, highest ${show(highest)}`} hint />
+    <TimeChart
+      {...span}
+      rows={[row]}
+      stops={points.map(({ day }) => day)}
+      latest="Last time"
+      spoken={`${spoken([row])}, highest ${show(highest)}`}
+      hint
+    />
   );
 }
 
@@ -509,7 +522,7 @@ function Keys({ keys }: { keys: Key[] }) {
             )}
             {look === 'band' && <Rect width={20} height={12} fill={theme.steel} fillOpacity={0.3} />}
             {look === 'dot' && <Path d="M6 6a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" fill={theme.quiet} />}
-            {look === 'faintDot' && <Path d="M7 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" fill={theme.steel} />}
+            {look === 'faintDot' && <Path d="M7 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" fill={theme.edge} />}
           </Svg>
           <Txt kind="small" quiet>
             {label}
@@ -526,8 +539,7 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '600' },
   muscles: { gap: 6, paddingTop: 8 },
   muscle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 },
-  muscleName: { width: 92 },
   track: { flex: 1 },
   bar: { height: 12, borderTopRightRadius: 3, borderBottomRightRadius: 3, minWidth: 2 },
-  sets: { width: 34, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  sets: { fontVariant: ['tabular-nums'], textAlign: 'right' },
 });

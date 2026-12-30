@@ -8,6 +8,9 @@ import {
   leaveSuperset,
   moveExercise,
   removeExercise,
+  removeSet,
+  restoreExercise,
+  restoreSet,
   tickSet,
 } from '../src/db/sets.ts';
 import {
@@ -63,6 +66,29 @@ test('exercises join and leave a superset', () => {
   assert.equal(show(), 'a (b e) c');
   removeExercise(db, 'template', rows.e!);
   assert.equal(show(), 'a b c', 'one exercise isn’t a superset');
+});
+
+test('a removed exercise goes back where it was', () => {
+  const { db, template, ids, rows, show } = plan();
+  joinNext(db, 'template', rows.b!);
+  assert.equal(show(), 'a (b c) d e');
+  const before = removeExercise(db, 'template', rows.c!);
+  assert.equal(show(), 'a b d e', 'one exercise isn’t a superset');
+  restoreExercise(db, 'template', rows.c!, before);
+  assert.equal(show(), 'a (b c) d e');
+
+  // With something added in the meantime, that stays too.
+  const again = removeExercise(db, 'template', rows.a!);
+  addExercise(db, 'template', template, ids[0]!);
+  assert.equal(show(), '(b c) d e a');
+  restoreExercise(db, 'template', rows.a!, again);
+  assert.equal(show(), 'a (b c) d e a');
+
+  const [first] = getExercises(db, 'template', template);
+  removeSet(db, 'template', first!.sets[0]!.id);
+  assert.equal(getExercises(db, 'template', template)[0]!.sets.length, 0);
+  restoreSet(db, 'template', first!.sets[0]!.id);
+  assert.deepEqual(getExercises(db, 'template', template)[0], first);
 });
 
 test('a superset moves as one, and its exercises can trade places', () => {

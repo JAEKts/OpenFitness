@@ -12,7 +12,13 @@ type Props = {
   back?: boolean;
   children: ReactNode;
   /** The button that goes on. Without one, the page has its own. */
-  next?: { label?: string; disabled: boolean; onPress: () => void };
+  next?: {
+    label?: string;
+    disabled: boolean;
+    /** What still has to be filled in: "age and height". */
+    missing?: string;
+    onPress: () => void;
+  };
   /** Ways around the setup, under the button. */
   others?: ReactNode;
 };
@@ -42,6 +48,7 @@ export function SetupPage({ step, title, back = true, children, next, others }: 
       <View style={styles.content}>
         {children}
         {next && <Button label={next.label ?? 'Next'} disabled={next.disabled} onPress={next.onPress} />}
+        {next?.disabled && next.missing && <Txt quiet>Still to fill in: {next.missing}.</Txt>}
         {others}
       </View>
     </Page>
@@ -68,5 +75,5 @@ const styles = StyleSheet.create({
   plate: { flex: 1, height: 26, borderRadius: 4 },
   content: { gap: 18, paddingTop: 8 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  label: { flex: 1 },
+  label: { flexGrow: 1, flexShrink: 1 },
 });

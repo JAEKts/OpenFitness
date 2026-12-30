@@ -139,7 +139,7 @@ export default function ExercisePage() {
         />
       )}
 
-      <Txt kind="section" accessibilityRole="header" style={styles.heading}>
+      <Txt kind="section" heading style={styles.heading}>
         Your sets
       </Txt>
       {past.length === 0 && <Txt quiet>Nothing yet. Every time you do this exercise, its sets show up here.</Txt>}
@@ -170,7 +170,7 @@ export default function ExercisePage() {
 
       {instructions && (
         <>
-          <Txt kind="section" accessibilityRole="header" style={styles.heading}>
+          <Txt kind="section" heading style={styles.heading}>
             How to do it
           </Txt>
           {instructions.split('\n').map((step, i) => (

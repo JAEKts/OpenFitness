@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useIsFocused } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
+import { MealButton } from '@/components/meal-button';
 import { SearchBox } from '@/components/search-box';
 import { Button, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
 import {
@@ -17,8 +19,10 @@ import { canGoIn } from '@/db/recipes';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { useQuery } from '@/state/database';
+import { useLogFood } from '@/state/log-food';
+import { useLogTarget } from '@/state/log-target';
 import { useKeepProduct, useProductSearch } from '@/state/products';
-import { gutter, useTheme } from '@/theme';
+import { gutter, isLarge, useTheme, useZoom } from '@/theme';
 
 type Kind = 'recent' | 'favorite' | 'custom' | 'recipe';
 const kinds: { value: Kind; label: string }[] = [
@@ -42,32 +46,54 @@ const first = 6;
 /** The most that one search finds of each kind. */
 const most = 60;
 
+/**
+ * Logging a food makes it the most recent one, but it doesn't jump to the top while you're on the page:
+ * the next one you want to tap would move away from under your finger.
+ */
+function useSteadyOrder(foods: FoodResult[], list: string): FoodResult[] {
+  const focused = useIsFocused();
+  const [seen, setSeen] = useState({ list: '', ids: [] as string[] });
+  if (focused && seen.list !== list) setSeen({ list, ids: foods.map(({ id }) => id) });
+  if (!focused && seen.list !== '') setSeen({ list: '', ids: [] });
+  if (seen.list !== list) return foods;
+  const place = new Map(seen.ids.map((id, i) => [id, i]));
+  return [...foods].sort((a, b) => (place.get(a.id) ?? -1) - (place.get(b.id) ?? -1));
+}
+
 type Props = {
   title: string;
-  /** Where the food goes, such as "Lunch". */
-  note?: string;
   back?: boolean;
   /** The recipe that gets it. Without one, it goes in the diary. */
   recipe?: string;
 };
 
 /** Every way to a food: search, a barcode, what you had before, your own foods and your recipes. */
-export function FoodPage({ title, note, back, recipe }: Props) {
+export function FoodPage({ title, back, recipe }: Props) {
   const theme = useTheme();
+  // With large text, the title and the meal don't fit next to each other.
+  const isTall = isLarge(useZoom());
   const keep = useKeepProduct();
+  const logFood = useLogFood();
+  const { mealId, logged } = useLogTarget();
   const [text, setText] = useState('');
   const [kind, setKind] = useState<Kind>('recent');
   const [expanded, setExpanded] = useState<string[]>([]);
+  // After a food from the search is logged, the next one starts with an empty box.
+  const [seen, setSeen] = useState(logged);
+  if (seen !== logged) {
+    setSeen(logged);
+    setText('');
+  }
   const search = useDeferredValue(text.trim());
   const into = recipe === undefined ? {} : { recipe };
 
-  const { count, own, foods } = useQuery(
+  const { count, all, foods } = useQuery(
     ({ db, ref }) => {
       // A dish can't be an ingredient of itself.
       const fits = ({ id }: FoodResult) => recipe === undefined || canGoIn(db, id, recipe);
       return {
         count: foodCount(ref),
-        own: (search
+        all: (search
           ? searchOwnFoods(db, search)
           : kind === 'recent'
             ? recentFoods(db)
@@ -80,6 +106,7 @@ export function FoodPage({ title, note, back, recipe }: Props) {
     },
     [search, kind, recipe],
   );
+  const own = useSteadyOrder(all, search || kind);
   const found = useProductSearch(search, most);
   const products = found?.filter(({ barcode }) => !own.some((food) => food.barcode === barcode)) ?? [];
   const isLooking = found === null && search.length >= 3;
@@ -99,6 +126,8 @@ export function FoodPage({ title, note, back, recipe }: Props) {
   }
   const isEmpty = sections.every(({ data }) => data.length === 0);
   const canEdit = search === '' && (kind === 'custom' || kind === 'recipe');
+  /** One tap logs what you had last time. In a recipe, that isn't how much goes in. */
+  const canAdd = recipe === undefined && !canEdit;
 
   async function pick(food: FoodResult) {
     // Packaged food is copied from the list first, like any food that gets logged.
@@ -125,8 +154,9 @@ export function FoodPage({ title, note, back, recipe }: Props) {
       header={
         <>
           <Header title={title} back={back}>
-            {note !== undefined && <Txt quiet>{note}</Txt>}
+            {recipe === undefined && !isTall && <MealButton />}
           </Header>
+          {recipe === undefined && isTall && <MealButton />}
           <View style={styles.top}>
             <View style={styles.grow}>
               <SearchBox label="Search foods" value={text} onChange={setText} />
@@ -151,6 +181,7 @@ export function FoodPage({ title, note, back, recipe }: Props) {
             // USDA's plain foods are all for 100 g, which their heading says already.
             showPer={section.key !== 'foods'}
             onPress={() => pick(item)}
+            onAdd={canAdd && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
             onEdit={
               !canEdit
                 ? undefined
@@ -178,7 +209,7 @@ export function FoodPage({ title, note, back, recipe }: Props) {
         }
         renderSectionHeader={({ section }) =>
           section.data.length === 0 ? null : (
-            <View style={[styles.heading, canEdit && styles.besideEdit]}>
+            <View style={[styles.heading, (canEdit || (canAdd && section.key === 'own')) && styles.besideButton]}>
               <Txt kind="small" quiet style={styles.grow}>
                 {section.title}
               </Txt>
@@ -221,14 +252,23 @@ export function FoodPage({ title, note, back, recipe }: Props) {
   );
 }
 
-type RowProps = { food: FoodResult; showPer: boolean; onPress: () => void; onEdit?: () => void };
+type RowProps = {
+  food: FoodResult;
+  showPer: boolean;
+  onPress: () => void;
+  onAdd?: () => void;
+  onEdit?: () => void;
+};
 
-function FoodRow({ food, showPer, onPress, onEdit }: RowProps) {
+function FoodRow({ food, showPer, onPress, onAdd, onEdit }: RowProps) {
   const detail = [food.detail, showPer && food.per].filter(Boolean).join(', ');
+  const kcal = food.kcal === null ? 'calories unknown' : `${showNumber(food.kcal)} calories`;
   return (
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={[food.name, detail, showPer ? kcal : `${kcal} in 100 g`].filter(Boolean).join(', ')}
+        accessibilityHint={onAdd && 'Opens it, so you can change how much'}
         onPress={onPress}
         style={({ pressed }) => [styles.food, pressed && styles.pressed]}>
         <View style={styles.grow}>
@@ -241,6 +281,7 @@ function FoodRow({ food, showPer, onPress, onEdit }: RowProps) {
         </View>
         <Txt style={styles.number}>{food.kcal === null ? '–' : showNumber(food.kcal)}</Txt>
       </Pressable>
+      {onAdd && <IconButton label={`Add ${food.per} of ${food.name}`} icon="add" onPress={onAdd} />}
       {onEdit && <IconButton label={`Change ${food.name}`} icon="create-outline" onPress={onEdit} />}
     </View>
   );
@@ -257,10 +298,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  list: { paddingHorizontal: gutter, paddingBottom: 32 },
+  // Room to scroll the last food clear of the line that says what was just added.
+  list: { paddingHorizontal: gutter, paddingBottom: 96 },
   heading: { flexDirection: 'row', paddingTop: 12, paddingBottom: 6 },
-  // Keeps the heading above the numbers, which have a pencil next to them.
-  besideEdit: { paddingRight: 44 },
+  // Keeps the heading above the numbers, which have a plus or a pencil next to them.
+  besideButton: { paddingRight: 48 },
   end: { paddingVertical: 10 },
   footer: { paddingTop: 12, gap: 8 },
   grow: { flex: 1 },

@@ -80,7 +80,7 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
               onPress={() => setGroup(on ? null : name)}
               style={[
                 styles.chip,
-                { borderColor: on ? theme.ink : theme.line, backgroundColor: on ? theme.ink : 'transparent' },
+                { borderColor: on ? theme.ink : theme.edge, backgroundColor: on ? theme.ink : 'transparent' },
               ]}>
               <Text maxFontSizeMultiplier={1.4} style={[styles.chipLabel, { color: on ? theme.ground : theme.ink }]}>
                 {name}
@@ -101,11 +101,7 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
         ItemSeparatorComponent={Rule}
         renderSectionHeader={({ section }) =>
           section.title === '' ? null : (
-            <Txt
-              kind="small"
-              quiet
-              accessibilityRole="header"
-              style={[styles.letter, { backgroundColor: theme.ground }]}>
+            <Txt kind="small" quiet heading style={[styles.letter, { backgroundColor: theme.ground }]}>
               {section.title}
             </Txt>
           )
@@ -130,22 +126,24 @@ type RowProps = { exercise: Exercise; chosen: boolean | undefined; onPress: (exe
 function ExerciseRow({ exercise, chosen, onPress }: RowProps) {
   const theme = useTheme();
   const { name, muscles, kind, timesUsed } = exercise;
-  const about = muscles ?? (kind === 'strength' ? 'Your own exercise' : kind);
+  const about = capital(muscles ?? (kind === 'strength' ? 'Your own exercise' : kind));
+  const times = timesUsed === 0 ? null : timesUsed === 1 ? '1 workout' : `${timesUsed} workouts`;
   return (
     <Pressable
       accessibilityRole={chosen === undefined ? 'button' : 'checkbox'}
+      accessibilityLabel={[name, about, times].filter(Boolean).join(', ')}
       aria-checked={chosen}
       onPress={() => onPress(exercise)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.name}>
         <Txt>{name}</Txt>
         <Txt kind="small" quiet>
-          {capital(about)}
+          {about}
         </Txt>
       </View>
-      {timesUsed > 0 && (
+      {times && (
         <Txt kind="small" quiet>
-          {timesUsed === 1 ? '1 workout' : `${timesUsed} workouts`}
+          {times}
         </Txt>
       )}
       {chosen !== undefined && (
@@ -164,7 +162,7 @@ const styles = StyleSheet.create({
   sides: { paddingHorizontal: gutter },
   filter: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: 8, paddingHorizontal: gutter, paddingBottom: 8 },
-  chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, justifyContent: 'center' },
+  chip: { minHeight: 48, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, justifyContent: 'center' },
   chipLabel: { fontSize: 15, fontWeight: '600' },
   list: { paddingHorizontal: gutter, paddingBottom: 48 },
   letter: { paddingTop: 10, paddingBottom: 4, fontWeight: '700' },

@@ -3,7 +3,7 @@ import { type ComponentProps, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
-import { Txt } from '@/components/ui';
+import { Notices, Txt } from '@/components/ui';
 import { type Holder, type LoggedSet, saveSetValue, tickSet } from '@/db/sets';
 import { buzz } from '@/lib/feedback';
 import { withHint } from '@/lib/hints';
@@ -13,12 +13,15 @@ import { distanceUnit, fromMetres, toMetres, type WeightUnit } from '@/lib/units
 import { useSave } from '@/state/database';
 import { onPlate, useTheme } from '@/theme';
 
+/** "Set" has to stay as narrow as its column. */
+const mostHeadingZoom = 1.35;
+
 type Kind = {
   /** A template has no ticks and no last time. */
   holder: Holder;
   tracking: Tracking;
   unit: WeightUnit;
-  /** Whether there's a last time to show. */
+  /** Whether there's a column for last time. */
   hasLast: boolean;
 };
 
@@ -32,7 +35,7 @@ export function SetHeadings({ holder, tracking, unit, hasLast }: Kind) {
   };
   return (
     <View style={[styles.row, styles.headings]}>
-      <Txt kind="small" quiet style={styles.number}>
+      <Txt kind="small" quiet maxFontSizeMultiplier={mostHeadingZoom} style={styles.number}>
         Set
       </Txt>
       {hasLast && (
@@ -41,7 +44,7 @@ export function SetHeadings({ holder, tracking, unit, hasLast }: Kind) {
         </Txt>
       )}
       {setFields[tracking].map((field) => (
-        <Txt key={field} kind="small" quiet style={styles.heading}>
+        <Txt key={field} kind="small" quiet maxFontSizeMultiplier={mostHeadingZoom} style={styles.heading}>
           {heading[field]}
         </Txt>
       ))}
@@ -125,12 +128,21 @@ export function SetRow(props: Props) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${spoken} options`}
+          hitSlop={{ left: 16 }}
           onPress={onOptions}
           style={({ pressed }) => [styles.number, styles.options, pressed && styles.pressed]}>
-          <Txt style={styles.digits}>{label}</Txt>
+          <View style={[styles.chip, { backgroundColor: theme.line }]}>
+            <Txt maxFontSizeMultiplier={1.4} style={styles.digits}>
+              {label}
+            </Txt>
+          </View>
         </Pressable>
         {hasLast && (
-          <Txt kind="small" quiet style={styles.last}>
+          <Txt
+            kind="small"
+            quiet
+            accessibilityLabel={last ? `Last time, ${showSet(tracking, last, unit)}` : 'Nothing last time'}
+            style={styles.last}>
             {last ? showSet(tracking, last, unit, true) : '–'}
           </Txt>
         )}
@@ -160,19 +172,21 @@ export function SetRow(props: Props) {
             <View
               style={[
                 styles.plate,
-                { borderColor: set.done ? theme.green : theme.steel },
+                { borderColor: set.done ? theme.green : theme.edge },
                 set.done && { backgroundColor: theme.green },
               ]}>
-              <Ionicons name="checkmark" size={24} color={set.done ? onPlate.light : theme.steel} />
+              <Ionicons name="checkmark" size={24} color={set.done ? onPlate.light : theme.edge} />
             </View>
           </Pressable>
         )}
       </View>
-      {problem && (
-        <Txt kind="small" accessibilityLiveRegion="polite" style={[styles.problem, { color: theme.red }]}>
-          {problem}
-        </Txt>
-      )}
+      <Notices>
+        {problem && (
+          <Txt kind="small" style={[styles.problem, { color: theme.problem }]}>
+            {problem}
+          </Txt>
+        )}
+      </Notices>
     </View>
   );
 }
@@ -180,9 +194,11 @@ export function SetRow(props: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
   headings: { paddingBottom: 0 },
-  number: { width: 30 },
+  number: { width: 32 },
   options: { minHeight: 48, justifyContent: 'center' },
-  digits: { fontVariant: ['tabular-nums'], fontWeight: '600' },
+  // A shade behind the number, so it looks like something you can tap.
+  chip: { minHeight: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  digits: { fontVariant: ['tabular-nums'], fontWeight: '700' },
   // Wide enough for "102.5 × 12".
   last: { width: 72, fontVariant: ['tabular-nums'] },
   heading: { flex: 1, textAlign: 'center' },

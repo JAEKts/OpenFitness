@@ -11,10 +11,11 @@ import {
   TrainingCharts,
   WeightChart,
 } from '@/components/charts';
-import { Button, Header, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Button, Header, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
 import { type Burn, getBurn } from '@/db/burn';
 import { possibleKeyLifts } from '@/db/exercises';
 import { getGoalWithStart } from '@/db/goals';
+import { type LoggedDay, loggedDays } from '@/db/logged-days';
 import { getNetCarbs, getWeightUnit } from '@/db/profile';
 import { firstDay, foodDays, keyLiftBests, setsByMuscle, trainingDays, weighIns } from '@/db/progress';
 import { targetHistory } from '@/db/targets';
@@ -52,13 +53,16 @@ export default function Progress() {
       const net = getNetCarbs(db);
       const weights = weighIns(db).filter(({ day }) => day <= to);
       const step = stepFor(dayNumber(to) - dayNumber(span.from) + 1);
+      const logged = loggedDays(db, to);
+      const counting = new Set(logged.flatMap(({ day, counts }) => (counts ? day : [])));
       return {
         isEmpty: firstDay(db) === null,
         span: { ...span, step } satisfies Span,
         net,
         unit: getWeightUnit(db),
-        food: foodDays(db, startOf(span.from, 'month', 0), to, net),
-        lately: foodDays(db, addDays(to, -checkDays), to, net).filter(({ full }) => full),
+        food: foodDays(db, startOf(span.from, 'month', 0), to, net, counting),
+        lately: foodDays(db, addDays(to, -checkDays), to, net, counting).filter(({ counts }) => counts),
+        odd: logged.filter(({ day, isOdd }) => isOdd && day >= span.from),
         targets: targetHistory(db),
         // A bar for a week or a month is an average, and so is the target then.
         barTargets: step === 'day' ? targetsByDay(db, span.from, to) : targetHistory(db),
@@ -106,8 +110,8 @@ export default function Progress() {
       {data.isEmpty ? (
         <View style={styles.section}>
           <Txt>
-            Your charts start with the first thing you log. Weigh in most mornings and tick your full days of food, and
-            the app can work out what you really burn.
+            Your charts start with the first thing you log. Weigh in most mornings and log what you eat, and the app can
+            work out what you really burn.
           </Txt>
           <Button look="outlined" label="Weigh in" onPress={() => openPage('/weigh-in')} />
         </View>
@@ -139,6 +143,7 @@ export default function Progress() {
             {burn.estimates.length > 0 && (
               <BurnChart span={span} estimates={burn.estimates} food={data.food} targets={targets} />
             )}
+            <LeftOut odd={data.odd} />
           </Section>
 
           <Section title="Body weight">
@@ -180,7 +185,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <>
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section" accessibilityRole="header">
+        <Txt kind="section" heading>
           {title}
         </Txt>
         {children}
@@ -212,24 +217,42 @@ function BurnStatus({ burn }: { burn: Burn }) {
       </>
     );
   }
-  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-  const have = `${count(check.fullDays, 'full day')} and ${count(check.weighIns, 'weigh-in')}`;
+  const days = (n: number, more = '') => `${n} ${more}${n === 1 ? 'day' : 'days'} of food`;
+  const weighIns = (n: number, more = '') => `${n} ${more}weigh-in${n === 1 ? '' : 's'}`;
+  const have = `${days(check.foodDays)} and ${weighIns(check.weighIns)}`;
   const missing = [
-    check.fullDays < checkNeeds ? count(checkNeeds - check.fullDays, 'more full day') : null,
-    check.weighIns < checkNeeds ? count(checkNeeds - check.weighIns, 'more weigh-in') : null,
+    check.foodDays < checkNeeds ? days(checkNeeds - check.foodDays, 'more ') : null,
+    check.weighIns < checkNeeds ? weighIns(checkNeeds - check.weighIns, 'more ') : null,
   ].filter(Boolean);
   return (
     <Txt quiet>
       {estimates.length <= checkDays && `For now this is mostly the setup’s estimate of ${showKcal(equation)}. `}
       {check.on === null
-        ? 'The four weeks start with your first full day of food. Tick “Food fully logged” on Today.'
+        ? 'The four weeks start with your first weigh-in and your first day of food.'
         : check.on > now
           ? `The next check of your target is on ${shortDate(check.on)}. ` +
             (missing.length > 0
-              ? `It needs ${checkNeeds} full days of food and ${checkNeeds} weigh-ins from the four weeks before, and so far you have ${have}.`
+              ? `It needs ${days(checkNeeds)} and ${weighIns(checkNeeds)} from the four weeks before, and so far you have ${have}.`
               : `Your ${have} from the last four weeks are enough for it.`)
           : `The app can check your target after ${missing.join(' and ')}.`}
     </Txt>
+  );
+}
+
+/** The way to the days that don't count, when there are any. */
+function LeftOut({ odd }: { odd: LoggedDay[] }) {
+  if (odd.length === 0) return null;
+  const out = odd.filter(({ counts }) => !counts).length;
+  return (
+    <LinkRow
+      label={out === 0 ? 'No days left out' : out === 1 ? '1 day left out' : `${out} days left out`}
+      detail={
+        out === 0
+          ? `You let ${odd.length === 1 ? 'one odd day' : `${odd.length} odd days`} count`
+          : 'So far from what you usually eat that something may be missing'
+      }
+      onPress={() => openPage('/left-out')}
+    />
   );
 }
 

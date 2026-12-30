@@ -33,7 +33,7 @@ export default function YourDays() {
         },
       }}>
       <View accessibilityRole="radiogroup">
-        <Txt kind="section" style={styles.question}>
+        <Txt kind="section" heading style={styles.question}>
           How much do you walk on a normal day?
         </Txt>
         <Txt quiet style={styles.question}>

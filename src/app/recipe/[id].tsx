@@ -182,13 +182,13 @@ function IngredientRow({ ingredient }: { ingredient: Ingredient }) {
 }
 
 const styles = StyleSheet.create({
-  energy: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 8 },
+  energy: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginBottom: 8 },
   section: { gap: 10, paddingVertical: 18 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ingredient: { minHeight: 48, paddingVertical: 4 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
   box: { width: 110 },
-  unit: { width: 20 },
+  unit: { minWidth: 20 },
   pressed: { opacity: 0.6 },
 });

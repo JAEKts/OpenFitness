@@ -38,6 +38,11 @@ export function saveWeighIn(db: Db, day: Day, value: number, unit: WeightUnit) {
   }
 }
 
+/** Takes back a removal, unless you've weighed in again since. */
+export function restoreWeighIn(db: Db, { id, day }: WeighIn) {
+  if (getWeighIn(db, day) === null) db.runSync('UPDATE body_entry SET deleted_at = NULL WHERE id = ?', id);
+}
+
 export function removeWeighIn(db: Db, day: Day) {
   db.runSync(
     "UPDATE body_entry SET deleted_at = ? WHERE kind = 'weight' AND log_date = ? AND deleted_at IS NULL",

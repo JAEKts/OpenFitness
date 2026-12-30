@@ -26,11 +26,23 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 export function Txt({
   kind = 'body',
   quiet = false,
+  heading = false,
   style,
   ...props
-}: TextProps & { kind?: 'body' | 'small' | 'section'; quiet?: boolean }) {
+}: TextProps & {
+  kind?: 'body' | 'small' | 'section';
+  quiet?: boolean;
+  /** Names a part of the page. Screen readers can jump from one to the next. */
+  heading?: boolean;
+}) {
   const theme = useTheme();
-  return <Text {...props} style={[styles[kind], { color: quiet ? theme.quiet : theme.ink }, style]} />;
+  return (
+    <Text
+      accessibilityRole={heading ? 'header' : undefined}
+      {...props}
+      style={[styles[kind], { color: quiet ? theme.quiet : theme.ink }, style]}
+    />
+  );
 }
 
 /** Numbers and titles, in the display typeface. */
@@ -42,6 +54,19 @@ export function Big({ size, style, ...props }: TextProps & { size: number }) {
       {...props}
       style={[styles.big, { fontSize: size, lineHeight: size * 1.2, color: theme.ink }, style]}
     />
+  );
+}
+
+/**
+ * A spot where a line can turn up by itself, such as what went wrong. Screen readers then say it.
+ * Android only notices what changes inside something that's already there, so this stays when it's empty.
+ */
+export function Notices({ children }: { children: ReactNode }) {
+  const isEmpty = !children || (Array.isArray(children) && children.length === 0);
+  return (
+    <View accessibilityLiveRegion="polite" collapsable={false} style={isEmpty ? styles.noNotices : styles.notices}>
+      {children}
+    </View>
   );
 }
 
@@ -73,7 +98,14 @@ export function Button({ label, icon, look = 'filled', disabled, ...props }: But
         { opacity: disabled ? 0.35 : pressed ? 0.6 : 1 },
       ]}>
       {icon && <Ionicons name={icon} size={20} color={colour} />}
-      <Text style={[look === 'plain' ? styles.plainLabel : styles.buttonLabel, { color: colour }]}>{label}</Text>
+      <Text
+        style={[
+          look === 'plain' ? styles.plainLabel : styles.buttonLabel,
+          look === 'plain' && !icon && styles.underlined, // or it would look like any other bold words
+          { color: colour },
+        ]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -116,7 +148,7 @@ export function Choice<T extends string>({
             onPress={() => onChange(option.value)}
             style={[
               styles.choice,
-              { borderColor: chosen ? theme.ink : theme.line, backgroundColor: chosen ? theme.ink : 'transparent' },
+              { borderColor: chosen ? theme.ink : theme.edge, backgroundColor: chosen ? theme.ink : 'transparent' },
             ]}>
             <Text style={[styles.choiceLabel, { color: chosen ? theme.ground : theme.ink }]}>{option.label}</Text>
           </Pressable>
@@ -227,9 +259,30 @@ export function CheckRow({
   );
 }
 
+type HeaderProps = {
+  title: string;
+  back?: boolean;
+  /** Makes the title a button, with `titleHint` saying what it does. */
+  onTitle?: () => void;
+  titleHint?: string;
+  children?: ReactNode;
+};
+
 /** A page's top line: back button if there's somewhere to go back to, title, then its actions. */
-export function Header({ title, back = false, children }: { title: string; back?: boolean; children?: ReactNode }) {
-  const long = title.length > 20;
+export function Header({ title, back = false, onTitle, titleHint, children }: HeaderProps) {
+  const theme = useTheme();
+  // A title that's a button leaves less room: "Wed, Dec 30, 2025" next to three more buttons, for one.
+  const long = title.length > (onTitle ? 14 : 20);
+  const words = (
+    <Big
+      size={long ? 20 : 26}
+      accessibilityRole={onTitle ? undefined : 'header'}
+      numberOfLines={long ? 2 : 1}
+      adjustsFontSizeToFit
+      style={onTitle ? styles.shrink : styles.title}>
+      {title}
+    </Big>
+  );
   return (
     <View style={styles.header}>
       {back && (
@@ -237,14 +290,19 @@ export function Header({ title, back = false, children }: { title: string; back?
           <IconButton label="Back" icon="chevron-back" onPress={goBack} />
         </View>
       )}
-      <Big
-        size={long ? 20 : 26}
-        accessibilityRole="header"
-        numberOfLines={long ? 2 : 1}
-        adjustsFontSizeToFit
-        style={styles.title}>
-        {title}
-      </Big>
+      {onTitle ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={title} // without this, screen readers try to read the icon too
+          accessibilityHint={titleHint}
+          onPress={onTitle}
+          style={({ pressed }) => [styles.title, styles.titleButton, { opacity: pressed ? 0.6 : 1 }]}>
+          {words}
+          <Ionicons name="chevron-down" size={22} color={theme.ink} />
+        </Pressable>
+      ) : (
+        words
+      )}
       {children}
     </View>
   );
@@ -291,10 +349,13 @@ export function Page({
   header,
   children,
   footer,
+  float,
   scroll = true,
 }: {
   header: ReactNode;
   children: ReactNode;
+  /** Stays in the bottom right corner, over the content. */
+  float?: ReactNode;
   /** Stays at the bottom, above the keyboard. */
   footer?: ReactNode;
   scroll?: boolean;
@@ -315,13 +376,18 @@ export function Page({
             {...boxInSight}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            contentContainerStyle={[styles.sides, { paddingBottom: insets.bottom + 32 }]}>
+            contentContainerStyle={[styles.sides, { paddingBottom: insets.bottom + (float ? 96 : 32) }]}>
             {children}
           </ScrollView>
         ) : (
           children
         )}
         {footer}
+        {float && (
+          <View pointerEvents="box-none" style={styles.float}>
+            {float}
+          </View>
+        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -332,6 +398,9 @@ const styles = StyleSheet.create({
   small: { fontSize: 14, lineHeight: 19 },
   section: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
   big: { fontFamily: display, includeFontPadding: false },
+  notices: { gap: 10 },
+  // Takes no room, not even the gap between two lines.
+  noNotices: { position: 'absolute' },
   rule: { height: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
   button: {
     minHeight: 52,
@@ -344,21 +413,34 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   buttonLabel: { fontSize: 17, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  plainButton: { minHeight: 44, paddingHorizontal: 0, paddingVertical: 8, alignSelf: 'flex-start' },
-  plainLabel: { fontSize: 16, fontWeight: '600' },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // Android asks for 48 by 48 at least, for everything you tap.
+  plainButton: { minHeight: 48, minWidth: 48, paddingHorizontal: 0, paddingVertical: 8, alignSelf: 'flex-start' },
+  plainLabel: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  underlined: { textDecorationLine: 'underline' },
+  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, justifyContent: 'center' },
+  choice: {
+    minWidth: 48,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   choiceLabel: { fontSize: 15, fontWeight: '600' },
   segments: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth },
   segmentRow: { gap: 18 },
-  segment: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 3 },
+  segment: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3 },
   segmentLabel: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 14 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 },
   header: { minHeight: 52, flexDirection: 'row', alignItems: 'center' },
   back: { marginLeft: -12 },
   title: { flex: 1 },
+  titleButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 },
+  shrink: { flexShrink: 1 },
+  float: { position: 'absolute', right: gutter, bottom: 16 },
   page: { flex: 1 },
   column: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' },
   sides: { paddingHorizontal: gutter },

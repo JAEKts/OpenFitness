@@ -11,7 +11,7 @@
 import { type Day, dayNumber, fromDayNumber } from './dates.ts';
 import { kcalPerKg } from './needs.ts';
 
-/** What was logged on a day. Null for no weigh-in, or for food that wasn't fully logged. */
+/** What was logged on a day. Null for no weigh-in, and for no food or a day that's left out. */
 export type LogDay = { day: Day; kcal: number | null; weightKg: number | null };
 
 /** The estimate on the morning of a day. Two times out of three, the real burn is between low and high. */
@@ -30,7 +30,7 @@ const swingStays = 0.5;
 /** Someone's burn drifts by about 5% in three months, going by people who were measured more than once. */
 const driftPerDay = 0.05 / Math.sqrt(91);
 
-/** How far off a fully logged day is, and a day that wasn't logged when it's taken for a usual one. */
+/** How far off a logged day is, and a day without food when it's taken for a usual one. */
 const loggedError = 0.05;
 const guessedError = 0.22;
 /** A run of missing days can lean one way, such as a holiday, so together they're less sure still. */
@@ -71,7 +71,7 @@ export function estimateBurn(
   let misses = 0;
   let weighIns = 0;
   let usual: number | null = null;
-  let fullDays = 0;
+  let foodDays = 0;
   let unknown = 0;
   let since = 0;
   const estimates: Estimate[] = [];
@@ -107,12 +107,12 @@ export function estimateBurn(
     const error = Math.sqrt(vBurn);
     estimates.push({ day: fromDayNumber(number), burn, low: burn - error, high: burn + error, weightKg: weight });
 
-    // The day's food, or a usual day when it wasn't fully logged.
+    // The day's food, or a usual day when there's none that counts.
     let eaten = row?.kcal ?? null;
     let eatenError: number;
     if (eaten !== null) {
-      fullDays++;
-      usual = usual === null ? eaten : usual + (eaten - usual) / Math.min(fullDays, 28);
+      foodDays++;
+      usual = usual === null ? eaten : usual + (eaten - usual) / Math.min(foodDays, 28);
       eatenError = loggedError * usual;
       unknown = 0;
     } else {
@@ -138,7 +138,7 @@ export function estimateBurn(
 
 /** The target is checked every four weeks, because a shorter wait would mostly follow water. */
 export const checkDays = 28;
-/** A check needs at least this many full days of food, and as many weigh-ins, from those four weeks. */
+/** A check needs at least this many days of food, and as many weigh-ins, from those four weeks. */
 export const checkNeeds = 10;
 /** Closer than this, a target is left alone. */
 export const worthChanging = 100;

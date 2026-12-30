@@ -50,6 +50,26 @@ appId: io.github.jaekts.openfitness
 - scrollUntilVisible:
     element: Eaten, on average
 - takeScreenshot: 46-burn
+
+# The days that can't be right are left out, unless you say that one is
+- scrollUntilVisible:
+    element: '[0-9]+ days? left out, .*'
+    centerElement: true
+- tapOn: '[0-9]+ days? left out, .*'
+- assertVisible: Days left out
+- tapOn:
+    text: Let it count
+    index: 0
+- takeScreenshot: 46b-left-out
+- tapOn:
+    text: Let it count
+    index: 0
+- tapOn:
+    text: Open this day
+    index: 0
+- assertVisible: Go to today
+- tapOn: Go to today
+- tapOn: Progress(, tab.*)?
 - scrollUntilVisible:
     element: Your goal’s pace
 - takeScreenshot: 47-weight

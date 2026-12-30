@@ -7,11 +7,17 @@ import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { PageBroke } from '@/components/page-broke';
+import { ToastBar } from '@/components/toast';
 import { DatabaseProvider } from '@/state/database';
 import { LogTargetProvider } from '@/state/log-target';
 import { display, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// A page that breaks says so, and the others keep working. The second one is for what's around the pages.
+export const unstable_settings = { screenErrorBoundary: PageBroke };
+export { PageBroke as ErrorBoundary };
 
 export default function RootLayout() {
   const theme = useTheme();
@@ -39,6 +45,7 @@ export default function RootLayout() {
       <DatabaseProvider onReady={onDataReady}>
         <LogTargetProvider>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.ground } }} />
+          <ToastBar />
         </LogTargetProvider>
       </DatabaseProvider>
     </ThemeProvider>

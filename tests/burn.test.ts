@@ -6,6 +6,7 @@ import { addDays, dayNumber, fromDayNumber } from '../src/lib/dates.ts';
 import { ticks, startOf, stepsBetween } from '../src/lib/scale.ts';
 import { strengthLine } from '../src/lib/strength.ts';
 import { smooth, weeklyChange } from '../src/lib/trend.ts';
+import { isTooFar, usualDays } from '../src/lib/usual.ts';
 
 const start = '2026-03-02'; // a Monday
 const on = (days: number) => addDays(start, days);
@@ -168,4 +169,27 @@ test('axes get round numbers, and bars get whole days, weeks and months', () => 
   assert.deepEqual(stepsBetween('2026-11-15', '2027-01-03', 'month', 1), ['2026-11-01', '2026-12-01', '2027-01-01']);
   assert.deepEqual(stepsBetween('2026-12-20', '2026-12-29', 'week', 1), ['2026-12-14', '2026-12-21', '2026-12-28']);
   assert.equal(fromDayNumber(dayNumber('2028-02-29')), '2028-02-29');
+});
+
+test('leaving out the odd days beats counting every one, when people forget to log', () => {
+  /** How far off the estimate is for nine in ten people after twelve weeks. */
+  const offBy = (leaveOut: boolean) => {
+    const off = Array.from({ length: 300 }, (_, seed) => {
+      const { log, equation, burnOn } = someone(seed + 1, 85);
+      const { next } = dice(seed + 5000);
+      const eaten = log.flatMap(({ day, kcal }) =>
+        // One day in ten misses a part of what was eaten.
+        kcal === null ? [] : { day, kcal: next() < 0.1 ? kcal * (0.4 + 0.4 * next()) : kcal, target: null },
+      );
+      const usual = usualDays(eaten);
+      const counts = new Map(
+        eaten.flatMap(({ day, kcal }, i) => (leaveOut && isTooFar(kcal, usual[i]!) ? [] : [[day, kcal] as const])),
+      );
+      const rows = log.map((row) => ({ ...row, kcal: counts.get(row.day) ?? null }));
+      return Math.abs(estimateBurn(rows, { burn: equation, error: 340 }, on(84)).at(-1)!.burn - burnOn());
+    });
+    return off.sort((a, b) => a - b)[Math.floor(off.length * 0.9)]!;
+  };
+  const [without, withRule] = [offBy(false), offBy(true)];
+  assert.ok(withRule < without * 0.95 && withRule < 240, `${withRule} against ${without}`);
 });

@@ -65,7 +65,7 @@ export default function YourGoal() {
       </View>
       {kind !== null && kind !== 'maintain' && weightKg !== null && (
         <View accessibilityRole="radiogroup">
-          <Txt kind="section" style={styles.question}>
+          <Txt kind="section" heading style={styles.question}>
             How fast?
           </Txt>
           {rates[kind].map((speed, i) => (

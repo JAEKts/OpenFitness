@@ -3,7 +3,7 @@ export type Facts = {
   /** How body weight moved in the last four weeks, and the goal, in percent of body weight a week. */
   pace: number | null;
   goal: number | null;
-  /** Of the latest full days of food, how many were under the protein target. */
+  /** Of the latest days of food, how many were under the protein target. */
   lowProtein: { days: number; of: number } | null;
   /** How much the strength line moved in the last four weeks, in percent. */
   strength: number | null;
@@ -26,7 +26,7 @@ export function standsOut({ pace, goal, lowProtein, strength }: Facts): string |
     return `Your weight is ${moving} ${Math.abs(pace) > Math.abs(goal) ? 'faster' : 'more slowly'} than your goal.`;
   }
   if (lowProtein && lowProtein.of >= 4 && lowProtein.days > lowProtein.of / 2) {
-    return `You were under your protein target on ${lowProtein.days} of your last ${lowProtein.of} full days.`;
+    return `You were under your protein target on ${lowProtein.days} of your last ${lowProtein.of} days.`;
   }
   if (strength !== null && Math.abs(strength) >= 1) {
     return `Your key lifts are ${strength > 0 ? 'up' : 'down'} ${Math.round(Math.abs(strength))}% in four weeks.`;

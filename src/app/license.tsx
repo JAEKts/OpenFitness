@@ -13,7 +13,9 @@ export default function License() {
     <Page header={<Header back title="License" />}>
       {credit && (
         <View style={styles.text}>
-          <Txt kind="section">{Object.keys(credit.packages).join(', ')}</Txt>
+          <Txt kind="section" heading>
+            {Object.keys(credit.packages).join(', ')}
+          </Txt>
           {credit.text.split('\n\n').map((paragraph, i) => (
             <Txt key={i} selectable>
               {paragraph}

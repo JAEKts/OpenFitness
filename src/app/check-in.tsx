@@ -13,6 +13,7 @@ import { goBack } from '@/lib/go-back';
 import { showNumber } from '@/lib/numbers';
 import { showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
+import { isLarge, useZoom } from '@/theme';
 
 const tens = (value: number) => showNumber(Math.round(value / 10) * 10);
 
@@ -27,7 +28,7 @@ export default function CheckIn() {
   );
   if (!finding) return <Redirect href="/progress" />;
 
-  const { estimate, equation, fullDays, weighIns, eaten, weeklyKg, target, aim, isOff } = finding;
+  const { estimate, equation, foodDays, weighIns, eaten, weeklyKg, target, aim, isOff } = finding;
   const steady = weeklyKg === null || Math.abs(weeklyKg) < 0.05;
   const moved = steady
     ? 'Held steady'
@@ -56,7 +57,7 @@ export default function CheckIn() {
       </View>
       <Rule />
       <View style={styles.facts}>
-        <Fact label={`You ate, on ${fullDays} full days`} value={showKcal(eaten)} />
+        <Fact label={`You ate, over ${foodDays} days`} value={showKcal(eaten)} />
         <Fact label={`Your weight, from ${weighIns} weigh-ins`} value={moved} />
         <Fact label="The setup’s estimate was" value={showKcal(equation)} />
       </View>
@@ -88,7 +89,9 @@ export default function CheckIn() {
           </>
         ) : (
           <>
-            <Txt kind="section">Your target still fits</Txt>
+            <Txt kind="section" heading>
+              Your target still fits
+            </Txt>
             <Txt>
               To {wanted}, you need about {showKcal(aim.kcal)} a day. Your target of {showKcal(target!)} is within 100
               kcal of that, so there’s nothing to change.
@@ -108,9 +111,10 @@ export default function CheckIn() {
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
+  const isTall = isLarge(useZoom());
   return (
-    <View style={styles.fact}>
-      <Txt style={styles.grow}>{label}</Txt>
+    <View style={isTall ? styles.tall : styles.fact}>
+      <Txt style={!isTall && styles.grow}>{label}</Txt>
       <Big size={17}>{value}</Big>
     </View>
   );
@@ -118,9 +122,10 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   section: { gap: 10, paddingVertical: 20 },
-  total: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: -6 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: -6 },
   facts: { paddingVertical: 10 },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40, paddingVertical: 6 },
+  tall: { paddingVertical: 8, gap: 2 },
   grow: { flex: 1 },
   actions: { gap: 12, paddingVertical: 6 },
 });

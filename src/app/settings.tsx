@@ -61,7 +61,9 @@ export default function Settings() {
       <YourData />
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section">Rest timer</Txt>
+        <Txt kind="section" heading>
+          Rest timer
+        </Txt>
         <RestTime
           label="Usual rest"
           seconds={rest}
@@ -73,7 +75,9 @@ export default function Settings() {
       </View>
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section">Barcodes</Txt>
+        <Txt kind="section" heading>
+          Barcodes
+        </Txt>
         <CheckRow
           label="Look them up online"
           detail="Only the ones the built-in list doesn’t have. The app then asks Open Food Facts, which sees the barcode and your internet address."
@@ -83,7 +87,9 @@ export default function Settings() {
       </View>
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section">Weights</Txt>
+        <Txt kind="section" heading>
+          Weights
+        </Txt>
         <Choice
           options={[
             { value: 'kg', label: 'Kilograms' },
@@ -102,7 +108,7 @@ export default function Settings() {
       />
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section">
+        <Txt kind="section" heading>
           {name} {Constants.expoConfig?.version}
         </Txt>
         <Txt>

@@ -7,20 +7,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadedBar } from '@/components/loaded-bar';
 import { NumberBox } from '@/components/number-box';
 import { Big, Button, Choice, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
-import { addEntry, addTotals, changeEntry, getEntry, lastAmount, removeEntry } from '@/db/diary';
+import { addTotals, changeEntry, getEntry, lastAmount, removeEntry, restoreEntry } from '@/db/diary';
 import { type Food, getFood, isFavorite, newestVersion, scaleMacros, setFavorite } from '@/db/foods';
-import { getMeals, mealInText } from '@/db/meals';
+import { getMeals, later } from '@/db/meals';
 import { getNetCarbs } from '@/db/profile';
-import { addIngredient, changeIngredient, getIngredient, getRecipe, removeIngredient } from '@/db/recipes';
+import {
+  addIngredient,
+  changeIngredient,
+  getIngredient,
+  getRecipe,
+  removeIngredient,
+  restoreIngredient,
+} from '@/db/recipes';
 import type { Db } from '@/db/types';
-import { dayInText, today } from '@/lib/dates';
+import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { misfitText } from '@/lib/label';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { type FoodUnit, stepQuantity } from '@/lib/portions';
 import { useQuery, useSave } from '@/state/database';
+import { useLogFood, useWhere } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
+import { say } from '@/state/toast';
 import { gutter, useTheme } from '@/theme';
 
 /** A new entry of a `food`, or one already in the diary. In a `recipe`, a new ingredient or one of its `item`s. */
@@ -49,6 +58,8 @@ const units: Record<Exclude<FoodUnit, 'serving'>, { name: string; choice: string
 
 function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Params & { foodId: string }) {
   const target = useLogTarget();
+  const logFood = useLogFood();
+  const where = useWhere();
   const save = useSave();
   const insets = useSafeAreaInsets();
 
@@ -61,7 +72,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
       return {
         food,
         meal: entry?.mealId ?? target.mealId,
-        meals: getMeals(db, target.day),
+        meals: getMeals(db, target.day).filter(({ id }) => id !== later.id),
         recipe: recipeId === undefined ? null : getRecipe(db, recipeId)?.name,
         net: getNetCarbs(db),
         // Start from this entry, or what you had last time, or one of the first portion size.
@@ -91,8 +102,6 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
   const perPortion = food.portions.find((portion) => portion.id === portionId)?.amount ?? 1;
   const amount = (quantity ?? 0) * perPortion;
   const macros = scaleMacros(food.per100, amount);
-  const meal = mealInText(meals.find(({ id }) => id === mealId)?.name ?? '');
-  const when = target.isToday ? '' : `, ${dayInText(target.day)}`;
 
   function choosePortion(id: string | null) {
     if (id === null) setQuantity(Math.round(amount) || 100);
@@ -103,12 +112,16 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
   function confirm() {
     if (!quantity) return;
     const chosen = { portionId, quantity, amount };
-    save(({ db, ref }) => {
-      if (entryId !== undefined) changeEntry(db, entryId, mealId, chosen);
-      else if (itemId !== undefined) changeIngredient(db, itemId, chosen, today());
-      else if (recipeId !== undefined) addIngredient(db, ref, recipeId, foodId, chosen, today());
-      else addEntry(db, ref, target.day, mealId, foodId, chosen);
-    });
+    if (isNew && recipeId === undefined) {
+      logFood({ id: foodId, name: food!.name }, chosen, mealId);
+      target.countLogged();
+    } else {
+      save(({ db, ref }) => {
+        if (entryId !== undefined) changeEntry(db, entryId, mealId, chosen);
+        else if (itemId !== undefined) changeIngredient(db, itemId, chosen, today());
+        else addIngredient(db, ref, recipeId!, foodId, chosen, today());
+      });
+    }
     // Past the pages where you found it: an ingredient takes you back to its recipe, and other food to
     // the tab you came from.
     if (isNew && recipeId !== undefined) router.dismissTo({ pathname: '/recipe/[id]', params: { id: recipeId } });
@@ -117,14 +130,32 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
   }
 
   function remove() {
-    save(({ db }) => {
-      if (entryId !== undefined) removeEntry(db, entryId);
-      if (itemId !== undefined) removeIngredient(db, itemId, today());
+    const undo = save(({ db }): ((db: Db) => void) | null => {
+      if (entryId !== undefined) {
+        removeEntry(db, entryId);
+        return (db) => restoreEntry(db, entryId);
+      }
+      const removed = itemId === undefined ? null : removeIngredient(db, itemId, today());
+      return removed && ((db) => restoreIngredient(db, removed, today()));
     });
+    if (undo) say(`Removed ${food!.name}`, () => save(({ db }) => undo(db)));
     goBack();
   }
 
-  const button = !isNew ? 'Save changes' : recipe ? `Add to ${recipe}` : `Add to ${meal}${when}`;
+  const button = !isNew ? 'Save changes' : `Add to ${recipe ?? where(meals.find(({ id }) => id === mealId))}`;
+  const hasMeal = recipe === null && itemId === undefined;
+  const mealChoice = hasMeal && (
+    <>
+      <Txt kind="section" heading style={styles.heading}>
+        Meal
+      </Txt>
+      <Choice
+        options={[...meals.map(({ id, name }) => ({ value: id, label: name })), { value: later.id, label: later.name }]}
+        value={mealId}
+        onChange={setMealId}
+      />
+    </>
+  );
   return (
     <Page
       scroll={false}
@@ -140,7 +171,9 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
       {/* This part stays put, so the numbers and the button are in view while you pick a portion or type. */}
       <View style={styles.summary}>
         <View>
-          <Txt kind="section">{food.name}</Txt>
+          <Txt kind="section" heading>
+            {food.name}
+          </Txt>
           {food.brand && <Txt quiet>{food.brand}</Txt>}
         </View>
         <View style={styles.quantity}>
@@ -174,19 +207,10 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.options, { paddingBottom: insets.bottom + 32 }]}>
+        {/* Food without a meal is opened to give it one, so that's the first thing it asks. */}
+        {!isNew && firstMeal === later.id && mealChoice}
         <Portions food={food} chosen={portionId} onChoose={choosePortion} />
-        {recipe === null && itemId === undefined && (
-          <>
-            <Txt kind="section" style={styles.heading}>
-              Meal
-            </Txt>
-            <Choice
-              options={meals.map(({ id, name }) => ({ value: id, label: name }))}
-              value={mealId}
-              onChange={setMealId}
-            />
-          </>
-        )}
+        {(isNew || firstMeal !== later.id) && mealChoice}
         <Origin food={food} isEarlier={!target.isToday} />
         {!isNew && (
           <View style={styles.remove}>
@@ -222,7 +246,7 @@ function Portions({
   if (unit !== 'serving') rows.push({ id: null, name: units[unit].choice, weight: '' });
   return (
     <View accessibilityRole="radiogroup">
-      <Txt kind="section" style={styles.heading}>
+      <Txt kind="section" heading style={styles.heading}>
         Portion
       </Txt>
       {rows.map(({ id, name, weight }) => (
@@ -270,7 +294,9 @@ function Origin({ food, isEarlier }: { food: Food; isEarlier: boolean }) {
   const odd = misfitText(scaleMacros(food.per100, food.portions[0]?.amount ?? 100));
   return (
     <View style={styles.origin}>
-      <Txt kind="section">About these numbers</Txt>
+      <Txt kind="section" heading>
+        About these numbers
+      </Txt>
       {odd !== null && <Txt>{odd}</Txt>}
       <Txt quiet>{isOwn ? 'You typed this one in.' : `${from} Recipes change, so see if your pack says the same.`}</Txt>
       <Button
@@ -292,7 +318,7 @@ const styles = StyleSheet.create({
   energy: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end', gap: 6 },
   options: { paddingHorizontal: gutter },
   heading: { paddingTop: 16, paddingBottom: 6 },
-  portion: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingVertical: 6 },
+  portion: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
   origin: { gap: 10, paddingTop: 24 },

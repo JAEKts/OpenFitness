@@ -10,9 +10,14 @@ export function Elapsed({ since }: { since: string }) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+  const seconds = (now - Date.parse(since)) / 1000;
+  const minutes = Math.floor(seconds / 60);
   return (
-    <Txt quiet accessibilityLabel="Time so far" style={{ fontVariant: ['tabular-nums'] }}>
-      {showClock((now - Date.parse(since)) / 1000)}
+    <Txt
+      quiet
+      accessibilityLabel={`Time so far, ${minutes === 1 ? '1 minute' : `${minutes} minutes`}`}
+      style={{ fontVariant: ['tabular-nums'] }}>
+      {showClock(seconds)}
     </Txt>
   );
 }

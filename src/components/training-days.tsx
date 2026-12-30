@@ -63,7 +63,7 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
                   onPress={() => toggle(weekday)}
                   style={[
                     styles.day,
-                    { borderColor: chosen ? theme.ink : theme.line },
+                    { borderColor: chosen ? theme.ink : theme.edge },
                     chosen && { backgroundColor: theme.ink },
                   ]}>
                   <Text
@@ -104,7 +104,7 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
 const styles = StyleSheet.create({
   section: { gap: 12, paddingVertical: 20 },
   week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, height: 44, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  day: { flex: 1, height: 48, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   letter: { fontSize: 16, fontWeight: '700' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   grow: { flex: 1 },

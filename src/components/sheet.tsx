@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useId, useState, useSyncExterna
 import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Big, Txt } from '@/components/ui';
+import { Big, IconButton, Txt } from '@/components/ui';
 import { gutter, useTheme } from '@/theme';
 
 /** The sheet that's on the screen, until it's completely gone. */
@@ -83,11 +83,17 @@ export function Sheet({
       onRequestClose={onClose}
       onDismiss={pass}>
       <View style={styles.page}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={styles.shade} />
+        {/* The X does the same, so this one is only for fingers. */}
+        <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={styles.shade} />
         <View style={[styles.sheet, { backgroundColor: theme.ground, paddingBottom: insets.bottom + 20 }]}>
-          <Big size={20} accessibilityRole="header">
-            {shown.title}
-          </Big>
+          <View style={styles.head}>
+            <Big size={20} accessibilityRole="header" style={styles.title}>
+              {shown.title}
+            </Big>
+            <View style={styles.close}>
+              <IconButton label="Close" icon="close" onPress={onClose} />
+            </View>
+          </View>
           <ScrollView bounces={false} contentContainerStyle={styles.content}>
             {shown.text !== undefined && <Txt quiet>{shown.text}</Txt>}
             <View style={styles.actions}>{shown.children}</View>
@@ -111,6 +117,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
   },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  title: { flex: 1 },
+  // The X lines up with the title and with the edge of the buttons below it.
+  close: { marginTop: -12, marginRight: -12, marginBottom: -8 },
   content: { gap: 8, paddingTop: 8 },
   actions: { marginTop: 8, gap: 10 },
 });

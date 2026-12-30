@@ -11,7 +11,11 @@ export function RestTime({ label, seconds, onChange }: Props) {
     <View style={styles.row}>
       <Txt style={styles.label}>{label}</Txt>
       <IconButton label="Shorter rest" icon="remove" onPress={() => onChange(stepRest(seconds, -1))} />
-      <Big size={22} accessibilityLabel={`Rest time, ${showRest(seconds)}`} style={styles.time}>
+      <Big
+        size={22}
+        accessibilityLabel={`Rest time, ${seconds === 0 ? 'off' : showRest(seconds)}`}
+        accessibilityLiveRegion="polite" // so the new time is said when you press plus or minus
+        style={styles.time}>
         {showRest(seconds)}
       </Big>
       <IconButton label="Longer rest" icon="add" onPress={() => onChange(stepRest(seconds, 1))} />

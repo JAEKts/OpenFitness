@@ -142,11 +142,38 @@ export function removeSet(db: Db, holder: Holder, setId: string) {
   db.runSync(`UPDATE ${tables[holder].set} SET deleted_at = ? WHERE id = ?`, now(), setId);
 }
 
-export function removeExercise(db: Db, holder: Holder, exerciseRow: string) {
+/** Takes that back. */
+export function restoreSet(db: Db, holder: Holder, setId: string) {
+  db.runSync(`UPDATE ${tables[holder].set} SET deleted_at = NULL WHERE id = ?`, setId);
+}
+
+type Place = { id: string; position: number; group: number | null };
+
+const placesIn = (db: Db, holder: Holder, ownerId: string): Place[] =>
+  db.getAllSync<Place>(
+    `SELECT id, position, superset_group AS "group" FROM ${tables[holder].exercise}
+     WHERE ${tables[holder].owner} = ? AND deleted_at IS NULL ORDER BY position`,
+    ownerId,
+  );
+
+/** Returns how everything was arranged before, for taking it back. */
+export function removeExercise(db: Db, holder: Holder, exerciseRow: string): Place[] {
   const { exercise } = tables[holder];
   const ownerId = ownerOf(db, holder, exerciseRow);
+  const before = placesIn(db, holder, ownerId);
   db.runSync(`UPDATE ${exercise} SET deleted_at = ? WHERE id = ?`, now(), exerciseRow);
   arrange(db, holder, ownerId, (blocks) => blocks);
+  return before;
+}
+
+/** Puts an exercise back where it was, in its superset if it had one. */
+export function restoreExercise(db: Db, holder: Holder, exerciseRow: string, before: Place[]) {
+  const { exercise } = tables[holder];
+  db.runSync(`UPDATE ${exercise} SET deleted_at = NULL WHERE id = ?`, exerciseRow);
+  for (const { id, position, group } of before) {
+    db.runSync(`UPDATE ${exercise} SET position = ?, superset_group = ? WHERE id = ?`, position, group, id);
+  }
+  arrange(db, holder, ownerOf(db, holder, exerciseRow), (blocks) => blocks); // something can have changed since
 }
 
 export function setRest(db: Db, holder: Holder, exerciseRow: string, seconds: number) {
@@ -161,12 +188,8 @@ const ownerOf = (db: Db, holder: Holder, exerciseRow: string): string =>
 
 /** Puts the exercises in another order or in other supersets. `change` gets their ids in blocks. */
 export function arrange(db: Db, holder: Holder, ownerId: string, change: (blocks: string[][]) => string[][]) {
-  const { exercise, owner } = tables[holder];
-  const rows = db.getAllSync<{ id: string; position: number; group: number | null }>(
-    `SELECT id, position, superset_group AS "group" FROM ${exercise}
-     WHERE ${owner} = ? AND deleted_at IS NULL ORDER BY position`,
-    ownerId,
-  );
+  const { exercise } = tables[holder];
+  const rows = placesIn(db, holder, ownerId);
   const before = new Map(rows.map((row) => [row.id, row]));
   let position = 0;
   change(blocksOf(rows).map((block) => block.map(({ id }) => id)))

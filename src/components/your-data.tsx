@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Sheet } from '@/components/sheet';
-import { Button, Txt } from '@/components/ui';
+import { Button, Notices, Txt } from '@/components/ui';
 import { dayInText, today } from '@/lib/dates';
 import { pickBytes, saveFile } from '@/lib/files';
 import { showNumber } from '@/lib/numbers';
@@ -74,7 +74,9 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
     <View style={!newPhone && styles.section}>
       {!newPhone && (
         <>
-          <Txt kind="section">Your data</Txt>
+          <Txt kind="section" heading>
+            Your data
+          </Txt>
           <Txt quiet>
             The app keeps everything on this phone, so save a copy now and then.{' '}
             {Platform.OS === 'ios'
@@ -90,11 +92,7 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
         label={newPhone ? 'Restore a copy from another phone' : 'Restore a copy'}
         onPress={chooseCopy}
       />
-      {note && (
-        <Txt accessibilityLiveRegion="polite" style={{ color: note.bad ? theme.red : theme.ink }}>
-          {note.text}
-        </Txt>
-      )}
+      <Notices>{note && <Txt style={{ color: note.bad ? theme.problem : theme.ink }}>{note.text}</Txt>}</Notices>
       <Sheet
         open={found !== null}
         onClose={forget}

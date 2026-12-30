@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
+import { spoken } from '@/lib/spoken';
 import { useTheme } from '@/theme';
 
 type Props = Omit<TextInputProps, 'onChange' | 'onChangeText' | 'accessibilityLabel'> & {
@@ -16,14 +17,14 @@ export function TextBox({ label, onChange, onNext, style, ...props }: Props) {
   const theme = useTheme();
   return (
     <TextInput
-      accessibilityLabel={label}
+      {...spoken(label, props.value ?? '', props.placeholder ?? '')}
       onChangeText={onChange}
       placeholderTextColor={theme.quiet}
       returnKeyType={onNext ? 'next' : 'done'}
       submitBehavior={onNext && 'submit'} // keeps the keyboard up
       onSubmitEditing={onNext}
       {...props}
-      style={[styles.box, { color: theme.ink, backgroundColor: theme.field, borderColor: theme.line }, style]}
+      style={[styles.box, { color: theme.ink, backgroundColor: theme.field, borderColor: theme.edge }, style]}
     />
   );
 }

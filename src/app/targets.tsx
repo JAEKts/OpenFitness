@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
+import { useLeaveGuard } from '@/components/leave-guard';
 import { NumberBox } from '@/components/number-box';
 import { planFits, TrainingDays } from '@/components/training-days';
 import { Button, Choice, Header, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn } from '@/db/body';
 import { getNetCarbs, getWeightUnit, setNetCarbs } from '@/db/profile';
-import { getTargets, setTargets } from '@/db/targets';
+import { getTargets, hasOwnTargets, setTargets } from '@/db/targets';
 import { getTrainingPlan, setTrainingPlan, usualTrainingDays } from '@/db/training-plan';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
@@ -25,6 +26,7 @@ import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { convertWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
+import { say } from '@/state/toast';
 import { useTheme } from '@/theme';
 
 const colours = { protein: 'red', carbs: 'blue', fat: 'yellow' } as const;
@@ -59,6 +61,7 @@ export default function TargetsPage() {
   const [plan, setPlan] = useState(savedPlan ?? { weekdays: usualDays, extra: 200 });
   const [hasPlan, setHasPlan] = useState(savedPlan !== null);
   const boxes = useRef<Partial<Record<Macro, TextInputInstance | null>>>({});
+  const { leave, question } = useLeaveGuard([kcal, own, net, hasPlan && plan]);
 
   const energy = kcal ?? 0;
   const weightKg = weighIn && convertWeight(weighIn.value, weighIn.unit, 'kg');
@@ -120,7 +123,13 @@ export default function TargetsPage() {
             />
             {macros.map((macro, i) => (
               <View key={macro} style={styles.line}>
-                <View style={[styles.plate, { backgroundColor: theme[colours[macro]] }]} />
+                <View
+                  style={[
+                    styles.plate,
+                    { backgroundColor: theme[colours[macro]] },
+                    macro === 'fat' && { borderWidth: 1, borderColor: theme.yellowEdge },
+                  ]}
+                />
                 <Txt style={styles.grow}>{macro === 'carbs' ? carbsName : names[macro]}</Txt>
                 <NumberBox
                   ref={(box) => {
@@ -182,7 +191,9 @@ export default function TargetsPage() {
           />
           <Rule />
           <View style={styles.section}>
-            <Txt kind="section">Count carbs as</Txt>
+            <Txt kind="section" heading>
+              Count carbs as
+            </Txt>
             <Choice
               options={[
                 { value: 'all', label: 'All carbs' },
@@ -206,7 +217,7 @@ export default function TargetsPage() {
               setNetCarbs(db, net);
               setTrainingPlan(db, today(), hasPlan ? plan : null);
             });
-            goBack();
+            leave(goBack);
           }}
         />
         {saved && (
@@ -214,12 +225,18 @@ export default function TargetsPage() {
             look="outlined"
             label="Stop using targets"
             onPress={() => {
-              save(({ db }) => setTargets(db, today(), null));
-              goBack();
+              const source = save(({ db }) => {
+                const isOwn = hasOwnTargets(db, today());
+                setTargets(db, today(), null);
+                return isOwn ? 'user' : 'auto';
+              });
+              say('Today goes without targets now', () => save(({ db }) => setTargets(db, today(), saved, source)));
+              leave(goBack);
             }}
           />
         )}
       </View>
+      {question}
     </Page>
   );
 }
@@ -232,7 +249,7 @@ const styles = StyleSheet.create({
   plate: { width: 8, height: 34, borderRadius: 3, marginRight: 4 },
   grow: { flex: 1 },
   box: { width: 92 },
-  unit: { width: 20 },
-  other: { width: 56, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  unit: { minWidth: 20 },
+  other: { minWidth: 56, textAlign: 'right', fontVariant: ['tabular-nums'] },
   actions: { gap: 12, paddingTop: 6 },
 });

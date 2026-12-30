@@ -29,11 +29,14 @@ appId: io.github.jaekts.openfitness
 - tapOn: Move up
 - tapOn: Move up
 - takeScreenshot: 53-meal
-- tapOn:
-    point: 50%, 8% # next to the sheet, which closes it
+- tapOn: Close
 - tapOn: Snacks
 - tapOn: Delete meal
 - assertNotVisible: Snacks
+- tapOn: Undo
+- assertVisible: Snacks
+- tapOn: Snacks
+- tapOn: Delete meal
 - takeScreenshot: 54-meals
 - tapOn: Back
 - assertVisible: Meals, Breakfast, Lunch, After training, Dinner

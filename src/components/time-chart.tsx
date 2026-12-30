@@ -5,9 +5,9 @@ import Svg, { Line, Path } from 'react-native-svg';
 import { Big, Txt } from '@/components/ui';
 import { type Day, dayLabel, dayNumber, fromDayNumber, monthLabel, shortDate, toMonth } from '@/lib/dates';
 import { bandPath, barPath, dateMarks, dotsPath, linePath } from '@/lib/paths';
-import { daysIn, startOf, type Step } from '@/lib/scale';
+import { daysIn, startOf, type Step, stepsBetween } from '@/lib/scale';
 import { firstWeekday } from '@/lib/weekdays';
-import { type Theme, useTheme } from '@/theme';
+import { type Theme, useTheme, useZoom } from '@/theme';
 
 /** `at` counts days, so the middle of a day is its number and a half. */
 type At<T> = { at: number } & T;
@@ -33,9 +33,11 @@ export type Row = {
   read: (day: Day | null) => Reading | null;
 };
 
+/** The small numbers and dates grow with the phone's text, but not as far, or they'd cover the chart. */
+const mostZoom = 1.5;
 /** Room for the numbers along the right side. */
-const side = 50;
-const dates = 22;
+const usualSide = 50;
+const usualDates = 22;
 const titleHeight = 30;
 
 type Props = {
@@ -46,6 +48,8 @@ type Props = {
   rows: Row[];
   /** What a screen reader says in place of the picture. */
   spoken: string;
+  /** The dates a screen reader stops at when it goes through the chart. Every bar, unless there's a list. */
+  stops?: Day[];
   /** What the latest numbers are from, when that isn't today or this week. */
   latest?: string;
   /** Says how to look back. Once on a page is enough. */
@@ -56,8 +60,10 @@ type Props = {
  * One or more rows over the same dates, so you can see what moved together. Hold or drag to look back:
  * the numbers beside the titles follow your finger.
  */
-export function TimeChart({ from, to, step, rows, spoken, latest, hint = false }: Props) {
+export function TimeChart({ from, to, step, rows, spoken, stops, latest, hint = false }: Props) {
   const theme = useTheme();
+  const zoom = Math.min(useZoom(), mostZoom);
+  const [side, dates] = [usualSide * zoom, usualDates * zoom];
   const [width, setWidth] = useState(0);
   const [chosen, setChosen] = useState<Day | null>(null);
   const touch = useRef<{ x: number; y: number; before: Day | null; wait: ReturnType<typeof setTimeout> } | null>(null);
@@ -102,16 +108,27 @@ export function TimeChart({ from, to, step, rows, spoken, latest, hint = false }
     touch.current = null;
   };
 
+  /** The same without a finger on it: to the next date, or the one before. After the last comes the latest. */
+  const go = (by: 1 | -1) => {
+    const all = stops ?? stepsBetween(from, to, step, firstWeekday);
+    const now = day === null ? all.length : all.filter((stop) => stop <= day).length - 1;
+    setChosen(all[Math.max(0, now + by)] ?? null);
+  };
+  const when = day === null ? null : stepLabel(rows[0]?.read(day)?.day ?? day, step);
+  const readings = rows.map((row) => `${row.title} ${row.read(day)?.text ?? 'nothing'}`).join(', ');
+
   return (
     <View>
       <View style={styles.when}>
         <Txt kind="small" quiet style={styles.grow}>
-          {day === null
-            ? `${latest ?? { day: 'Today', week: 'This week', month: 'This month' }[step]}${hint ? '. Hold or drag to look back.' : ''}`
-            : stepLabel(rows[0]?.read(day)?.day ?? day, step)}
+          {when ??
+            `${latest ?? { day: 'Today', week: 'This week', month: 'This month' }[step]}${hint ? '. Hold or drag to look back.' : ''}`}
         </Txt>
         {day !== null && (
-          <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setChosen(null)}>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={{ top: 14, bottom: 14, left: 16, right: 8 }}
+            onPress={() => setChosen(null)}>
             <Txt kind="small" style={styles.latest}>
               Latest
             </Txt>
@@ -120,8 +137,11 @@ export function TimeChart({ from, to, step, rows, spoken, latest, hint = false }
       </View>
       <View
         accessible
-        accessibilityRole="image"
-        accessibilityLabel={spoken}
+        accessibilityRole="adjustable"
+        accessibilityLabel={when === null ? spoken : `${when}: ${readings}`}
+        accessibilityLiveRegion={when === null ? 'none' : 'polite'}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={({ nativeEvent }) => go(nativeEvent.actionName === 'increment' ? 1 : -1)}
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onResponderTerminationRequest={() => true}
@@ -132,9 +152,17 @@ export function TimeChart({ from, to, step, rows, spoken, latest, hint = false }
         {/* The children let touches through, so positions are always counted from this view. */}
         <View style={styles.untouched}>
           {rows.map((row) => (
-            <ChartRow key={row.title} row={row} plot={plot} x={x} day={day} slot={x(daysIn(lastStep, step)) - x(0)} />
+            <ChartRow
+              key={row.title}
+              row={row}
+              plot={plot}
+              x={x}
+              day={day}
+              slot={x(daysIn(lastStep, step)) - x(0)}
+              zoom={zoom}
+            />
           ))}
-          <View style={styles.dates}>
+          <View style={[styles.dates, { height: dates }]}>
             {plot > 0 &&
               dateMarks(fromDayNumber(first), to).map(({ day: mark, label }) => {
                 const middle = x(dayNumber(mark) + (step === 'day' ? 0.5 : 0));
@@ -144,7 +172,7 @@ export function TimeChart({ from, to, step, rows, spoken, latest, hint = false }
                     kind="small"
                     quiet
                     numberOfLines={1}
-                    maxFontSizeMultiplier={1.15}
+                    maxFontSizeMultiplier={mostZoom}
                     style={[styles.date, { left: middle - 36 }]}>
                     {label}
                   </Txt>
@@ -153,7 +181,10 @@ export function TimeChart({ from, to, step, rows, spoken, latest, hint = false }
           </View>
           {day !== null && (
             <View
-              style={[styles.marker, { left: Math.min(plot, x(middleOf(day))) - 0.5, backgroundColor: theme.ink }]}
+              style={[
+                styles.marker,
+                { bottom: dates, left: Math.min(plot, x(middleOf(day))) - 0.5, backgroundColor: theme.ink },
+              ]}
             />
           )}
         </View>
@@ -167,9 +198,16 @@ function stepLabel(day: Day, step: Step): string {
   return step === 'week' ? `Week of ${shortDate(day)}` : monthLabel(toMonth(day));
 }
 
-type RowProps = { row: Row; plot: number; x: (at: number) => number; day: Day | null; slot: number };
+type RowProps = {
+  row: Row;
+  plot: number;
+  x: (at: number) => number;
+  day: Day | null;
+  slot: number;
+  zoom: number;
+};
 
-function ChartRow({ row, plot, x, day, slot }: RowProps) {
+function ChartRow({ row, plot, x, day, slot, zoom }: RowProps) {
   const theme = useTheme();
   const { title, height, ticks, tick, marks, read } = row;
   const [low, high] = [ticks[0]!, ticks.at(-1)!];
@@ -177,15 +215,13 @@ function ChartRow({ row, plot, x, day, slot }: RowProps) {
   const reading = read(day);
   const dot = day !== null && reading?.at !== undefined && reading.value !== undefined ? reading : null;
   // In a low row, only the lowest and highest numbers have room.
-  const named = height / ticks.length < 17 ? [low, high] : ticks;
+  const named = height / ticks.length < 17 * zoom ? [low, high] : ticks;
 
   return (
     <View style={styles.row}>
       <View style={styles.title}>
         <Txt style={styles.name}>{title}</Txt>
-        <Big size={17} maxFontSizeMultiplier={1.2}>
-          {reading?.text ?? '–'}
-        </Big>
+        <Big size={17}>{reading?.text ?? '–'}</Big>
       </View>
       {reading?.more !== undefined && (
         <Txt kind="small" quiet style={styles.more}>
@@ -217,8 +253,14 @@ function ChartRow({ row, plot, x, day, slot }: RowProps) {
             kind="small"
             quiet
             numberOfLines={1}
-            maxFontSizeMultiplier={1.1}
-            style={[styles.tick, { top: Math.min(height - 12, Math.max(-6, y(value) - 9)) }]}>
+            maxFontSizeMultiplier={mostZoom}
+            style={[
+              styles.tick,
+              {
+                width: usualSide * zoom - 8,
+                top: Math.min(height - 12 * zoom, Math.max(-6 * zoom, y(value) - 9 * zoom)),
+              },
+            ]}>
             {tick(value)}
           </Txt>
         ))}
@@ -232,6 +274,7 @@ type ShapeProps = { mark: Mark; x: (at: number) => number; y: (value: number) =>
 function Shape({ mark, x, y, slot }: ShapeProps) {
   const theme = useTheme();
   const colour = theme[mark.colour];
+  const edge = mark.colour === 'yellow' ? theme.yellowEdge : 'none';
   const placed = (points: At<{ value: number }>[]) => points.map(({ at, value }) => ({ x: x(at), y: y(value) }));
   switch (mark.kind) {
     case 'line':
@@ -275,8 +318,8 @@ function Shape({ mark, x, y, slot }: ShapeProps) {
           .join('');
       return (
         <>
-          <Path d={path(false)} fill={colour} />
-          <Path d={path(true)} fill={colour} fillOpacity={0.35} />
+          <Path d={path(false)} fill={colour} stroke={edge} strokeWidth={0.75} />
+          <Path d={path(true)} fill={colour} fillOpacity={0.35} stroke={edge} strokeWidth={0.75} />
         </>
       );
     }
@@ -292,8 +335,8 @@ const styles = StyleSheet.create({
   title: { minHeight: titleHeight, flexDirection: 'row', alignItems: 'center', gap: 12 },
   name: { flex: 1, fontWeight: '600' },
   more: { marginTop: -6, paddingBottom: 6 },
-  tick: { position: 'absolute', right: 0, width: side - 8, textAlign: 'left', fontSize: 12, lineHeight: 18 },
-  dates: { height: dates, marginTop: -8 },
+  tick: { position: 'absolute', right: 0, textAlign: 'left', fontSize: 12, lineHeight: 18 },
+  dates: { marginTop: -8 },
   date: { position: 'absolute', width: 72, textAlign: 'center', fontSize: 12, lineHeight: 18 },
-  marker: { position: 'absolute', top: titleHeight, bottom: dates, width: 1 },
+  marker: { position: 'absolute', top: titleHeight, width: 1 },
 });

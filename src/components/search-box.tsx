@@ -1,18 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, StyleSheet, TextInput, type TextInputInstance } from 'react-native';
 
 import { IconButton } from '@/components/ui';
+import { spoken } from '@/lib/spoken';
 import { useTheme } from '@/theme';
 
 type Props = { label: string; value: string; onChange: (text: string) => void };
 
 export function SearchBox({ label, value, onChange }: Props) {
   const theme = useTheme();
+  const box = useRef<TextInputInstance>(null);
   return (
-    <View style={[styles.box, { backgroundColor: theme.field, borderColor: theme.line }]}>
+    // All of it is the box, also the magnifying glass and the space around the words.
+    <Pressable
+      accessible={false}
+      onPress={() => box.current?.focus()}
+      style={[styles.box, { backgroundColor: theme.field, borderColor: theme.edge }]}>
       <Ionicons name="search" size={20} color={theme.quiet} />
       <TextInput
-        accessibilityLabel={label}
+        ref={box}
+        {...spoken(label, value, '')}
         placeholder={label}
         placeholderTextColor={theme.quiet}
         value={value}
@@ -22,7 +30,7 @@ export function SearchBox({ label, value, onChange }: Props) {
         style={[styles.text, { color: theme.ink }]}
       />
       {value !== '' && <IconButton label="Clear search" icon="close" onPress={() => onChange('')} />}
-    </View>
+    </Pressable>
   );
 }
 

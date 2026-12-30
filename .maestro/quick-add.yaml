@@ -1,0 +1,98 @@
+# The plus button on Today: food in two taps, sorted into meals later, and taken back when it was a slip.
+# Then another day from the calendar, a workout you get back to from any page, and changes that would
+# otherwise be lost.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+
+# One tap logs what you had last time
+- tapOn: Add food
+- assertVisible: 'Meal: No meal yet'
+- takeScreenshot: 61-add-food
+- tapOn: Add .* of Trail mix
+- assertVisible: 'Added to today: Trail mix'
+- tapOn: Undo
+- assertVisible: Undone
+- tapOn: Add .* of Trail mix
+- tapOn: Add .* of Protein shake
+- assertVisible: 'Added to today: Protein shake'
+- takeScreenshot: 62-added
+- tapOn: Back
+
+# And its meal comes later
+- extendedWaitUntil: # the message would be in front of the button
+    notVisible: Undo
+    timeout: 20000
+- scrollUntilVisible:
+    element: Sort into meals
+    centerElement: true
+- takeScreenshot: 63-no-meal-yet
+- tapOn: Sort into meals
+- assertVisible: 2 foods have no meal yet\.
+- tapOn:
+    text: Breakfast
+    index: 0
+- assertVisible: One food has no meal yet\.
+- tapOn:
+    text: Snacks
+    index: 1
+- assertVisible: Everything has a meal\.
+- takeScreenshot: 64-sorted
+- tapOn: Done
+- assertNotVisible: Sort into meals
+
+# A day far back, without going past all the ones in between
+- scrollUntilVisible:
+    element: Settings
+    direction: UP
+- tapOn:
+    text: Today
+    index: 0 # the title, not the tab
+- assertVisible: Which day\?
+- tapOn: Month before
+- takeScreenshot: 65-calendar
+- tapOn: '.*, [A-Z][a-z]{2} 15(, \d{4})?(, food logged)?' # in January, it has the year in it
+- assertVisible: '.*, [A-Z][a-z]{2} 15(, \d{4})?'
+- tapOn: Go to today
+- assertNotVisible: Go to today
+
+# Changes that aren't saved yet
+- tapOn: Settings
+- tapOn: Daily targets.*
+- tapOn: Calories a day
+- eraseText
+- inputText: '2500'
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Back
+- assertVisible: Leave without saving\?
+- takeScreenshot: 66-leave
+- tapOn: Leave
+- assertVisible: Daily targets, 3,400 kcal
+- tapOn: Back
+
+# A workout that's still going, and a set and an exercise that come back
+- tapOn: Workouts(, tab.*)?
+- tapOn: Start an empty workout
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: bench press bar
+- tapOn: Bench Press \(Barbell\).*
+- tapOn: Add 1 exercise
+# It starts with as many sets as last time, which is three
+- tapOn: Set 3 options
+- takeScreenshot: 67-set-options
+- tapOn: Remove set
+- assertNotVisible: Set 3 options
+- tapOn: Undo
+- assertVisible: Set 3 options
+- tapOn: Bench Press \(Barbell\) options
+- tapOn: Remove from workout
+- assertNotVisible: Set 1 options
+- tapOn: Undo
+- assertVisible: Set 1 options
+- tapOn: Back
+- tapOn: Progress(, tab.*)?
+- assertVisible: Continue .*
+- takeScreenshot: 68-way-back
+- tapOn: Continue .*
+- assertVisible: Set 1 options

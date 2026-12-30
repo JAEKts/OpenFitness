@@ -158,7 +158,7 @@ test('a barcode on the built-in list becomes a food that can be logged', () => {
   assert.equal(lastAmount(db, id)!.quantity, 1);
   assert.deepEqual(
     recentFoods(db).map((f) => [f.name, f.detail, f.per]),
-    [['Whole Milk', 'Maple Hill', '1 cup']],
+    [['Whole Milk', 'Maple Hill', '1 cup (240 ml)']],
   );
   near(recentFoods(db)[0]!.kcal, 150);
 });
@@ -187,6 +187,9 @@ test('when a label changes, days before today keep the old one', () => {
   near(kcalOn(db, today), 300);
   assert.equal(recentFoods(db).length, 1, 'both versions are one food');
   assert.equal(recentFoods(db)[0]!.id, id);
+  assert.equal(recentFoods(db)[0]!.per, '2 cups (480 ml)', 'with what you had last time');
+  near(recentFoods(db)[0]!.kcal, 300, 0.01);
+  assert.deepEqual(recentFoods(db)[0]!.usual, portions(db, id, 2), 'in the new version’s own portion');
   assert.equal(foodForBarcode(db, list, milk, today), id, 'and it settles');
   assert.equal(db.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM food')!.n, 2);
 });
@@ -221,12 +224,11 @@ test('a food you typed in is found by its barcode and wins from the list', () =>
   const { db, ref } = phone();
   const id = insertFood(db, bar({ barcode: milk }));
   assert.equal(foodForBarcode(db, list, milk, today), id);
+  const listed = () => ownFoods(db, 'custom').map((f) => [f.name, f.detail, f.kcal, f.per]);
+  assert.deepEqual(listed(), [['Peanut bar', 'Trailhead', 200, '1 bar (40 g)']], 'one of it, before you’ve had any');
   addEntry(db, ref, today, 'snacks', id, portions(db, id, 2));
   near(kcalOn(db, today), 400);
-  assert.deepEqual(
-    ownFoods(db, 'custom').map((f) => [f.name, f.detail, f.kcal, f.per]),
-    [['Peanut bar', 'Trailhead', 200, '1 bar']],
-  );
+  assert.deepEqual(listed(), [['Peanut bar', 'Trailhead', 400, '2 bars (80 g)']]);
   assert.deepEqual(
     searchOwnFoods(db, 'trail bar').map((f) => f.id),
     [id],
@@ -336,7 +338,7 @@ test('a recipe adds up its ingredients and spreads them over the cooked dish', (
   near(kcalOn(db, today), total / 4 + total / 2);
   assert.deepEqual(
     ownFoods(db, 'recipe').map((f) => [f.name, f.detail, f.per]),
-    [['Egg fried rice', 'Recipe', '1 serving']],
+    [['Egg fried rice', 'Recipe', '200 g']],
   );
 
   // Changed on the day it's logged, what's logged moves with it.

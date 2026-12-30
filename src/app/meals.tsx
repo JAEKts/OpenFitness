@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { Sheet } from '@/components/sheet';
 import { Button, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
-import { getMeals, moveMeal, removeMeal } from '@/db/meals';
+import { getMeals, moveMeal, removeMeal, restoreMeal } from '@/db/meals';
 import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
+import { say } from '@/state/toast';
 
 /** The meals a day is divided into: their names, their order, and as many as you like. */
 export default function Meals() {
@@ -70,6 +71,7 @@ export default function Meals() {
                 if (!chosen) return;
                 close();
                 save(({ db }) => removeMeal(db, chosen.id));
+                say(`${chosen.name} deleted`, () => save(({ db }) => restoreMeal(db, chosen.id)));
               }}
             />
           </>

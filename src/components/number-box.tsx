@@ -1,7 +1,15 @@
 import { type Ref, useImperativeHandle, useRef, useState } from 'react';
-import { Platform, StyleSheet, TextInput, type TextInputInstance, type TextStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  type TextStyle,
+  useWindowDimensions,
+} from 'react-native';
 
 import { editNumber, readClock, readNumber, showClock } from '@/lib/numbers';
+import { spoken } from '@/lib/spoken';
 import { display, useTheme } from '@/theme';
 
 type Props = {
@@ -24,6 +32,11 @@ type Props = {
   ref?: Ref<TextInputInstance>;
   style?: TextStyle;
 };
+
+/** The letters grow with the phone's text size up to here. They start out big. */
+const mostZoom = 1.3;
+/** How wide the text gets for each point of its size. In this font, all digits are the same. */
+const widthOf = (text: string) => [...text].reduce((sum, letter) => sum + (/\d/.test(letter) ? 0.667 : 0.333), 0);
 
 export function NumberBox({
   value,
@@ -69,13 +82,20 @@ export function NumberBox({
     if (number !== undefined) onChange(number);
   }
 
+  const text = draft ?? saved;
+  const faint = text === '' ? show(hint) : '';
+
+  // On a narrow phone or with large text, a number such as 102.5 gets smaller instead of running out of its box.
+  const [room, setRoom] = useState<number | null>(null);
+  const zoom = Math.min(useWindowDimensions().fontScale, mostZoom);
+  const fits = room === null ? size : room / (Math.max(widthOf(text || faint), 0.667) * zoom);
   return (
     <TextInput
       ref={box}
-      accessibilityLabel={label}
-      value={draft ?? saved}
-      placeholder={show(hint)}
-      placeholderTextColor={theme.steel}
+      {...spoken(label, text, faint)}
+      value={text}
+      placeholder={faint}
+      placeholderTextColor={theme.quiet}
       onChangeText={type}
       onFocus={start}
       onBlur={() => {
@@ -89,10 +109,16 @@ export function NumberBox({
       autoFocus={autoFocus}
       keyboardType={kind === 'decimal' ? 'decimal-pad' : 'number-pad'}
       maxLength={9}
-      maxFontSizeMultiplier={1.3}
+      maxFontSizeMultiplier={mostZoom}
+      onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width - 2 * styles.box.paddingHorizontal - 4)}
       style={[
         styles.box,
-        { fontSize: size, color: theme.ink, backgroundColor: theme.field, borderColor: theme.line },
+        {
+          fontSize: Math.max(11, Math.min(size, fits)),
+          color: theme.ink,
+          backgroundColor: theme.field,
+          borderColor: theme.edge,
+        },
         settled && styles.settled,
         style,
       ]}

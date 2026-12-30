@@ -254,18 +254,26 @@ function setItem(db: Db, item: string, foodId: string, { portionId, quantity, am
 export function addIngredient(db: Db, ref: Db, recipeId: string, foodId: string, amount: Amount, today: Day): string {
   if (!canGoIn(db, foodId, recipeId)) throw new Error('A recipe can’t be one of its own ingredients.');
   keepFood(db, ref, foodId);
-  return change(db, recipeId, today, (id) =>
-    db.runSync(
-      `INSERT INTO recipe_item (id, recipe_id, food_id, portion_id, quantity, amount, position)
-       VALUES (?, ?, ?, ?, ?, ?, (SELECT coalesce(max(position), -1) + 1 FROM recipe_item WHERE recipe_id = ?))`,
-      newId(db),
+  return change(db, recipeId, today, (id) => {
+    const { next } = db.getFirstSync<{ next: number }>(
+      'SELECT coalesce(max(position), -1) + 1 AS next FROM recipe_item WHERE recipe_id = ?',
       id,
-      foodId,
-      amount.portionId,
-      amount.quantity,
-      amount.amount,
-      id,
-    ),
+    )!;
+    insertItem(db, id, foodId, amount, next);
+  });
+}
+
+function insertItem(db: Db, recipeId: string, foodId: string, amount: Amount, position: number) {
+  db.runSync(
+    `INSERT INTO recipe_item (id, recipe_id, food_id, portion_id, quantity, amount, position)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    newId(db),
+    recipeId,
+    foodId,
+    amount.portionId,
+    amount.quantity,
+    amount.amount,
+    position,
   );
 }
 
@@ -290,8 +298,26 @@ export function changeIngredient(db: Db, itemId: string, amount: Amount, today: 
   );
 }
 
-export function removeIngredient(db: Db, itemId: string, today: Day) {
+type Removed = Amount & { recipeId: string; foodId: string; position: number };
+
+/** Returns what it takes to put it back. */
+export function removeIngredient(db: Db, itemId: string, today: Day): Removed | null {
+  const now = newestItem(db, itemId);
+  const removed =
+    now === null
+      ? null
+      : db.getFirstSync<Removed>(
+          `SELECT recipe_id AS recipeId, food_id AS foodId, position, portion_id AS portionId, quantity, amount
+           FROM recipe_item WHERE id = ?`,
+          now,
+        );
   changeItem(db, itemId, today, (item) => db.runSync('DELETE FROM recipe_item WHERE id = ?', item));
+  return removed;
+}
+
+/** Puts it back where it was in the list. */
+export function restoreIngredient(db: Db, { recipeId, foodId, position, ...amount }: Removed, today: Day) {
+  change(db, recipeId, today, (id) => insertItem(db, id, foodId, amount, position));
 }
 
 export function setServings(db: Db, recipeId: string, servings: number, today: Day) {

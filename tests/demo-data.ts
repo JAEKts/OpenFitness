@@ -8,7 +8,6 @@ import { rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 import { saveWeighIn } from '../src/db/body.ts';
-import { setFullyLogged } from '../src/db/diary.ts';
 import { setKeyLift } from '../src/db/exercises.ts';
 import { setGoal } from '../src/db/goals.ts';
 import { endSetup, saveActivity, saveBody } from '../src/db/profile.ts';
@@ -106,7 +105,10 @@ db.withTransactionSync(() => {
         at('12:00'),
       );
     });
-    if (i < days && random() < 0.9) setFullyLogged(db, day, true);
+    // On some days, only breakfast and lunch were logged. The app has to notice.
+    if (i < days && random() >= 0.9) {
+      db.runSync("DELETE FROM diary_entry WHERE log_date = ? AND meal_id IN ('dinner', 'snacks')", day);
+    }
 
     if ([1, 2, 4, 6].includes(i % 7)) {
       const [name, lifts] = Object.entries(plans)[workouts++ % 2]!;

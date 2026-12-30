@@ -1,6 +1,7 @@
-import type { Day } from '../lib/dates.ts';
+import type { Day, Month } from '../lib/dates.ts';
 import type { FoodUnit } from '../lib/portions.ts';
 import { type Amount, keepFood, macroCodes, macroColumns, type Macros, partialColumn, sameAmount } from './foods.ts';
+import { later, openLater } from './meals.ts';
 import { newId, now, type Db } from './types.ts';
 
 export type Entry = Macros & {
@@ -15,11 +16,12 @@ export type Entry = Macros & {
   /** In the food's own unit. */
   amount: number;
   unit: FoodUnit;
+  loggedAt: string;
 };
 
 const entryColumns = `
   SELECT d.id, d.meal_id AS mealId, d.food_id AS foodId, f.name, f.brand, f.basis_unit AS unit,
-         d.portion_id AS portionId, p.name AS portion, d.quantity, d.amount,
+         d.portion_id AS portionId, p.name AS portion, d.quantity, d.amount, d.logged_at AS loggedAt,
          ${macroColumns('n', 'd.amount / 100')}, ${partialColumn('n')}
   FROM diary_entry d
   JOIN food f ON f.id = d.food_id
@@ -70,8 +72,19 @@ export function addTotals(entries: Macros[], net = false): Totals {
   };
 }
 
-export function addEntry(db: Db, ref: Db, day: Day, mealId: string, foodId: string, amount: Amount) {
+/** The days of a month with food on them. */
+export const daysWithFood = (db: Db, month: Month): Day[] =>
+  db
+    .getAllSync<{ day: Day }>(
+      'SELECT DISTINCT log_date AS day FROM diary_entry WHERE log_date LIKE ? AND deleted_at IS NULL',
+      `${month}-%`,
+    )
+    .map(({ day }) => day);
+
+/** Returns the new entry's id. */
+export function addEntry(db: Db, ref: Db, day: Day, mealId: string, foodId: string, amount: Amount): string {
   keepFood(db, ref, foodId);
+  if (mealId === later.id) openLater(db);
   const id = newId(db);
   db.runSync(
     `INSERT INTO diary_entry (id, log_date, meal_id, food_id, portion_id, quantity, amount, logged_at)
@@ -89,9 +102,9 @@ export function addEntry(db: Db, ref: Db, day: Day, mealId: string, foodId: stri
 }
 
 export function changeEntry(db: Db, id: string, mealId: string, amount: Amount) {
+  moveEntry(db, id, mealId);
   db.runSync(
-    'UPDATE diary_entry SET meal_id = ?, portion_id = ?, quantity = ?, amount = ? WHERE id = ?',
-    mealId,
+    'UPDATE diary_entry SET portion_id = ?, quantity = ?, amount = ? WHERE id = ?',
     amount.portionId,
     amount.quantity,
     amount.amount,
@@ -99,19 +112,16 @@ export function changeEntry(db: Db, id: string, mealId: string, amount: Amount) 
   );
 }
 
+export function moveEntry(db: Db, id: string, mealId: string) {
+  if (mealId === later.id) openLater(db);
+  db.runSync('UPDATE diary_entry SET meal_id = ? WHERE id = ?', mealId, id);
+}
+
 export function removeEntry(db: Db, id: string) {
   db.runSync('UPDATE diary_entry SET deleted_at = ? WHERE id = ?', now(), id);
 }
 
-/** Whether everything eaten that day is in the diary. Only these days can tell what someone really burns. */
-export const isFullyLogged = (db: Db, day: Day) =>
-  db.getFirstSync('SELECT 1 FROM day WHERE log_date = ? AND food_complete = 1 AND deleted_at IS NULL', day) !== null;
-
-export function setFullyLogged(db: Db, day: Day, done: boolean) {
-  db.runSync(
-    `INSERT INTO day (log_date, food_complete) VALUES (?, ?)
-     ON CONFLICT (log_date) DO UPDATE SET food_complete = excluded.food_complete, deleted_at = NULL`,
-    day,
-    done ? 1 : 0,
-  );
+/** Takes that back. */
+export function restoreEntry(db: Db, id: string) {
+  db.runSync('UPDATE diary_entry SET deleted_at = NULL WHERE id = ?', id);
 }

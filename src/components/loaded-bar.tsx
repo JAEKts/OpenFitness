@@ -42,6 +42,7 @@ export function LoadedBar({ totals, carbsName, height = 88 }: Props) {
             style={[
               styles.plate,
               { height, backgroundColor: theme[colour], flexGrow: totals[macro].amount * kcalPerGram[macro] },
+              colour === 'yellow' && { borderWidth: 1, borderColor: theme.yellowEdge },
             ]}>
             <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.grams, { color: lettering }]}>
               {grams(totals[macro])}
@@ -75,7 +76,13 @@ export function TargetBar({ totals, target, height = 46 }: { totals: Totals; tar
       <View style={styles.track}>
         {plates.map(({ macro, colour }) => (
           <View key={macro} style={{ width: `${share(macro) * 100}%`, height, paddingRight: share(macro) > 0 ? 2 : 0 }}>
-            <View style={[styles.fill, { backgroundColor: theme[colour] }]} />
+            <View
+              style={[
+                styles.fill,
+                { backgroundColor: theme[colour] },
+                colour === 'yellow' && share(macro) > 0 && { borderWidth: 1, borderColor: theme.yellowEdge },
+              ]}
+            />
           </View>
         ))}
         {eaten > target && (

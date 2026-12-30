@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Button, CheckRow, Choice, Header, Page, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, Choice, Header, Notices, Page, Rule, Txt } from '@/components/ui';
 import { importWorkouts, planImport } from '@/db/import';
 import { getWeightUnit } from '@/db/profile';
 import { dayLabel } from '@/lib/dates';
@@ -68,13 +68,17 @@ export default function ImportStrong() {
   return (
     <Page header={<Header back title="Import from Strong" />}>
       <View style={styles.section}>
-        <Txt kind="section">Everything you’ve logged</Txt>
+        <Txt kind="section" heading>
+          Everything you’ve logged
+        </Txt>
         <Txt quiet>In Strong, go to Settings, then Export Data, and save the file. Then choose it here.</Txt>
         <Button look={workouts.length > 0 ? 'outlined' : 'filled'} label="Choose the file" onPress={chooseFile} />
       </View>
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section">Or a workout at a time</Txt>
+        <Txt kind="section" heading>
+          Or a workout at a time
+        </Txt>
         <Txt quiet>
           In Strong, open a workout, share it and copy the text. You can paste several, one after the other.
         </Txt>
@@ -89,20 +93,18 @@ export default function ImportStrong() {
           placeholder="Paste here"
           placeholderTextColor={theme.quiet}
           autoCorrect={false}
-          style={[styles.paste, { color: theme.ink, backgroundColor: theme.field, borderColor: theme.line }]}
+          style={[styles.paste, { color: theme.ink, backgroundColor: theme.field, borderColor: theme.edge }]}
         />
       </View>
-      {trouble && (
-        <Txt accessibilityLiveRegion="polite" style={{ color: theme.red }}>
-          {trouble}
-        </Txt>
-      )}
+      <Notices>{trouble && <Txt style={{ color: theme.problem }}>{trouble}</Txt>}</Notices>
 
       {plan && (
         <>
           <Rule />
           <View style={styles.section}>
-            <Txt kind="section">Found {plural(workouts.length, 'workout')}</Txt>
+            <Txt kind="section" heading>
+              Found {plural(workouts.length, 'workout')}
+            </Txt>
             <Txt>
               {plural(plan.sets, 'set')} of {plural(plan.matches.length, 'exercise')},{' '}
               {plan.firstDay === plan.lastDay
@@ -135,7 +137,9 @@ export default function ImportStrong() {
 
           {plan.templates.length > 0 && (
             <View style={styles.templates}>
-              <Txt kind="section">Make templates</Txt>
+              <Txt kind="section" heading>
+                Make templates
+              </Txt>
               <Txt quiet>Each one starts with the weights and reps from the last time you did it.</Txt>
               <View>
                 {plan.templates.slice(0, 20).map((template) => (

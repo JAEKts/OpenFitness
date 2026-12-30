@@ -1,4 +1,4 @@
-import type { FoodUnit } from '../lib/portions.ts';
+import { amountText, type FoodUnit } from '../lib/portions.ts';
 import { plain, singular, stem } from '../lib/text.ts';
 import type { Db } from './types.ts';
 
@@ -49,6 +49,8 @@ export type FoodResult = {
   detail: string | null;
   kcal: number | null;
   per: string;
+  /** How much that is, for food you've had before or typed in, so one tap can log it. */
+  usual?: Amount;
   barcode?: string | null;
 };
 
@@ -125,41 +127,67 @@ type OwnRow = {
   brand: string | null;
   barcode: string | null;
   unit: FoodUnit;
-  portion: string | null;
-  size: number | null;
   per100: number | null;
+  /** Its first portion, if it has any. */
+  firstId: string | null;
+  first: string | null;
+  size: number | null;
+  /** What you had last time, and which version of the food that was. Null if you never did. */
+  lastFood: string | null;
+  portionId: string | null;
+  quantity: number;
+  amount: number;
 };
 
-/** For lists: every food in the user's own database with its first portion. Add a WHERE to it. */
+/**
+ * For lists: every food in the user's own database, with its first portion and how much you had last time.
+ * Add a WHERE to it.
+ */
 const ownRows = `
-  SELECT f.id, f.kind, f.name, f.brand, f.barcode, f.basis_unit AS unit, p.name AS portion, p.amount AS size,
-         (SELECT per_100 FROM food_nutrient WHERE food_id = f.id AND nutrient_id = 208) AS per100
-  FROM food f LEFT JOIN food_portion p ON p.food_id = f.id AND p.position = 0`;
+  WITH last AS (
+    SELECT coalesce(old.replaced_by, old.id) AS id, d.food_id AS lastFood, d.portion_id AS portionId, d.quantity,
+           d.amount, max(d.created_at || printf('%012d', d.rowid)) AS at
+    FROM diary_entry d JOIN food old ON old.id = d.food_id
+    WHERE d.deleted_at IS NULL GROUP BY 1)
+  SELECT f.id, f.kind, f.name, f.brand, f.barcode, f.basis_unit AS unit,
+         (SELECT per_100 FROM food_nutrient WHERE food_id = f.id AND nutrient_id = 208) AS per100,
+         p.id AS firstId, p.name AS first, p.amount AS size, last.lastFood, last.portionId, last.quantity, last.amount
+  FROM food f
+  LEFT JOIN food_portion p ON p.food_id = f.id AND p.position = 0
+  LEFT JOIN last ON last.id = f.id`;
 
-/** Food with a label goes by the serving, the way the label does. The rest goes by 100 g. */
-function toResult({ id, kind, name, brand, barcode, unit, portion, size, per100 }: OwnRow): FoodResult {
-  const byServing = kind !== 'generic' && portion !== null && size !== null;
+/** A food goes by what you had last time, or by one of its first portion, or by 100 g. */
+function toResult(db: Db, row: OwnRow): FoodResult {
+  const { id, kind, name, brand, barcode, unit, per100, firstId, first, size, lastFood, portionId, quantity } = row;
+  const last = lastFood === null ? null : sameAmount(db, { portionId, quantity, amount: row.amount }, lastFood, id);
+  const usual =
+    last ??
+    (firstId === null || size === null
+      ? { portionId: null, quantity: 100, amount: 100 }
+      : { portionId: firstId, quantity: 1, amount: size });
+  const portion =
+    usual.portionId === null || usual.portionId === firstId
+      ? first
+      : db.getFirstSync<{ name: string }>('SELECT name FROM food_portion WHERE id = ?', usual.portionId)!.name;
   return {
     id,
     name,
     detail: brand ?? (kind === 'recipe' ? 'Recipe' : kind === 'custom' ? 'Your own food' : null),
-    kcal: per100 === null ? null : byServing ? (per100 * size) / 100 : per100,
-    per: byServing ? portion : `100 ${unit}`,
+    kcal: per100 === null ? null : (per100 * usual.amount) / 100,
+    per: amountText(usual.portionId === null ? null : portion, usual.quantity, usual.amount, unit),
+    usual,
     barcode,
   };
 }
 
 /** What you logged most recently, newest first, each in its newest version. */
 export function recentFoods(db: Db, limit = 30): FoodResult[] {
-  const rows = db.getAllSync<OwnRow>(
-    `${ownRows}
-     JOIN (SELECT coalesce(old.replaced_by, old.id) AS id, max(d.created_at) AS at
-           FROM diary_entry d JOIN food old ON old.id = d.food_id
-           WHERE d.deleted_at IS NULL GROUP BY 1) recent ON recent.id = f.id
-     WHERE f.deleted_at IS NULL ORDER BY recent.at DESC LIMIT ?`,
-    limit,
-  );
-  return rows.map(toResult);
+  return db
+    .getAllSync<OwnRow>(
+      `${ownRows} WHERE last.id IS NOT NULL AND f.deleted_at IS NULL ORDER BY last.at DESC LIMIT ?`,
+      limit,
+    )
+    .map((row) => toResult(db, row));
 }
 
 const isCurrent = 'f.replaced_by IS NULL AND f.deleted_at IS NULL';
@@ -168,14 +196,14 @@ const isCurrent = 'f.replaced_by IS NULL AND f.deleted_at IS NULL';
 export function ownFoods(db: Db, kind: 'custom' | 'recipe'): FoodResult[] {
   return db
     .getAllSync<OwnRow>(`${ownRows} WHERE f.kind = ? AND ${isCurrent} ORDER BY f.name COLLATE NOCASE`, kind)
-    .map(toResult);
+    .map((row) => toResult(db, row));
 }
 
 /** The foods with a star, from any list. */
 export function favoriteFoods(db: Db): FoodResult[] {
   return db
     .getAllSync<OwnRow>(`${ownRows} WHERE f.is_favourite = 1 AND ${isCurrent} ORDER BY f.name COLLATE NOCASE`)
-    .map(toResult);
+    .map((row) => toResult(db, row));
 }
 
 export const isFavorite = (db: Db, id: string): boolean =>
@@ -197,7 +225,7 @@ export function searchOwnFoods(db: Db, text: string): FoodResult[] {
       const all = ` ${plain(name)} ${plain(brand ?? '')}`;
       return words.every((word) => all.includes(` ${word}`));
     })
-    .map(toResult);
+    .map((row) => toResult(db, row));
 }
 
 type FoodRow = Omit<Food, 'id' | 'per100' | 'portions'> & Macros;

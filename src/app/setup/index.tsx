@@ -4,7 +4,7 @@ import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { Field, SetupPage } from '@/components/setup-page';
-import { Button, Choice, Txt } from '@/components/ui';
+import { Button, Choice, Notices, Txt } from '@/components/ui';
 import { YourData } from '@/components/your-data';
 import { getWeighIn, lastWeighIn, saveWeighIn } from '@/db/body';
 import { endSetup, getAbout, getWeightUnit, needsSetup, saveBody, setWeightUnit } from '@/db/profile';
@@ -13,6 +13,7 @@ import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { isAdult, type Sex } from '@/lib/needs';
 import { openPage } from '@/lib/open-page';
+import { withAnd } from '@/lib/text';
 import { convertWeight, fromFeet, toFeet, type WeightUnit } from '@/lib/units';
 import { getContents } from '@/state/backup';
 import { useQuery, useSave } from '@/state/database';
@@ -82,6 +83,9 @@ export default function AboutYou() {
       next={{
         label: child ? 'Finish' : 'Next',
         disabled: sex === '' || !age || !heightCm || !weight,
+        missing: withAnd(
+          [sex === '' && 'sex', !age && 'age', !heightCm && 'height', !weight && 'weight'].filter(Boolean).join(', '),
+        ),
         onPress: confirm,
       }}
       others={
@@ -112,7 +116,9 @@ export default function AboutYou() {
         onChange={changeUnit}
       />
       <View style={styles.question}>
-        <Txt kind="section">Sex</Txt>
+        <Txt kind="section" heading>
+          Sex
+        </Txt>
         <Choice
           options={[
             { value: 'male', label: 'Male' },
@@ -165,11 +171,7 @@ export default function AboutYou() {
           {unit}
         </Txt>
       </Field>
-      {problem && (
-        <Txt accessibilityLiveRegion="polite" style={{ color: theme.red }}>
-          {problem}
-        </Txt>
-      )}
+      <Notices>{problem && <Txt style={{ color: theme.problem }}>{problem}</Txt>}</Notices>
     </SetupPage>
   );
 }
@@ -243,6 +245,7 @@ const styles = StyleSheet.create({
   question: { gap: 10 },
   box: { width: 96 },
   small: { width: 60 },
-  unit: { width: 42 },
+  // Wide enough to line the boxes up, and wider when the letters are.
+  unit: { minWidth: 42 },
   others: { gap: 4 },
 });

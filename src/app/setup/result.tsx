@@ -132,6 +132,6 @@ const styles = StyleSheet.create({
   label: { flex: 1 },
   strong: { fontWeight: '700' },
   range: { marginTop: -6, paddingBottom: 8 },
-  total: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: -8 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: -8 },
   actions: { gap: 12, paddingTop: 4 },
 });

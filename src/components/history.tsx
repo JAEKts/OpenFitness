@@ -69,6 +69,7 @@ export function History({ calendar }: { calendar: boolean }) {
               setDay(null);
             }}
             done={done}
+            doneMeans="workout"
             chosen={day}
             onChoose={setDay}
           />
@@ -137,7 +138,7 @@ function PastWorkout({ workout, beaten, unit }: Props) {
         const record = beaten?.has(exerciseId) ?? false;
         return (
           <View key={id} style={styles.line}>
-            <Txt kind="small" numberOfLines={1} style={styles.grow}>
+            <Txt kind="small" style={styles.grow}>
               {sets.length} × {name}
             </Txt>
             {record && <Ionicons name="trophy" size={13} color={theme.ink} accessibilityLabel="Record" />}

@@ -149,7 +149,11 @@ export default function Scan() {
         </View>
       )}
 
-      <View style={[styles.panel, { paddingBottom: insets.bottom + 20 }]} accessibilityLiveRegion="polite">
+      {/* What a scan turned up is said out loud, but not every digit you type. */}
+      <View
+        style={[styles.panel, { paddingBottom: insets.bottom + 20 }]}
+        collapsable={false}
+        accessibilityLiveRegion={state.step === 'looking' && typing ? 'none' : 'polite'}>
         {state.step === 'finding' && (
           <>
             <Txt kind="section">{showBarcode(state.barcode)}</Txt>

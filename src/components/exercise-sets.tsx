@@ -19,15 +19,19 @@ import {
   moveExercise,
   removeExercise,
   removeSet,
+  restoreExercise,
+  restoreSet,
   setRest,
 } from '@/db/sets';
 import { hintsFor } from '@/lib/hints';
 import { openPage } from '@/lib/open-page';
 import { showRest } from '@/lib/rest';
+import { showSet } from '@/lib/set-summary';
 import type { SetNumbers, SetType } from '@/lib/tracking';
 import type { WeightUnit } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
-import { useTheme } from '@/theme';
+import { say } from '@/state/toast';
+import { isLarge, useTheme, useZoom } from '@/theme';
 
 const setTypes: { value: SetType; label: string }[] = [
   { value: 'normal', label: 'Normal' },
@@ -74,12 +78,26 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
   const save = useSave();
   const [asking, setAsking] = useState<'exercise' | Row | null>(null);
   const rows = toRows(exercise.sets, lastSets, unit);
-  const kind = { holder, tracking: exercise.tracking, unit, hasLast: lastSets.length > 0 };
+  // With large text there's no room for that column, so it's a line above the sets.
+  const isTall = isLarge(useZoom());
+  const kind = { holder, tracking: exercise.tracking, unit, hasLast: lastSets.length > 0 && !isTall };
   const row = asking !== 'exercise' ? asking : null;
   const close = () => setAsking(null);
   const usualRest = useQuery(({ db }) => getUsualRest(db), []);
   const rest = exercise.rest ?? usualRest;
   const canRest = holder === 'template' || onTick !== undefined;
+
+  function remove() {
+    const before = save(({ db }) => removeExercise(db, holder, exercise.id));
+    say(`Removed ${exercise.name}`, () => save(({ db }) => restoreExercise(db, holder, exercise.id, before)));
+    close();
+  }
+
+  function removeOne({ set, spoken }: Row) {
+    save(({ db }) => removeSet(db, holder, set.id));
+    say(`Removed ${spoken.toLowerCase()} of ${exercise.name}`, () => save(({ db }) => restoreSet(db, holder, set.id)));
+    close();
+  }
 
   return (
     <View style={styles.exercise}>
@@ -98,6 +116,9 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
         />
       </View>
       {exercise.notes && <Txt quiet>{exercise.notes}</Txt>}
+      {isTall && lastSets.length > 0 && (
+        <Txt quiet>Last time: {lastSets.map((set) => showSet(exercise.tracking, set, unit, true)).join(', ')}</Txt>
+      )}
       {rows.length > 0 && <SetHeadings {...kind} />}
       {rows.map((item) => (
         <SetRow key={item.set.id} {...kind} {...item} onOptions={() => setAsking(item)} onTick={onTick} />
@@ -113,7 +134,7 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
         </Pressable>
         {superset?.then && (
           <View style={[styles.add, styles.then]}>
-            <Txt quiet numberOfLines={1}>
+            <Txt quiet style={styles.thenName}>
               Then {superset.then}
             </Txt>
           </View>
@@ -172,15 +193,7 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
             }}
           />
         )}
-        <Button
-          look="outlined"
-          icon="trash-outline"
-          label={`Remove from ${holder}`}
-          onPress={() => {
-            save(({ db }) => removeExercise(db, holder, exercise.id));
-            close();
-          }}
-        />
+        <Button look="outlined" icon="trash-outline" label={`Remove from ${holder}`} onPress={remove} />
       </Sheet>
       <Sheet open={row !== null} onClose={close} title={row ? `${exercise.name}, ${row.spoken.toLowerCase()}` : ''}>
         <Choice
@@ -192,15 +205,7 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
           }}
         />
         <Txt quiet>Warm-ups don’t count towards your totals and records.</Txt>
-        <Button
-          look="outlined"
-          icon="trash-outline"
-          label="Remove set"
-          onPress={() => {
-            if (row) save(({ db }) => removeSet(db, holder, row.set.id));
-            close();
-          }}
-        />
+        <Button look="outlined" icon="trash-outline" label="Remove set" onPress={() => row && removeOne(row)} />
       </Sheet>
     </View>
   );
@@ -209,10 +214,11 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
 const styles = StyleSheet.create({
   exercise: { paddingTop: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  name: { flex: 1, minHeight: 48, justifyContent: 'center' },
   under: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   add: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingRight: 8 },
   then: { flexShrink: 1 },
+  thenName: { flexShrink: 1, textAlign: 'right' },
   addLabel: { fontWeight: '600' },
   pair: { flexDirection: 'row', gap: 10 },
   pressed: { opacity: 0.6 },

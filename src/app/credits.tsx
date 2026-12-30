@@ -37,7 +37,9 @@ export default function Credits() {
       />
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section">The lists</Txt>
+        <Txt kind="section" heading>
+          The lists
+        </Txt>
         <Txt>
           {foods === 0 ? 'Foods' : `${showNumber(foods)} foods`} and over 400,000 US products from{' '}
           <Link to="https://fdc.nal.usda.gov">USDA FoodData Central</Link>, and {showNumber(exercises)} exercises, most
@@ -51,7 +53,9 @@ export default function Credits() {
       </View>
       <Rule />
       <View style={styles.section}>
-        <Txt kind="section">The code, the font and the icons</Txt>
+        <Txt kind="section" heading>
+          The code, the font and the icons
+        </Txt>
         <Txt quiet>All of it is open source. Tap a line to read its license.</Txt>
       </View>
       {credits.slice(1).map(({ license, packages }, i) => {

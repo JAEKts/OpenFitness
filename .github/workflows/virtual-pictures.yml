@@ -1,0 +1,89 @@
+# Takes the README's pictures on a virtual Android phone, with made-up data.
+#
+# Run it by hand after the app changed its looks: Actions > Take pictures for the README > Run workflow.
+# The pictures are at the bottom of the run's page. Put them in docs/pictures, over the old ones.
+name: Take pictures for the README
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: To use an app that's already built, the number at the end of that run's address
+        required: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    if: inputs.run == ''
+    uses: ./.github/workflows/build.yml
+    with:
+      architecture: x86_64
+
+  take:
+    needs: build
+    if: always() && (needs.build.result == 'success' || inputs.run != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: 1
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-x86_64
+          run-id: ${{ inputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Get Maestro, which taps through the app, and what frames the pictures
+        run: |
+          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          unzip -q maestro.zip -d "$RUNNER_TEMP"
+          rm maestro.zip
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          pip install --quiet --break-system-packages pillow
+
+      # The phone's clock is on UTC, and so is this computer's, so "today" is the same day on both
+      - name: Make up twelve weeks of data
+        run: |
+          npm ci --ignore-scripts
+          npm run foods
+          node --no-warnings docs/pictures/data.ts openfitness-demo.db
+
+      # Without this the virtual phone is too slow to use
+      - name: Let the virtual phone use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take the pictures
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: '37.2' # Android 17
+          target: default # plain Android with no Google services, as on GrapheneOS
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # The tools this uses note the version down as "android-0", and then the phone's graphics crash.
+          pre-emulator-launch-script: sed -i 's/^target=.*/target=android-37.2/' ~/.android/avd/test.ini
+          script: bash docs/pictures/take.sh app-release.apk pictures
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: |
+            pictures/*.png
+            pictures/debug-*
+          retention-days: 14

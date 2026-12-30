@@ -3,13 +3,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { Button, Header, Page, Txt } from '@/components/ui';
-import { getWeighIn, lastWeighIn, removeWeighIn, saveWeighIn } from '@/db/body';
+import { getWeighIn, lastWeighIn, removeWeighIn, restoreWeighIn, saveWeighIn } from '@/db/body';
 import { getWeightUnit } from '@/db/profile';
 import { dayInText } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { convertWeight, showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
+import { say } from '@/state/toast';
 
 export default function WeighIn() {
   const { day, isToday } = useLogTarget();
@@ -56,6 +57,7 @@ export default function WeighIn() {
             label="Remove this weigh-in"
             onPress={() => {
               save(({ db }) => removeWeighIn(db, day));
+              say('Weigh-in removed', () => save(({ db }) => restoreWeighIn(db, saved)));
               goBack();
             }}
           />

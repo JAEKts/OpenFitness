@@ -27,10 +27,10 @@ export function RestBar() {
         {isOver ? 'Rest over' : showClock(left)}
       </Big>
       <View style={styles.next}>
-        <Txt kind="small" numberOfLines={1} style={styles.set}>
+        <Txt kind="small" numberOfLines={2} style={styles.set}>
           {title}
         </Txt>
-        <Txt kind="small" quiet numberOfLines={1}>
+        <Txt kind="small" quiet numberOfLines={2}>
           {text}
         </Txt>
       </View>
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   time: { fontVariant: ['tabular-nums'] },
   next: { flex: 1 },
   set: { fontWeight: '600' },
-  action: { minHeight: 48, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  action: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   actionLabel: { fontWeight: '700' },
   pressed: { opacity: 0.6 },
 });

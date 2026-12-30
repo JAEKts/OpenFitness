@@ -41,8 +41,13 @@ appId: io.github.jaekts.openfitness
 - assertVisible: .*Diet Coke.*
 - takeScreenshot: 37-found
 - tapOn: Add to lunch
+- assertVisible: 'Added to lunch: .*Diet Coke.*'
 
-# By name, from the same list
+# By name, from the same list. On the Food tab, the meal goes by the time of day until you pick one.
+- tapOn: Food(, tab.*)?
+- tapOn: 'Meal: .*'
+- tapOn: Lunch
+- assertVisible: 'Meal: Lunch'
 - tapOn: Search foods
 - inputText: fairlife
 - extendedWaitUntil:
@@ -70,7 +75,7 @@ appId: io.github.jaekts.openfitness
     commands:
       - tapOn: Back
 - assertVisible: Leave without saving\?
-- tapOn: Keep typing
+- tapOn: Stay here
 
 # Index 0 is the box, which starts a little higher than the word in front of it.
 - tapOn:

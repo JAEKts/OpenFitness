@@ -13,7 +13,7 @@ import { openPage } from '@/lib/open-page';
 import { bestSet, showSet } from '@/lib/set-summary';
 import { blocksOf } from '@/lib/supersets';
 import { useListQuery, useSave } from '@/state/database';
-import { gutter, useTheme } from '@/theme';
+import { gutter, isLarge, useTheme, useZoom } from '@/theme';
 
 const open = (id: string) => openPage({ pathname: '/workout/[id]', params: { id } });
 
@@ -22,6 +22,7 @@ type Plan = Template & { exercises: LoggedExercise[] };
 /** The start of a workout: carry on with the one that's running, pick a template, or start empty. */
 export function StartWorkout() {
   const theme = useTheme();
+  const zoom = useZoom();
   const save = useSave();
   const [chosen, setChosen] = useState<Plan | null>(null);
   const { running, templates, unit, isNew } = useListQuery(({ db }) => {
@@ -45,7 +46,7 @@ export function StartWorkout() {
       {running ? (
         <>
           <View style={styles.line}>
-            <Txt kind="section" style={styles.grow}>
+            <Txt kind="section" heading style={styles.grow}>
               {running.name}
             </Txt>
             <Elapsed since={running.startedAt} />
@@ -61,7 +62,7 @@ export function StartWorkout() {
       )}
 
       <View style={[styles.line, styles.heading]}>
-        <Txt kind="section" accessibilityRole="header" style={styles.grow}>
+        <Txt kind="section" heading style={styles.grow}>
           Templates
         </Txt>
         {templates.length > 0 && <Button look="plain" icon="add" label="New template" onPress={newTemplate} />}
@@ -89,7 +90,7 @@ export function StartWorkout() {
                   {template.lastDay ? dayLabel(template.lastDay) : 'Not done yet'}
                 </Txt>
               </View>
-              <Txt kind="small" quiet numberOfLines={2}>
+              <Txt kind="small" quiet numberOfLines={isLarge(zoom) ? undefined : 2}>
                 {template.exercises.map(({ name }) => name).join(', ') || 'No exercises yet'}
               </Txt>
             </Pressable>

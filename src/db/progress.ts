@@ -11,26 +11,26 @@ export type FoodDay = {
   protein: number;
   carbs: number;
   fat: number;
-  /** Ticked as fully logged: 1 or 0. */
-  full: number;
+  /** Not for today, which isn't over yet, and not for a day that's left out. */
+  counts: boolean;
 };
 
-export function foodDays(db: Db, from: Day, to: Day, net: boolean): FoodDay[] {
+/** `counting` are the days that count, from `loggedDays`. */
+export function foodDays(db: Db, from: Day, to: Day, net: boolean, counting: ReadonlySet<Day>): FoodDay[] {
   const sum = (code: number) =>
     `coalesce(sum(CASE WHEN n.nutrient_id = ${code} THEN n.per_100 * d.amount / 100 END), 0)`;
-  return db.getAllSync<FoodDay>(
-    `SELECT e.day, sum(e.kcal) AS kcal, sum(e.protein) AS protein, sum(e.carbs) AS carbs, sum(e.fat) AS fat,
-            coalesce(day.food_complete, 0) AS "full"
+  const rows = db.getAllSync<Omit<FoodDay, 'counts'>>(
+    `SELECT day, sum(kcal) AS kcal, sum(protein) AS protein, sum(carbs) AS carbs, sum(fat) AS fat
      FROM (SELECT d.log_date AS day, ${sum(208)} AS kcal, ${sum(203)} AS protein, ${sum(204)} AS fat,
                   max(0, ${sum(205)} ${net ? `- ${sum(291)}` : ''}) AS carbs
            FROM diary_entry d JOIN food_nutrient n ON n.food_id = d.food_id AND n.nutrient_id IN (203, 204, 205, 208, 291)
            WHERE d.deleted_at IS NULL AND d.log_date BETWEEN ? AND ?
-           GROUP BY d.id) e
-     LEFT JOIN day ON day.log_date = e.day AND day.deleted_at IS NULL
-     GROUP BY e.day ORDER BY e.day`,
+           GROUP BY d.id)
+     GROUP BY day ORDER BY day`,
     from,
     to,
   );
+  return rows.map((row) => ({ ...row, counts: counting.has(row.day) }));
 }
 
 /** Every weigh-in, in kilograms. */

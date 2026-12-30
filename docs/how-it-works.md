@@ -1,0 +1,38 @@
+# How the numbers are worked out
+
+What the setup suggests, how the app finds out what you really burn, and where the food comes from.
+
+## How the calories are worked out
+
+The setup adds up three parts and shows each one. The sum is in [`src/lib/needs.ts`](../src/lib/needs.ts).
+
+- **A quiet day at your age and size.** This is the "inactive" equation from the US National Academies' [Dietary Reference Intakes for Energy](https://www.nationalacademies.org/read/26818/chapter/2), published in 2023 and also used in Canada. It comes from people whose burn was measured in daily life. A [test](../tests/setup.test.ts) checks the app against the numbers the report prints. It's for people of 19 and over, so the app gives no number before that.
+- **Your walking and workouts.** The report has three more equations, for people who are more active. It puts the first one at [60 to 80 minutes of brisk walking a day](https://www.nationalacademies.org/read/26818/chapter/9) on top of ordinary moving around. The app counts your minutes and lands on a straight line between two equations. That line is the app's own step, not the report's. An hour of lifting counts as an hour of walking.
+- **Your goal.** 7,700 kcal for each kilogram to gain or lose. Losing never goes below what your body needs at rest (the [Mifflin-St Jeor formula](https://pubmed.ncbi.nlm.nih.gov/2305711/)), or the [1,500 kcal for men and 1,200 for women](https://pmc.ncbi.nlm.nih.gov/articles/PMC5819889/table/T4) at the low end of the US obesity guideline.
+
+Protein is 1.6 g for each kilogram, because [49 pooled studies](https://pubmed.ncbi.nlm.nih.gov/28698222/) found no extra muscle above that. It stops at 35% of the calories. Fat at 30% and carbs as the rest are the app's own choice.
+
+It's a starting point. One person in three burns more than 340 kcal above or below the equation for men, or 250 for women, which is why the app shows a range. After four weeks, your own food and weigh-ins do better.
+
+## How your real burn is worked out
+
+Eat more than you burn and you gain weight, about a kilogram for every 7,700 kcal. So your food and your weigh-ins together say what you burn. Nutrition researchers use [the same sum](https://pmc.ncbi.nlm.nih.gov/articles/PMC4135491) to work out what people really ate. The code is in [`src/lib/burn.ts`](../src/lib/burn.ts).
+
+The app keeps a running estimate, starting from the equation above. Every day it works out what your weight should do, compares that with your weigh-in, and moves the estimate a little. It keeps track of how sure it is, and shows that as a range.
+
+- **Every past day with food on it counts, unless it looks wrong.** A forgotten dinner would make your burn look lower than it is. So a day more than 30% above or below what you usually eat is left out. "Usually" means the middle one of your days in the two weeks before and after, measured against each day's target, so eating more on days you train isn't odd. Progress lists the days that are left out. Open one to fix it, or let it count if it was right. The rule is in [`src/lib/usual.ts`](../src/lib/usual.ts).
+- **If you always log a bit low, it still works.** The burn comes out low by the same share, and so does your target.
+- **Your workouts don't need counting.** Whatever they burn shows up in your weight.
+- **Your target is checked every four weeks.** Weight swings by [about 0.35% within a normal week](https://pmc.ncbi.nlm.nih.gov/articles/PMC7192384/), more than most people gain in one, and a [study of this kind of estimate](https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505) needed more than four weeks of daily weigh-ins to get within 300 kcal. A check needs 10 days of food and 10 weigh-ins, and leaves a target alone if it's within 100 kcal.
+
+The estimate has been tested on 1,500 simulated people, not in a trial with real ones. They ate about 15% more or less from day to day, forgot a meal on one day in ten, and logged nothing on one in twenty. After four weeks, 9 in 10 of them were within 340 kcal, against 510 for the equation alone. After twelve weeks it was 170, and 230 if the odd days counted too.
+
+## Where packaged food comes from
+
+A barcode is looked up in this order, and only the last step goes online:
+
+1. **Food you typed in yourself.** What you copied from the pack in your hand wins from any list.
+2. **The built-in list.** Makers send their US labels to USDA, which publishes them as [FoodData Central's branded foods](https://fdc.nal.usda.gov/download-datasets). The app says which year a label is from, since nearly half of them are from 2021.
+3. **[Open Food Facts](https://world.openfoodfacts.org).** A free database that anyone can add to. It sees the barcode and your internet address, and nothing else that you log. Each product is kept on the phone, so it's asked only once.
+
+When a label or a recipe changes, only today and later get the new numbers. If the numbers on a label were wrong from the start, you can change the earlier days too.

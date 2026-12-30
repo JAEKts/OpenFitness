@@ -1,0 +1,147 @@
+# For developers
+
+OpenFitness is written in TypeScript with [Expo](https://expo.dev), so most of it can be tried in a browser.
+
+## Get started
+
+You need [Node](https://nodejs.org) 22.18 or newer.
+
+```sh
+npm install
+npm run foods     # downloads USDA's plain foods (about 10 MB) and builds the app's list
+npm run products  # the same for packaged food (about 450 MB). Without it, barcodes are only looked up online
+npm run web       # opens the app in your browser
+```
+
+The browser is the quickest way to look around. Skip both downloads and everything but food search works.
+
+## Try your changes on a phone
+
+This runs the app inside Expo Go, Expo's free test app. Your computer has to stay on.
+
+**Android, including GrapheneOS**
+
+1. Install adb. On a Mac that's `brew install --cask android-platform-tools`, and on Arch Linux `sudo pacman -S android-tools`.
+2. On the phone, open Settings > About phone and tap Build number seven times. Then turn on USB debugging in Settings > System > Developer options.
+3. Unlock the phone, plug it in, and allow USB debugging. GrapheneOS ignores new USB connections while it's locked.
+4. Run `npm start` and press `a`. Expo installs Expo Go over USB, so you don't need the Play Store.
+
+## Build it yourself
+
+You only need this to test a change on a real phone before you push it. The result works without your computer and keeps its own data, separate from Expo Go's.
+
+Android won't install your own build over one from the Releases page, or the other way round, because the two are signed with different keys. You'd have to uninstall the app first, which deletes its data.
+
+**Android** needs JDK 17 and Android's SDK, on a Mac or Linux.
+
+On a Mac, run `brew install --cask zulu@17 android-studio` and follow [Expo's setup guide](https://docs.expo.dev/get-started/set-up-your-environment/).
+
+On Arch Linux, download "Command line tools only" from [Android's site](https://developer.android.com/studio#command-line-tools-only), then:
+
+```sh
+sudo pacman -S --needed nodejs npm jdk17-openjdk unzip
+mkdir -p ~/Android/Sdk/cmdline-tools
+unzip ~/Downloads/commandlinetools-linux*.zip -d ~/Android/Sdk/cmdline-tools
+mv ~/Android/Sdk/cmdline-tools/cmdline-tools ~/Android/Sdk/cmdline-tools/latest
+```
+
+Add these to `~/.bashrc` or `~/.zshrc`, and open a new terminal:
+
+```sh
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+export ANDROID_HOME=$HOME/Android/Sdk
+export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+```
+
+Accept the licenses with `sdkmanager --licenses`, then run `sdkmanager platform-tools`. The first build downloads the rest.
+
+Fish doesn't read those files. Run this once instead, which covers the licenses and `platform-tools` too:
+
+```fish
+set -Ux JAVA_HOME /usr/lib/jvm/java-17-openjdk
+set -Ux ANDROID_HOME ~/Android/Sdk
+fish_add_path ~/Android/Sdk/cmdline-tools/latest/bin
+sdkmanager --licenses
+sdkmanager platform-tools
+fish_add_path ~/Android/Sdk/platform-tools # last, because fish skips folders that don't exist yet
+```
+
+On either system, connect the phone as in steps 2 and 3 of "Try your changes on a phone", then run:
+
+```sh
+npm run android -- --variant release
+```
+
+## How releases work
+
+Pushing to `main` starts [the build](../.github/workflows/android.yml). GitHub runs the tests, builds the food lists from USDA's files, builds the app, signs it and publishes it. Build 12 becomes version 0.2.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files and to `docs` alone don't start a build.
+
+### Try a change first
+
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](../.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](../.maestro/bring-your-data.yaml) and restores a saved copy, [scans a barcode, types in a label and makes a recipe](../.maestro/packaged-food.yaml), [goes through a month of charts](../.maestro/progress.yaml), [sets up training days, meals and a superset](../.maestro/your-own-way.yaml), [adds food with the plus button and takes things back](../.maestro/quick-add.yaml), and [closes the app during a rest](../.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+
+### The signing key
+
+Android only accepts an update signed with the same key as the app it replaces. Make the key once, on your own computer, and give GitHub a copy. This needs [GitHub's command line tool](https://cli.github.com) and works from any folder:
+
+```sh
+gh auth login --web --git-protocol https &&
+openssl req -x509 -newkey rsa:4096 -days 10000 -nodes -subj /CN=OpenFitness -keyout ~/openfitness-key.pem -out ~/openfitness-key.pem &&
+gh secret set ANDROID_SIGNING_KEY --repo JAEKts/OpenFitness < ~/openfitness-key.pem &&
+gh workflow run android.yml --repo JAEKts/OpenFitness
+```
+
+The last line starts a build, which publishes the first release.
+
+Keep `openfitness-key.pem` in your password manager, and never in this repository. If it's lost, updates stop: everyone has to uninstall the app, which deletes their data. If someone else gets it, they can sign an update that phones will accept. Making a second key overwrites the first, so do this only once.
+
+## Find your way around
+
+| Folder | What's in it |
+| --- | --- |
+| `src/app` | The screens. Each file is one screen, and its path is its address |
+| `src/components` | Pieces the screens share, such as the loaded bar and the set rows |
+| `src/db` | The database design and every query |
+| `src/lib` | Plain functions with no screens or database: dates, units, barcodes, search, wording |
+| `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
+| `modules/rest-timer` | The phone's side of the rest timer, in Kotlin. The phone keeps the countdown going while the app sleeps |
+| `modules/barcode-camera` | The camera that reads barcodes, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader. It never saves a picture |
+| `docs` | This guide, how the numbers are worked out, and the README's pictures |
+| `data` | The exercise lists: the public one as it comes, and the common ones it lacks. Also the credits that are kept by hand |
+| `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the virtual phone test |
+| `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database. `node tests/demo-data.ts` makes a month of made-up data to restore in the app, for trying the charts |
+| `.maestro` | What the virtual phone does with the app |
+
+Three rules keep the data trustworthy:
+
+- **Never edit a migration that has shipped.** Add a new step to the end of `src/db/schema.ts`.
+- **No value means unknown, not zero.** Totals then show a plus sign, as in "120+ g".
+- **Foods are copied, not linked.** The first time you log one, it moves into your own database, so a new food list never changes old days. Changing a food makes a new version of it, for the same reason.
+
+## Fix a food or exercise
+
+A better name for an exercise goes in `scripts/exercise-names.ts`, and a missing exercise in `data/more-exercises.json`. If a food search starts with something silly, fix it in `scripts/everyday-foods.ts`. Phones pick up the change with the next update, and keep everything logged under the old name.
+
+## Add or update a package
+
+Run `npm run credits` afterwards. It bundles the app, looks at what's in there, and lists each package with its license on the app's Credits page. The tests fail if you forget. What doesn't come from npm, such as Android's own libraries, is in `data/credits.json`.
+
+Expo Router asks for three animation libraries that this app doesn't use. `package.json` keeps them out of the phone builds, under `expo.autolinking.exclude`.
+
+## Rename the app
+
+The name and the ID are in `app.json`. You can change the name whenever you like. Leave the ID (`io.github.jaekts.openfitness`) alone: with a new one, phones treat it as a different app that has none of the old data.
+
+## The pictures in the README
+
+They come from a virtual Android phone with [made-up data](pictures/data.ts). When the app changes its looks, choose "Take pictures for the README" in the Actions tab and run it. Then download the pictures at the bottom of that page and put them in `docs/pictures`, over the old ones.
+
+## License
+
+Copyright © 2026 the OpenFitness contributors.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It comes with no warranty. See [LICENSE](../LICENSE).
+
+**App store exception.** As an additional permission under section 7 of that license, you may distribute this program through an app store whose terms add restrictions the license doesn't allow, as long as the complete source code of that version is also available under the license from somewhere without those restrictions.
+
+By contributing, you agree to license your work on these same terms, including the exception.

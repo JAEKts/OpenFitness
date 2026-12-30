@@ -76,11 +76,11 @@ export default function Settings() {
       <Rule />
       <View style={styles.section}>
         <Txt kind="section" heading>
-          Barcodes
+          Food
         </Txt>
         <CheckRow
-          label="Look them up online"
-          detail="Only the ones the built-in list doesn’t have. The app then asks Open Food Facts, which sees the barcode and your internet address."
+          label="Look food up online"
+          detail="Only what the built-in lists don’t have. The app then asks Open Food Facts, which sees the barcode or the words you typed, and your internet address."
           checked={online}
           onChange={(on) => save(({ db }) => setOnlineLookup(db, on))}
         />

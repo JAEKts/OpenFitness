@@ -1,5 +1,5 @@
 import type { Day } from '../lib/dates.ts';
-import { plain } from '../lib/text.ts';
+import { asPacked } from '../lib/text.ts';
 import type { Food, FoodResult } from './foods.ts';
 import { insertFood, type NewFood, replaceFood } from './own-foods.ts';
 import type { Db } from './types.ts';
@@ -78,7 +78,7 @@ export function findProduct(list: Db, barcode: string): NewFood | null {
  * whole list, so it's run in the background, once someone stops typing.
  */
 export function productSearch(text: string, limit: number): { sql: string; params: string[] } | null {
-  const words = plain(text).split(' ').filter(Boolean);
+  const words = asPacked(text).split(' ').filter(Boolean);
   if (words.length === 0) return null;
   // Apostrophes come and go: "reeses" has to find "Reese's".
   const bare = (column: string) => `replace(${column}, '''', '')`;
@@ -106,10 +106,10 @@ export function productSearch(text: string, limit: number): { sql: string; param
 
 export type ProductRow = Pick<Row, 'barcode' | 'name' | 'brand' | 'serving' | 'size' | 'liquid' | 'kcal'>;
 
-export const toProductResult = (row: ProductRow): FoodResult & { barcode: string } => ({
+export const toProductResult = (row: ProductRow): FoodResult & { code: string } => ({
   id: `product:${row.barcode}`,
   // The way the rest of the app writes them: 13 digits, or 8 on a small pack.
-  barcode: String(row.barcode).padStart(row.barcode < 1e8 ? 8 : 13, '0'),
+  code: String(row.barcode).padStart(row.barcode < 1e8 ? 8 : 13, '0'),
   name: row.name,
   detail: row.brand,
   kcal: row.kcal,
@@ -146,6 +146,22 @@ export function keepProduct(db: Db, product: NewFood, today: Day): string {
   if (!own) return insertFood(db, product);
   if (own.kind === 'custom' || isSame(db, own.id, product)) return own.id;
   return replaceFood(db, own.id, product, today);
+}
+
+/**
+ * Copies a food that the online search found, and returns its id. One you have already stays the way it
+ * is. Restaurant food has no barcode, so it goes by its number at Open Food Facts.
+ */
+export function keepOnline(db: Db, food: NewFood): string {
+  const own = food.barcode
+    ? ownByBarcode(db, food.barcode)
+    : db.getFirstSync<{ id: string }>(
+        `SELECT now.id FROM food f JOIN food now ON now.id = coalesce(f.replaced_by, f.id)
+         WHERE f.source = ? AND f.source_ref = ? AND now.deleted_at IS NULL ORDER BY now.created_at DESC LIMIT 1`,
+        food.source,
+        food.sourceRef ?? null,
+      );
+  return own?.id ?? insertFood(db, food);
 }
 
 function isSame(db: Db, id: string, product: NewFood): boolean {

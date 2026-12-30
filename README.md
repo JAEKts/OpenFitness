@@ -34,7 +34,7 @@
 ## Food
 
 - 13,000 foods and 433,000 US products offline, by name or barcode
-- Other barcodes from [Open Food Facts](https://world.openfoodfacts.org), which you can switch off
+- Restaurant food and other barcodes from [Open Food Facts](https://world.openfoodfacts.org), which you can switch off
 - Your usual foods in one tap
 - Your own foods and recipes
 - Calorie and macro targets for training and rest days

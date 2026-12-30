@@ -1,4 +1,5 @@
 import type { WeightUnit } from '../lib/units.ts';
+import { renameFoods } from './foods.ts';
 import { usualMeals } from './meals.ts';
 import { migrations } from './schema.ts';
 import type { Db } from './types.ts';
@@ -29,6 +30,7 @@ export function setUp(db: Db, ref: Db, defaultUnit: WeightUnit) {
       db.runSync('INSERT OR IGNORE INTO meal (id, name, position) VALUES (?, ?, ?)', id, name, position),
     );
     copyExercises(db, ref);
+    renameFoods(db, ref);
   });
 }
 

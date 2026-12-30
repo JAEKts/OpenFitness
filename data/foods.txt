@@ -1,0 +1,1099 @@
+# The foods that search shows first, one line for each: what people call it, then USDA's name for the entry
+# that has the numbers. Everything else on USDA's lists is one tap further, under "more kinds".
+#
+#   * Chicken breast | cooked: Chicken breast, baked, ... | raw: Chicken, broiler or fryers, ... | also: skinless
+#
+# - When cooking changes the weight, name both ways. The first one is what opens first.
+# - "also" has other words that people type for it, nicknames included.
+# - A star puts a food that many people eat ahead of others that match a search just as well. Between
+#   the rest, the order in this file decides.
+# - "npm run foods" stops if USDA has no food by that name.
+
+## Chicken and turkey
+* Chicken breast | cooked: Chicken breast, baked, broiled, or roasted, skin not eaten, from raw | raw: Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw | also: boneless skinless grilled baked roasted
+* Chicken thigh | cooked: Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw | raw: Chicken, broilers or fryers, dark meat, thigh, meat only, raw | also: boneless skinless grilled baked
+Chicken drumstick | cooked: Chicken drumstick, baked, broiled, or roasted, skin not eaten, from raw | raw: Chicken, broilers or fryers, dark meat, drumstick, meat only, raw | also: leg
+* Chicken wings | cooked: Chicken wing, baked, broiled, or roasted, from raw | raw: Chicken, broilers or fryers, wing, meat and skin, raw
+Ground chicken | cooked: Chicken, ground, crumbles, cooked, pan-browned | raw: Chicken, ground, raw | also: mince minced
+Rotisserie chicken, white meat | Chicken breast, rotisserie, skin not eaten
+Rotisserie chicken, dark meat | Chicken thigh, rotisserie, skin not eaten | also: thigh leg
+* Chicken tenders | Chicken tenders or strips, breaded, from other sources | also: strips fingers
+* Chicken nuggets | Chicken nuggets, from frozen
+Chicken patty | Chicken patty, breaded | also: breaded
+Fried chicken breast | Chicken breast, fried, coated, skin / coating eaten, from raw
+Fried chicken thigh | Chicken thigh, fried, coated, skin / coating eaten, from raw
+Fried chicken drumstick | Chicken drumstick, fried, coated, skin / coating eaten, from raw | also: leg
+Fried chicken wings | Chicken wing, fried, coated, from raw
+Buffalo wings | Chicken "wings" with hot sauce, from other sources | also: hot chicken wings
+Boneless wings | Chicken "wings", boneless, with hot sauce, from other sources | also: chicken buffalo
+Canned chicken | Chicken, canned, meat only
+Deli chicken | Chicken, prepackaged or deli, luncheon meat | also: lunch meat sliced cold cuts
+Chicken liver | cooked: Liver, chicken | raw: Chicken, liver, all classes, raw
+Turkey breast | cooked: Turkey, light meat, roasted, skin not eaten | raw: Turkey, whole, breast, meat only, raw | also: white meat roast
+Turkey, dark meat | cooked: Turkey, dark meat, roasted, skin not eaten | raw: Turkey, whole, dark meat, meat only, raw | also: leg thigh roast
+Ground turkey, 93% lean | cooked: Turkey, ground, 93% lean, 7% fat, pan-broiled crumbles | raw: Turkey, ground, 93% lean, 7% fat, raw | also: 93/7 mince minced
+Ground turkey, 85% lean | cooked: Turkey, ground, 85% lean, 15% fat, pan-broiled crumbles | raw: Turkey, ground, 85% lean, 15% fat, raw | also: 85/15 mince minced
+Ground turkey, 99% lean | cooked: Turkey, ground, fat free, pan-broiled crumbles | raw: Turkey, ground, fat free, raw | also: 99/1 mince minced extra
+Turkey burger | Turkey, ground, 93% lean, 7% fat, patties, broiled | also: patty
+Deli turkey | Turkey, prepackaged or deli, luncheon meat | also: lunch meat sliced cold cuts
+Turkey bacon | Turkey bacon, cooked
+Turkey sausage | Sausage, turkey, fresh, cooked
+Turkey leg, smoked | Turkey, drumstick, smoked, cooked, with skin, bone removed
+Duck | cooked: Duck, roasted, skin not eaten | raw: Duck, domesticated, meat only, raw
+Peking duck | Duck, Peking
+Cornish hen | Cornish game hen, roasted, skin not eaten
+Goose | Goose, domesticated, meat only, cooked, roasted
+Quail | Quail, cooked
+Chicken sausage | Turkey or chicken sausage
+
+## Beef
+* Ground beef, 80% lean | cooked: Beef, ground, 80% lean meat / 20% fat, crumbles, cooked, pan-browned | raw: Beef, ground, 80% lean meat / 20% fat, raw | also: 80/20 hamburger meat mince minced
+Ground beef, 85% lean | cooked: Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned | raw: Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program) | also: 85/15 hamburger meat mince minced
+Ground beef, 90% lean | cooked: Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned | raw: Beef, ground, 90% lean meat / 10% fat, raw | also: 90/10 hamburger meat mince minced sirloin
+Ground beef, 93% lean | cooked: Beef, ground, 93% lean meat / 7% fat, crumbles, cooked, pan-browned | raw: Beef, ground, 93% lean meat / 7% fat, raw | also: 93/7 hamburger meat mince minced
+Ground beef, 95% lean | cooked: Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned | raw: Beef, ground, 95% lean meat / 5% fat, raw | also: 95/5 96% 96/4 hamburger meat mince minced
+Ground beef, 70% lean | cooked: Beef, ground, 70% lean meat / 30% fat, crumbles, cooked, pan-browned | raw: Beef, ground, 70% lean meat / 30% fat, raw | also: 70/30 73/27 hamburger meat mince minced
+Burger patty | Beef, ground, patty | also: hamburger beef
+* Sirloin steak | cooked: Beef, top sirloin, steak, separable lean only, trimmed to 1/8" fat, all grades, cooked, broiled | raw: Beef, top sirloin, steak, separable lean only, trimmed to 1/8" fat, all grades, raw | also: beef
+* Ribeye steak | cooked: Beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0" fat, all grades, cooked, grilled | raw: Beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0" fat, all grades, raw | also: rib eye beef
+New York strip steak | cooked: Beef, short loin, top loin, steak, separable lean only, trimmed to 1/8" fat, all grades, cooked, broiled | raw: Beef, short loin, top loin steak, separable lean only, trimmed to 1/8" fat, all grades, raw | also: ny strip beef kansas city
+Filet mignon | cooked: Beef, tenderloin, steak, separable lean only, trimmed to 1/8" fat, all grades, cooked, broiled | raw: Beef, tenderloin, steak, separable lean only, trimmed to 1/8" fat, all grades, raw | also: beef tenderloin fillet steak
+Flank steak | cooked: Beef, flank, steak, separable lean only, trimmed to 0" fat, choice, cooked, broiled | raw: Beef, flank, steak, separable lean only, trimmed to 0" fat, choice, raw | also: beef carne asada
+Skirt steak | cooked: Beef, plate steak, boneless, inside skirt, separable lean only, trimmed to 0" fat, all grades, cooked, grilled | raw: Beef, plate steak, boneless, inside skirt, separable lean only, trimmed to 0" fat, all grades, raw | also: beef carne asada fajita
+T-bone steak | Beef, steak, T-bone, lean only eaten | also: beef porterhouse tbone
+Round steak | cooked: Beef, round, top round steak, boneless, separable lean only, trimmed to 0" fat, all grades, cooked, grilled | raw: Beef, round, top round steak, boneless, separable lean only, trimmed to 0" fat, all grades, raw | also: beef london broil
+Tri-tip | cooked: Beef, loin, bottom sirloin butt, tri-tip roast, separable lean only, trimmed to 0" fat, all grades, cooked, roasted | raw: Beef, bottom sirloin, tri-tip roast, separable lean only, trimmed to 0" fat, all grades, raw | also: beef tritip roast
+Cube steak | Beef, steak, cube | also: beef
+Chicken fried steak | Beef, steak, country fried | also: country beef
+Shaved beef steak | Beef, sandwich steak | also: philly sandwich
+Pot roast | cooked: Beef, chuck, under blade pot roast, boneless, separable lean only, trimmed to 0" fat, all grades, cooked, braised | raw: Beef, chuck, under blade pot roast or steak, boneless, separable lean only, trimmed to 0" fat, all grades, raw | also: beef chuck roast
+Stew meat | cooked: Beef, chuck for stew, separable lean and fat, all grades, cooked, braised | raw: Beef, chuck for stew, separable lean and fat, all grades, raw | also: beef cubes
+Brisket | cooked: Beef, brisket, flat half, separable lean only, trimmed to 0" fat, all grades, cooked, braised | raw: Beef, brisket, flat half, separable lean only, trimmed to 1/8" fat, select, raw | also: beef smoked bbq
+Short ribs | cooked: Beef, chuck, short ribs, boneless, separable lean only, trimmed to 0" fat, all grades, cooked, braised | raw: Beef, chuck, short ribs, boneless, separable lean only, trimmed to 0" fat, all grades, raw | also: beef
+Roast beef | Beef, roast
+Deli roast beef | Beef, prepackaged or deli, luncheon meat | also: lunch meat sliced cold cuts
+Corned beef | Beef, corned
+Pastrami | Beef, cured, pastrami
+Beef jerky | Beef jerky
+Beef liver | cooked: Liver, beef | raw: Beef, variety meats and by-products, liver, raw
+Oxtail | Beef, oxtails | also: beef
+Veal cutlet | Veal, chop | also: chop
+
+## Pork
+* Pork chop | cooked: Pork, fresh, loin, top loin (chops), boneless, separable lean only, cooked, broiled | raw: Pork, fresh, loin, top loin (chops), boneless, separable lean only, raw | also: boneless loin
+Pork tenderloin | cooked: Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted | raw: Pork, fresh, loin, tenderloin, separable lean only, raw
+Pork loin | cooked: Pork, fresh, loin, top loin (roasts), boneless, separable lean only, cooked, roasted | raw: Pork, fresh, loin, top loin (roasts), boneless, separable lean only, raw | also: roast
+Pork shoulder | cooked: Pork, fresh, shoulder, whole, separable lean only, cooked, roasted | raw: Pork, fresh, shoulder, whole, separable lean only, raw | also: boston butt roast
+Pulled pork | Barbecue pork, no sauce | also: bbq shredded
+Carnitas | Pork, carnitas | also: pork
+* Pork ribs | Pork, ribs | also: spare baby back bbq rack
+Pork belly | cooked: Pork, belly | raw: Pork, fresh, belly, raw
+Ground pork | cooked: Pork, fresh, ground, cooked | raw: Pork, fresh, ground, raw | also: mince minced
+* Bacon | cooked: Pork bacon, smoked or cured, cooked | raw: Pork, cured, bacon, unprepared | also: pork
+Canadian bacon | Canadian bacon, cooked | also: back
+* Ham | Ham | also: pork baked
+Deli ham | Ham, prepackaged or deli, luncheon meat | also: lunch meat sliced cold cuts
+Prosciutto | Ham, prosciutto | also: serrano
+Pork rinds | Pork skin rinds | also: chicharrones
+Breakfast sausage | Pork sausage | also: pork links patty
+Italian sausage | Italian sausage | also: pork
+Bratwurst | Bratwurst | also: brat
+Kielbasa | Polish sausage | also: polish sausage smoked
+Chorizo | Chorizo | also: sausage
+Smoked sausage | Sausage, smoked link sausage, pork and beef | also: andouille link
+Beef sausage | Beef sausage
+Hot dog | Hot dog, beef | also: glizzy glizzies wiener weiner frank frankfurter beef hotdog
+Turkey hot dog | Hot dog, turkey | also: glizzy frank wiener hotdog
+Salami | Salami, dry or hard, pork, beef | also: genoa hard deli
+Pepperoni | Pepperoni, beef and pork, sliced
+Bologna | Bologna, beef and pork | also: baloney deli
+Mortadella | Mortadella
+Spam | Spam | also: luncheon meat canned
+Liverwurst | Liverwurst | also: braunschweiger
+Summer sausage | Thuringer
+Vienna sausages | Vienna sausage, canned
+Turkey pepperoni | Hormel Pillow Pak Sliced Turkey Pepperoni
+
+## Lamb and game
+Lamb chop | cooked: Lamb, loin, separable lean only, trimmed to 1/4" fat, choice, cooked, broiled | raw: Lamb, loin, separable lean only, trimmed to 1/4" fat, choice, raw
+Leg of lamb | cooked: Lamb, leg, whole (shank and sirloin), separable lean only, trimmed to 1/4" fat, choice, cooked, roasted | raw: Lamb, leg, whole (shank and sirloin), separable lean only, trimmed to 1/4" fat, choice, raw | also: roast
+Ground lamb | cooked: Lamb, ground, cooked, broiled | raw: Lamb, ground, raw | also: mince minced
+Ground bison | cooked: Game meat, bison, ground, cooked, pan-broiled | raw: Game meat , bison, ground, raw | also: buffalo
+Bison steak | cooked: Game meat , bison, top sirloin, separable lean only, 1" steak, cooked, broiled | raw: Game meat, bison, top sirloin, separable lean only, trimmed to 0" fat, raw | also: buffalo
+Venison steak | cooked: Game meat, deer, loin, separable lean only, 1" steak, cooked, broiled | raw: Game meat, deer, raw | also: deer backstrap
+Ground venison | cooked: Game meat, deer, ground, cooked, pan-broiled | raw: Game meat, deer, ground, raw | also: deer
+Venison jerky | Venison/deer jerky | also: deer
+Elk | cooked: Game meat, elk, loin, separable lean only, cooked, broiled | raw: Game meat, elk, raw
+Goat | cooked: Goat | raw: Game meat, goat, raw
+Rabbit | Rabbit
+
+## Fish and seafood
+* Salmon | cooked: Fish, salmon, Atlantic, farmed, cooked, dry heat | raw: Fish, salmon, Atlantic, farmed, raw | also: fillet baked grilled atlantic fish
+Sockeye salmon | cooked: Fish, salmon, sockeye, cooked, dry heat | raw: Fish, salmon, sockeye, raw | also: wild red fish
+Canned salmon | Fish, salmon, canned | also: fish pink
+Smoked salmon | Fish, salmon, smoked | also: lox fish nova
+* Canned tuna in water | Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program) | also: fish light chunk
+Canned tuna in oil | Fish, tuna, light, canned in oil, drained solids | also: fish light chunk
+Canned albacore tuna | Fish, tuna, white, canned in water, drained solids | also: fish white
+Tuna steak | cooked: Fish, tuna, yellowfin, fresh, cooked, dry heat | raw: Fish, tuna, fresh, yellowfin, raw | also: ahi yellowfin fish
+Cod | cooked: Fish, cod, Atlantic, cooked, dry heat | raw: Fish, cod, Atlantic, raw | also: fish
+Tilapia | cooked: Fish, tilapia, cooked, dry heat | raw: Fish, tilapia, raw | also: fish
+Halibut | cooked: Fish, halibut, Atlantic and Pacific, cooked, dry heat | raw: Fish, halibut, Atlantic and Pacific, raw | also: fish
+Haddock | cooked: Fish, haddock, cooked, dry heat | raw: Fish, haddock, raw | also: fish
+Flounder | cooked: Fish, flatfish (flounder and sole species), cooked, dry heat | raw: Fish, flatfish (flounder and sole species), raw | also: sole fish
+Mahi-mahi | cooked: Fish, mahimahi, cooked, dry heat | raw: Fish, mahimahi, raw | also: fish mahi
+Snapper | cooked: Fish, snapper, mixed species, cooked, dry heat | raw: Fish, snapper, mixed species, raw | also: red fish
+Trout | cooked: Fish, trout, rainbow, farmed, cooked, dry heat | raw: Fish, trout, rainbow, farmed, raw | also: rainbow fish
+Catfish | cooked: Fish, catfish, channel, farmed, cooked, dry heat | raw: Fish, catfish, channel, farmed, raw | also: fish
+Swordfish | cooked: Fish, swordfish, cooked, dry heat | raw: Fish, swordfish, raw | also: fish
+Sea bass | cooked: Fish, sea bass, mixed species, cooked, dry heat | raw: Fish, sea bass, mixed species, raw | also: fish
+Grouper | cooked: Fish, grouper, mixed species, cooked, dry heat | raw: Fish, grouper, mixed species, raw | also: fish
+Pollock | cooked: Fish, pollock, Alaska, cooked | raw: Fish, pollock, Alaska, raw | also: fish alaska
+Whiting | cooked: Fish, whiting, mixed species, cooked, dry heat | raw: Fish, whiting, mixed species, raw | also: fish hake
+Walleye | cooked: Fish, pike, walleye, cooked, dry heat | raw: Fish, pike, walleye, raw | also: fish pike
+Perch | cooked: Fish, perch, mixed species, cooked, dry heat | raw: Fish, perch, mixed species, raw | also: fish
+Mackerel | cooked: Fish, mackerel, Atlantic, cooked, dry heat | raw: Fish, mackerel, Atlantic, raw | also: fish
+Sardines | Fish, sardines, canned | also: fish canned
+Anchovies | Fish, anchovy | also: fish
+Herring | cooked: Fish, herring, Atlantic, cooked, dry heat | raw: Fish, herring, Atlantic, raw | also: fish
+Pickled herring | Fish, pickled | also: fish
+Eel | cooked: Fish, eel, mixed species, cooked, dry heat | raw: Fish, eel, mixed species, raw | also: unagi fish
+Fried fish | Fish, cod, fried | also: cod battered
+Fish sticks | Fish, stick
+* Shrimp | cooked: Crustaceans, shrimp, cooked | raw: Crustaceans, shrimp, raw | also: prawns
+Fried shrimp | Shrimp, fried | also: prawns breaded popcorn
+Crab | Crab | also: legs
+Imitation crab | Imitation crab meat | also: surimi krab
+Crab cake | Crustaceans, crab, blue, crab cakes, home recipe
+Lobster | cooked: Crustaceans, lobster, northern, cooked, moist heat | raw: Crustaceans, lobster, northern, raw | also: tail
+Scallops | cooked: Mollusks, scallop, (bay and sea), cooked, steamed | raw: Mollusks, scallop, mixed species, raw
+Clams | cooked: Clams, steamed or boiled | raw: Clams, raw
+Mussels | cooked: Mollusks, mussel, blue, cooked, moist heat | raw: Mollusks, mussel, blue, raw
+Oysters | raw: Oysters, raw | cooked: Oysters, steamed
+Fried oysters | Oysters, fried
+Fried calamari | Calamari, fried | also: squid
+Squid | cooked: Calamari, cooked | raw: Mollusks, squid, mixed species, raw | also: calamari
+Octopus | cooked: Mollusks, octopus, common, cooked, moist heat | raw: Mollusks, octopus, common, raw
+Crawfish | cooked: Crustaceans, crayfish, mixed species, farmed, cooked, moist heat | raw: Crustaceans, crayfish, mixed species, farmed, raw | also: crayfish
+Caviar | Caviar | also: roe
+
+## Eggs
+* Egg | Egg, whole, boiled or poached | also: whole hard boiled poached large
+* Fried egg | Egg, whole, fried with oil | also: over easy sunny side up
+* Scrambled eggs | Egg omelet or scrambled egg, made with butter | also: omelet omelette
+Omelet with cheese | Egg omelet or scrambled egg, with cheese, made with butter | also: omelette scrambled egg
+Omelet with ham and cheese | Egg omelet or scrambled egg, with cheese and meat, made with butter | also: omelette scrambled egg bacon
+Omelet with vegetables | Egg omelet or scrambled egg, with cheese and vegetables other than dark green and/or tomatoes, fat added | also: omelette scrambled egg veggie
+* Egg whites | Egg, white, cooked, no added fat | also: liquid
+Egg yolk | Egg, yolk only, raw
+Deviled eggs | Egg, deviled
+Egg salad | Egg salad, made with mayonnaise
+Eggs Benedict | Egg, Benedict
+Egg substitute | Egg substitute, omelet, scrambled, or fried, no added fat
+Duck egg | Duck egg, cooked
+Quail egg | Quail egg, canned
+
+## Milk, yogurt and cheese
+* Whole milk | Milk, whole
+* 2% milk | Milk, reduced fat (2%) | also: reduced fat
+1% milk | Milk, low fat (1%) | also: lowfat low fat
+Skim milk | Milk, fat free (skim) | also: fat free nonfat
+Lactose-free milk | Milk, lactose free, reduced fat (2%) | also: 2%
+Chocolate milk | Chocolate milk, reduced fat (2%) | also: 2%
+Buttermilk | Buttermilk
+Goat milk | Goat milk
+Evaporated milk | Milk, evaporated, whole
+Condensed milk | Milk, condensed, sweetened | also: sweetened
+Powdered milk | Milk, dry, nonfat, regular, without added vitamin A and vitamin D | also: dry nonfat
+Kefir | Kefir
+Almond milk | Almond milk, unsweetened | also: unsweetened
+Almond milk, sweetened | Almond milk, sweetened | also: vanilla
+Oat milk | Oat milk
+Soy milk | Soy milk, unsweetened | also: unsweetened
+Soy milk, sweetened | Soy milk, sweetened | also: vanilla
+Rice milk | Rice milk
+Coconut milk drink | Coconut milk | also: unsweetened carton
+Coconut milk, canned | Coconut milk, used in cooking | also: full fat cooking
+Half and half | Cream, half and half | also: cream creamer
+Heavy cream | Cream, heavy | also: whipping
+Whipped cream | Cream, whipped
+Whipped topping | Whipped topping
+Coffee creamer | Coffee creamer, liquid, flavored | also: vanilla flavored
+Sugar-free coffee creamer | Coffee creamer, liquid, sugar free, flavored | also: sugarfree
+Powdered coffee creamer | Coffee creamer, powder
+Sour cream | Sour cream, regular
+Light sour cream | Sour cream, light
+* Greek yogurt, nonfat | Yogurt, Greek, nonfat milk, plain | also: plain 0% fat free
+Greek yogurt, low fat | Yogurt, Greek, low fat milk, plain | also: plain 2% lowfat
+Greek yogurt, whole milk | Yogurt, Greek, whole milk, plain | also: plain 5% full fat
+Greek yogurt with fruit | Yogurt, Greek, nonfat milk, fruit | also: strawberry blueberry peach
+Greek yogurt, vanilla | Yogurt, Greek, nonfat milk, flavors other than fruit | also: honey flavored
+Yogurt, plain | Yogurt, low fat milk, plain | also: low fat lowfat regular
+Yogurt, plain, nonfat | Yogurt, nonfat milk, plain | also: fat free regular
+Yogurt, plain, whole milk | Yogurt, whole milk, plain | also: full fat regular
+Yogurt with fruit | Yogurt, low fat milk, fruit | also: strawberry blueberry peach cherry
+Yogurt, vanilla | Yogurt, low fat milk, flavors other than fruit | also: flavored lemon
+Yogurt drink | Yogurt, liquid | also: drinkable lassi
+Yogurt parfait | Yogurt parfait, with fruit | also: granola fruit
+Soy yogurt | Yogurt, soy
+Coconut yogurt | Yogurt, coconut milk
+Almond yogurt | Yogurt, almond milk
+* Cheddar cheese | Cheese, Cheddar | also: sharp
+* Mozzarella cheese | Cheese, Mozzarella, part skim | also: string cheese stick shredded
+Fresh mozzarella | Cheese, mozzarella, whole milk | also: whole milk cheese
+American cheese | Cheese, American | also: slice singles
+Swiss cheese | Cheese, Swiss
+Provolone cheese | Cheese, Provolone
+Monterey Jack cheese | Cheese, Monterey | also: pepper
+Colby Jack cheese | Cheese, Colby Jack
+Colby cheese | Cheese, Colby
+Mexican cheese blend | Cheese, Mexican blend | also: shredded taco four
+Parmesan cheese | Cheese, Parmesan, dry grated | also: grated romano
+Feta cheese | Cheese, Feta
+Goat cheese | Cheese, goat | also: chevre
+Blue cheese | Cheese, Blue or Roquefort | also: gorgonzola bleu
+Brie | Cheese, Brie | also: cheese
+Gouda | Cheese, Gouda or Edam | also: cheese edam
+Gruyere | Cheese, Gruyere | also: cheese
+Muenster cheese | Cheese, Muenster | also: havarti
+Queso fresco | Queso Fresco | also: cheese mexican
+Cotija cheese | Queso cotija
+Paneer | Cheese, paneer | also: cheese
+Ricotta cheese | Cheese, Ricotta
+* Cottage cheese | Cheese, cottage, creamed, large or small curd | also: 4% whole
+Cottage cheese, low fat | Cheese, cottage, low fat | also: 2% 1% lowfat
+Cream cheese | Cream cheese, regular, plain
+Light cream cheese | Cream cheese, light | also: neufchatel
+Cheese sauce | Cheese sauce | also: nacho
+Queso dip | Cheese dip with chili pepper | also: cheese con
+Mozzarella sticks | Mozzarella sticks, breaded, baked, or fried | also: fried cheese
+Fat-free cheddar | Cheese, Cheddar, nonfat or fat free | also: cheese nonfat
+Reduced-fat cheddar | Cheese, Cheddar, reduced fat | also: cheese light low fat
+
+## Fats and oils
+* Butter | Butter, stick | also: salted unsalted
+Light butter | Butter, light
+Ghee | Ghee, clarified butter | also: clarified butter
+Margarine | Margarine, tub | also: spread
+* Olive oil | Olive oil | also: extra virgin
+Vegetable oil | Soybean oil | also: cooking soybean
+Canola oil | Canola oil
+Avocado oil | Oil, avocado
+Coconut oil | Coconut oil
+Sesame oil | Sesame oil
+Peanut oil | Peanut oil
+Sunflower oil | Sunflower oil
+Corn oil | Corn oil
+Lard | Lard
+* Mayonnaise | Mayonnaise, regular | also: mayo
+Light mayonnaise | Mayonnaise, light | also: mayo
+
+## Rice, pasta and grains
+* White rice | cooked: Rice, white, cooked, no added fat | dry: Rice, white, long-grain, regular, raw, enriched | also: jasmine basmati steamed
+* Brown rice | cooked: Rice, brown, cooked, no added fat | dry: Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program) | also: whole grain
+Sticky rice | Rice, white, cooked, glutinous | also: sushi glutinous
+Wild rice | cooked: Rice, wild, 100%, cooked, no added fat | dry: Wild rice, raw
+Yellow rice | Yellow rice, cooked, no added fat | also: saffron
+Spanish rice | Spanish rice, fat added | also: mexican
+Rice pilaf | Rice pilaf
+Coconut rice | Rice, cooked with coconut milk
+Dirty rice | Dirty rice | also: cajun
+Quinoa | cooked: Quinoa, no added fat | dry: Quinoa, uncooked
+Couscous | cooked: Couscous, plain, cooked | dry: Couscous, dry
+Bulgur | cooked: Bulgur, no added fat | dry: Bulgur, dry
+Barley | cooked: Barley | dry: Barley, pearled, raw
+Buckwheat | cooked: Buckwheat groats | dry: Buckwheat
+Millet | cooked: Millet | dry: Millet, raw
+Polenta | cooked: Cornmeal mush, no added fat | dry: Cornmeal, degermed, enriched, yellow | also: cornmeal
+Grits | cooked: Grits, regular or quick, made with water, no added fat | dry: Cereals, corn grits, white, regular and quick, enriched, dry
+Hominy | Hominy, cooked
+* Oatmeal | dry: Oats, raw | cooked: Oatmeal, regular or quick, made with water, no added fat | also: oats porridge rolled steel cut old fashioned
+Instant oatmeal, flavored | Oatmeal, instant, maple flavored, no added fat | also: maple brown sugar packet
+Cream of wheat | Cream of wheat, regular or quick, made with water, no added fat | also: farina
+* Pasta | cooked: Pasta, cooked | dry: Pasta, dry, enriched | also: spaghetti penne macaroni noodles rotini fettuccine linguine
+Whole wheat pasta | cooked: Pasta, whole grain, cooked | dry: Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program) | also: spaghetti penne noodles grain
+Gluten-free pasta | Pasta, gluten free | also: spaghetti penne noodles
+Egg noodles | cooked: Noodles, cooked | dry: Noodles, egg, dry, enriched
+Rice noodles | cooked: Rice noodles, cooked | dry: Rice noodles, dry | also: vermicelli
+Soba noodles | cooked: Noodles, japanese, soba, cooked | dry: Noodles, japanese, soba, dry | also: buckwheat
+Glass noodles | Long rice noodles, made from mung beans, cooked | also: cellophane
+Gnocchi | Gnocchi, potato
+Cheese ravioli | Ravioli, cheese-filled, no sauce
+Cheese tortellini | Tortellini, cheese-filled, no sauce
+Flour | Wheat flour, white, all-purpose, enriched, bleached | also: all purpose white wheat
+Whole wheat flour | Wheat flour, whole-grain, soft wheat
+Cornmeal | Cornmeal, whole-grain, yellow
+Cornstarch | Cornstarch | also: corn starch
+Breadcrumbs | Bread, crumbs, dry, grated, plain | also: bread crumbs
+
+## Bread and baked goods
+* White bread | Bread, white | also: toast sandwich slice
+* Whole wheat bread | Bread, whole wheat | also: toast sandwich slice
+Wheat bread | Bread, wheat or cracked wheat | also: toast sandwich slice
+Multigrain bread | Bread, multigrain | also: toast whole grain seeded slice
+Sourdough bread | Bread, sour dough | also: sour dough toast slice
+Rye bread | Bread, rye | also: toast slice
+Pumpernickel bread | Bread, pumpernickel
+Sprouted grain bread | Bread, sprouted wheat | also: toast
+Light bread | Bread, wheat or cracked wheat, reduced calorie and/or high fiber | also: keto low carb calorie fiber
+Gluten-free bread | Bread, gluten free
+Raisin bread | Bread, raisin | also: cinnamon toast
+Potato bread | Bread, potato
+French bread | Bread, French or Vienna | also: baguette
+Italian bread | Bread, Italian, Grecian, Armenian | also: ciabatta
+Focaccia | Focaccia, Italian, plain | also: bread
+Garlic bread | Garlic bread, from frozen | also: texas toast
+Naan | Bread, naan | also: bread
+Pita bread | Bread, pita
+Whole wheat pita | Bread, pita, whole wheat | also: bread
+Roti | Bread, chappatti or roti | also: chapati bread
+Paratha | Bread, paratha | also: bread
+Challah | Bread, egg, Challah | also: egg bread brioche
+Banana bread | Bread, banana, prepared from recipe, made with margarine | also: nut walnut
+Pumpkin bread | Bread, pumpkin
+Zucchini bread | Bread, zucchini
+Cornbread | Cornbread, prepared from mix | also: corn bread
+Hamburger bun | Roll, white, hamburger bun | also: burger
+Hot dog bun | Roll, white, hot dog bun | also: hotdog
+Brioche bun | Roll, egg bread | also: burger roll
+Dinner roll | Roll, white, soft | also: bread
+Sub roll | Roll, white, hoagie, submarine | also: hoagie sandwich
+Breadstick | Breadsticks, soft, fast food / restaurant | also: soft
+* Bagel | Bagel | also: plain everything sesame poppy onion
+Cinnamon raisin bagel | Bagel, with raisins
+Multigrain bagel | Bagel, multigrain
+Whole wheat bagel | Bagel, whole wheat
+English muffin | Muffin, English
+Whole wheat English muffin | Muffin, English, whole wheat
+Croissant | Croissant
+Chocolate croissant | Croissant, chocolate
+Biscuit | Biscuit, from refrigerated dough
+* Flour tortilla | Tortilla, flour | also: wrap
+Corn tortilla | Tortilla, corn
+Whole wheat tortilla | Tortilla, whole wheat | also: wrap
+Taco shell | Taco shell, corn | also: hard
+* Pancakes | Pancakes, plain | also: pancake
+Chocolate chip pancakes | Pancakes, chocolate | also: pancake
+Blueberry pancakes | Pancakes, fruit | also: pancake fruit
+Waffle | Waffle, plain
+Frozen waffle | Waffle, plain, frozen
+French toast | French toast, plain
+French toast sticks | French toast sticks
+Crepe | Crepe, plain
+Blueberry muffin | Muffin, fruit | also: fruit
+Chocolate chip muffin | Muffin, chocolate chip
+Bran muffin | Muffin, wheat bran
+Scone | Scone
+Cinnamon roll | Roll, sweet, cinnamon bun, frosted | also: bun
+Danish | Danish pastry, with fruit | also: pastry
+Coffee cake | Coffee cake, crumb or quick-bread type
+Toaster pastry | Breakfast tart | also: toaster
+* Glazed donut | Doughnut, yeast type | also: doughnut raised
+Cake donut | Doughnut, cake type, plain | also: doughnut
+Chocolate donut | Doughnut, yeast type, with chocolate icing | also: doughnut frosted
+Jelly donut | Doughnut, jelly | also: doughnut
+Donut holes | Doughnut holes | also: doughnut munchkins
+Churro | Churros
+Eclair | Cream puff, eclair, custard or cream filled, iced | also: cream puff
+
+## Cereal and bars
+Oat ring cereal | Cereal, O's, plain
+Honey nut oat cereal | Cereal, O's, honey nut | also: rings
+Corn flakes | Cereal, corn flakes, plain | also: cereal
+Frosted corn flakes | Cereal, corn flakes, flavored | also: cereal sugar
+Crispy rice cereal | Cereal, rice crispy, plain
+Bran flakes | Cereal, bran flakes, plain | also: cereal
+Raisin bran | Cereal, bran flakes, flavored | also: cereal
+Shredded wheat | Cereal, shredded wheat, plain | also: cereal
+Frosted shredded wheat | Cereal, shredded wheat, flavored | also: cereal
+Cinnamon toast cereal | Cereal, cinnamon toast | also: crunch
+Fruit ring cereal | Cereal, fruit rings
+Marshmallow cereal | Cereal, frosted oats with marshmallows
+Chocolate puff cereal | Cereal, chocolate puffs | also: cocoa
+Granola | Cereal, granola | also: cereal
+* Granola bar | Cereal or granola bar (Quaker Chewy Granola Bar) | also: chewy
+Crunchy granola bar | Cereal or granola bar (General Mills Nature Valley Crunchy Granola Bar) | also: oats honey
+Nut bar | Cereal or granola bar (KIND Fruit and Nut Bar) | also: fruit
+Cereal bar with fruit | Cereal or granola bar (Kellogg's Nutri-Grain Cereal Bar)
+* Protein bar | Nutrition bar or meal replacement bar, type not specified | also: nutrition meal replacement
+
+## Beans, lentils and tofu
+* Black beans | cooked: Black beans, from canned, no added fat | dry: Beans, black, mature seeds, raw | also: canned
+Pinto beans | cooked: Pinto beans, from canned, no added fat | dry: Beans, pinto, mature seeds, raw (Includes foods for USDA's Food Distribution Program) | also: canned
+Kidney beans | cooked: Kidney beans, from canned, no added fat | dry: Beans, kidney, red, mature seeds, raw | also: red canned
+White beans | cooked: White beans, from canned, no added fat | dry: Beans, white, mature seeds, raw | also: navy cannellini great northern canned
+Chickpeas | cooked: Chickpeas, from canned, no added fat | dry: Chickpeas (garbanzo beans, bengal gram), mature seeds, raw | also: garbanzo beans canned
+Lentils | cooked: Lentils, from dried, no added fat | dry: Lentils, raw
+Split peas | cooked: Split peas, from dried, no added fat | dry: Peas, green, split, mature seeds, raw
+Lima beans | Lima beans, from frozen, no added fat | also: butter
+Black-eyed peas | cooked: Blackeyed peas, from canned | dry: Cowpeas, common (blackeyes, crowder, southern), mature seeds, raw | also: blackeyed
+Edamame | Edamame, cooked | also: soybeans
+Soybeans | cooked: Soybeans, cooked | dry: Soybeans, mature seeds, raw | also: soy beans
+Refried beans | Refried beans, canned, traditional style | also: canned
+Baked beans | Baked beans
+* Hummus | Hummus, plain | also: hommus
+Falafel | Falafel, home-prepared
+Dal | Dal | also: lentil
+Tofu, extra firm | Tofu, extra firm, prepared with nigari
+* Tofu, firm | Tofu, firm, prepared with calcium sulfate and magnesium chloride (nigari)
+Tofu, silken | Tofu, soft, prepared with calcium sulfate and magnesium chloride (nigari) | also: soft
+Fried tofu | Tofu, fried
+Tempeh | Tempeh
+Vital wheat gluten | Vital wheat gluten | also: seitan flour
+Textured vegetable protein | Textured vegetable protein, dry | also: tvp soy
+Veggie burger patty | Veggie burger patty, no bun | also: vegetarian vegan
+Plant-based chicken nuggets | Chicken, meatless, breaded, fried | also: vegan vegetarian meatless
+Veggie hot dog | Hot dog, vegetarian | also: vegan glizzy hotdog
+Vegan bacon | Bacon strip, meatless | also: veggie vegetarian
+Vegan sausage | Breakfast link, pattie, or slice, meatless | also: veggie vegetarian
+
+## Vegetables
+* Broccoli | raw: Broccoli, raw | cooked: Broccoli, fresh, cooked, no added fat | also: steamed
+Cauliflower | raw: Cauliflower, raw | cooked: Cauliflower, fresh, cooked, no added fat | also: rice riced steamed
+Spinach | raw: Spinach, raw | cooked: Spinach, fresh, cooked, no added fat | also: baby
+Kale | raw: Kale, raw | cooked: Kale, fresh, cooked, no added fat
+Collard greens | cooked: Collards, fresh, cooked, no added fat | raw: Collards, raw
+Swiss chard | cooked: Chard, cooked | raw: Chard, raw
+Bok choy | raw: Cabbage, Chinese, raw | cooked: Cabbage, Chinese, cooked, no added fat | also: pak choi chinese
+Cabbage | raw: Cabbage, green, raw | cooked: Cabbage, green, cooked, no added fat | also: green
+Red cabbage | raw: Cabbage, red, raw | cooked: Cabbage, red, cooked | also: purple
+Napa cabbage | Cabbage, napa, cooked | also: chinese
+Brussels sprouts | cooked: Brussels sprouts, fresh, cooked, no added fat | raw: Brussels sprouts, raw | also: roasted
+* Carrots | raw: Carrots, raw | cooked: Carrots, fresh, cooked, no added fat | also: baby
+Celery | Celery, raw
+Cucumber | Cucumber, raw
+* Lettuce | Lettuce, raw | also: iceberg
+Romaine lettuce | Romaine lettuce, raw
+Mixed greens | Mixed salad greens, raw | also: spring mix salad
+Arugula | Lettuce, arugula, raw | also: rocket
+* Tomato | raw: Tomatoes, raw | cooked: Tomatoes, fresh, cooked
+Cherry tomatoes | Tomatoes, red, ripe, raw, year round average | also: grape
+Canned tomatoes | Tomatoes, red, ripe, canned, packed in tomato juice | also: diced
+Tomato sauce | Tomato products, canned, sauce
+Tomato paste | Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)
+Sun-dried tomatoes | Sun-dried tomatoes | also: sundried
+* Bell pepper | raw: Peppers, sweet, red, raw | cooked: Peppers, red, cooked | also: red sweet peppers capsicum yellow orange
+Green bell pepper | raw: Peppers, sweet, green, raw | cooked: Peppers, green, cooked | also: sweet peppers capsicum
+Jalapeno | Peppers, jalapenos | also: pepper hot chili
+Banana peppers | Peppers, banana, raw | also: pepperoncini
+* Onion | raw: Onions, raw | cooked: Onions, cooked, no added fat | also: yellow red white
+Green onion | Onions, green, raw | also: scallion spring
+Garlic | Garlic, raw | also: clove
+Shallot | Shallots, raw
+Leek | Leeks
+Ginger | Ginger root, raw | also: root
+Mushrooms | raw: Mushrooms, raw | cooked: Mushrooms, fresh, cooked, no added fat | also: white button cremini
+Portobello mushroom | raw: Mushrooms, portabella, raw | cooked: Mushrooms, portabella, grilled | also: portabella
+Shiitake mushrooms | raw: Mushrooms, shiitake, raw | cooked: Mushrooms, shiitake, cooked, without salt
+Zucchini | raw: Summer squash, green, raw | cooked: Summer squash, yellow or green, fresh, cooked, no added fat | also: squash courgette summer
+Yellow squash | Summer squash, yellow, raw | also: summer
+Eggplant | cooked: Eggplant, cooked, no added fat | raw: Eggplant, raw | also: aubergine
+Asparagus | cooked: Asparagus, fresh, cooked, no added fat | raw: Asparagus, raw
+Green beans | cooked: Green beans, fresh, cooked, no added fat | raw: Green beans, raw | also: string
+Green peas | cooked: Green peas, frozen, cooked, no added fat | raw: Green peas, raw | also: sweet
+Snow peas | raw: Snowpeas, raw | cooked: Snowpeas, fresh, cooked, no added fat | also: sugar snap
+* Corn | cooked: Corn, frozen, cooked, no added fat | raw: Corn, raw | also: sweet kernels
+Corn on the cob | Corn, fresh, cooked, no added fat | also: sweet
+Canned corn | Corn, sweet, yellow, canned, whole kernel, drained solids
+Mixed vegetables | Classic mixed vegetables, frozen, cooked, no added fat | also: frozen
+Stir-fry vegetables | Asian stir fry vegetables, cooked, no added fat | also: frozen asian
+Peas and carrots | Peas and carrots, frozen, cooked, no added fat
+Beets | cooked: Beets, fresh, cooked, no added fat | raw: Beets, raw
+Radish | Radish | also: radishes
+Turnip | cooked: Turnip, cooked | raw: Turnip, raw
+Parsnip | cooked: Parsnips, cooked | raw: Parsnips, raw
+Rutabaga | cooked: Rutabaga, cooked | raw: Rutabaga, raw
+Okra | cooked: Okra, fresh, cooked, no added fat | raw: Okra, raw
+Fried okra | Fried okra
+Artichoke | Artichoke | also: hearts
+* Avocado | Avocado, raw | also: hass
+Guacamole | Guacamole, type not specified | also: avocado dip
+Butternut squash | cooked: Squash, winter, butternut, cooked, baked, without salt | raw: Squash, winter, butternut, raw | also: winter
+Acorn squash | cooked: Squash, winter, acorn, cooked, baked, without salt | raw: Squash, winter, acorn, raw | also: winter
+Spaghetti squash | Spaghetti squash, cooked
+Pumpkin | Pumpkin, canned, without salt | also: puree canned
+* Sweet potato | cooked: Sweet potato, baked, no added fat | raw: Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program) | also: yam baked
+Sweet potato fries | Sweet potato fries, frozen
+* Potato | cooked: Potato, baked, peel eaten | raw: Potatoes, flesh and skin, raw | also: baked russet white
+Red potatoes | cooked: Potatoes, red, flesh and skin, baked | raw: Potatoes, red, flesh and skin, raw | also: baby
+* Mashed potatoes | Potato, mashed, from fresh, made with milk
+Roasted potatoes | Potato, roasted, from fresh, peel eaten, made with oil
+Potato salad | Potato salad, made with mayonnaise
+Hash browns | Potato, hash brown, ready-to-heat | also: potatoes shredded
+Home fries | Potato, home fries, from fresh | also: potatoes breakfast
+* French fries | Potato, french fries, fast food | also: fast food
+Oven fries | Potato, french fries, from frozen, baked | also: french frozen baked
+Tater tots | Potato tots, frozen, baked | also: potato
+Onion rings | Fried onion rings
+Plantain | cooked: Plantain, cooked, no added fat | raw: Plantain, raw
+Cassava | cooked: Cassava, cooked | raw: Cassava, raw | also: yuca
+Taro | cooked: Taro, cooked | raw: Taro, raw
+Bean sprouts | Bean sprouts, raw | also: mung
+Alfalfa sprouts | Alfalfa sprouts, raw
+Water chestnuts | Water Chesnut
+Bamboo shoots | Bamboo shoots, cooked
+Seaweed | Seaweed, raw | also: nori
+Sauerkraut | Sauerkraut
+Kimchi | Kimchi
+Pickles | Pickles, dill | also: dill
+Sweet pickles | Pickles, sweet | also: bread butter
+Green olives | Olives, green
+Black olives | Olives, black
+Parsley | Parsley, fresh
+Cilantro | Coriander (cilantro) leaves, raw
+Basil | Basil, fresh
+Coleslaw | Coleslaw | also: cole slaw
+* Side salad | Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing | also: garden house
+Caesar salad | Caesar salad, with romaine, no dressing | also: no dressing
+Greek salad | Greek Salad, no dressing
+Three bean salad | Bean salad, yellow and/or green string beans
+
+## Fruit
+* Apple | Apple, raw | also: gala fuji honeycrisp
+* Banana | Banana, raw
+* Orange | Orange, raw | also: navel
+Clementine | Clementine, raw | also: mandarin cutie halo tangerine
+Grapefruit | Grapefruit, raw
+Lemon | Lemon, raw
+Lime | Lime, raw
+* Strawberries | Strawberries, raw
+* Blueberries | Blueberries, raw
+Raspberries | Raspberries, raw
+Blackberries | Blackberries, raw
+Frozen berries | Berries, frozen | also: mixed
+Frozen strawberries | Strawberries, frozen
+Frozen blueberries | Blueberries, frozen
+Cranberries | Cranberries, raw
+* Grapes | Grapes, raw | also: red green
+Cherries | Cherries, raw
+Watermelon | Watermelon, raw
+Cantaloupe | Cantaloupe, raw | also: melon
+Honeydew | Honeydew melon, raw
+Pineapple | Pineapple, raw
+Mango | Mango, raw
+Papaya | Papaya, raw
+Peach | Peach, raw
+Canned peaches | Peach, canned, in syrup | also: peach
+Nectarine | Nectarine, raw
+Pear | Pear, raw
+Plum | Plum, raw
+Apricot | Apricot, raw
+Kiwi | Kiwi fruit, raw
+Pomegranate | Pomegranate, raw | also: seeds arils
+Fig | Fig, raw
+Guava | Guava, raw
+Lychee | Lychee
+Passion fruit | Passion fruit, raw
+Dragon fruit | Dragon fruit | also: pitaya
+Persimmon | Persimmon, raw
+Starfruit | Starfruit, raw
+Fruit salad | Fruit salad, fresh or raw, including citrus fruits, no dressing | also: cup
+Fruit cocktail | Fruit cocktail, canned, in syrup | also: canned cup
+Applesauce | Applesauce, unsweetened | also: unsweetened
+Applesauce, sweetened | Applesauce, regular
+Raisins | Raisins
+Dates | Date | also: medjool
+Dried cranberries | Cranberries, dried
+Dried apricots | Apricot, dried
+Prunes | Prune, dried | also: dried plums
+Dried mango | Mango, dried
+Dried figs | Fig, dried
+Banana chips | Banana chips
+Coconut | Coconut, fresh | also: meat raw
+Shredded coconut | Coconut, packaged | also: flakes sweetened
+Cranberry sauce | Cranberry sauce
+
+## Nuts and seeds
+* Almonds | Almonds, unsalted | also: roasted
+Raw almonds | Almonds, unroasted | also: unroasted
+Peanuts | Peanuts, roasted, salted | also: roasted salted
+Cashews | Cashews, unsalted | also: roasted
+Walnuts | Walnuts, excluding honey roasted
+Pecans | Pecans, unroasted
+Pistachios | Pistachio nuts, unsalted | also: nuts
+Macadamia nuts | Macadamia nuts
+Hazelnuts | Hazelnuts | also: filberts
+Brazil nuts | Brazil nuts
+Pine nuts | Pine nuts
+Mixed nuts | Mixed nuts, with peanuts, salted
+Trail mix | Trail mix with nuts and fruit
+Trail mix with chocolate | Trail mix with chocolate
+Honey roasted peanuts | Peanuts, honey roasted
+Chestnuts | Chestnuts
+* Peanut butter | Peanut butter | also: pb creamy crunchy
+Natural peanut butter | Peanut butter, lower sodium and lower sugar | also: pb unsweetened
+Almond butter | Almond butter
+Cashew butter | Cashew butter
+Tahini | Tahini | also: sesame
+Chocolate hazelnut spread | Chocolate hazelnut spread
+Chia seeds | Chia seeds
+Flax seeds | Flax seeds | also: flaxseed ground
+Hemp seeds | Seeds, hemp seed, hulled | also: hearts
+Pumpkin seeds | Pumpkin seeds, unsalted | also: pepitas
+Sunflower seeds | Sunflower seeds, plain, unsalted
+Sesame seeds | Sesame seeds
+
+## Sauces, dressings and spreads
+* Ketchup | Ketchup | also: catsup
+Mustard | Mustard | also: yellow dijon
+Honey mustard | Honey mustard dip
+Barbecue sauce | Barbecue sauce | also: bbq
+Hot sauce | Hot pepper sauce
+Sriracha | Hot Thai sauce | also: hot sauce
+Buffalo sauce | Buffalo sauce
+Soy sauce | Soy sauce
+Teriyaki sauce | Teriyaki sauce
+Hoisin sauce | Hoisin sauce
+Oyster sauce | Oyster sauce
+Fish sauce | Fish sauce
+Sweet and sour sauce | Sweet and sour sauce
+Worcestershire sauce | Worcestershire sauce
+Steak sauce | Steak sauce
+* Salsa | Salsa, red
+Salsa verde | Salsa verde or salsa, green | also: green
+Pico de gallo | Salsa, pico de gallo
+Taco sauce | Taco sauce
+Enchilada sauce | Enchilada sauce, red
+Marinara sauce | Spaghetti sauce | also: pasta tomato
+Meat sauce | Spaghetti sauce with meat | also: pasta bolognese
+Alfredo sauce | Alfredo sauce | also: pasta
+Pesto | Pesto sauce | also: sauce basil
+Vodka sauce | Vodka sauce with tomatoes and cream | also: pasta
+Gravy | Gravy, beef | also: brown beef
+Turkey gravy | Gravy, poultry | also: chicken poultry
+Tartar sauce | Tartar sauce
+Cocktail sauce | Cocktail sauce
+Horseradish | Horseradish
+Relish | Relish, pickle | also: pickle
+Tzatziki | Tzatziki dip
+Spinach dip | Spinach dip, regular
+Spinach artichoke dip | Spinach and artichoke dip
+French onion dip | Onion dip, regular
+Peanut sauce | Peanut sauce | also: satay
+Hollandaise sauce | Hollandaise sauce
+Curry sauce | Curry sauce
+Vinegar | Vinegar | also: white apple cider
+Balsamic vinegar | Vinegar, balsamic
+Lemon juice | Lemon juice, 100%, freshly squeezed
+Lime juice | Lime juice, 100%, freshly squeezed
+* Ranch dressing | Ranch dressing
+Light ranch dressing | Ranch dressing, light
+Caesar dressing | Caesar dressing
+Italian dressing | Italian dressing, made with vinegar and oil
+Light Italian dressing | Italian dressing, light
+Blue cheese dressing | Blue or roquefort cheese dressing | also: bleu
+Thousand Island dressing | Thousand Island dressing | also: 1000
+French dressing | French or Catalina dressing | also: catalina
+Honey mustard dressing | Honey mustard dressing
+Sesame dressing | Sesame dressing | also: asian ginger
+Coleslaw dressing | Coleslaw dressing
+Jam | Jam | also: strawberry preserves
+Jelly | Jelly | also: grape
+Sugar-free jam | Jam or jelly, sugar free | also: jelly sugarfree
+Marmalade | Marmalade | also: orange
+* Honey | Honey
+Maple syrup | Syrups, maple
+Pancake syrup | Pancake syrup
+Sugar-free syrup | Pancake syrup, light | also: pancake light sugarfree
+Agave syrup | Agave liquid sweetener | also: nectar
+Chocolate syrup | Chocolate syrup
+Caramel sauce | Topping, butterscotch or caramel | also: topping
+* Sugar | Sugar, white, granulated or lump | also: white granulated
+Brown sugar | Sugar, brown
+Powdered sugar | Sugar, white, confectioner's, powdered | also: confectioners
+Stevia | Sugar substitute, stevia, powder | also: sweetener
+Sucralose sweetener | Sugar substitute, sucralose, powder | also: sucralose
+Molasses | Molasses
+Salt | Salt, table
+Black pepper | Spices, pepper, black
+Garlic powder | Spices, garlic powder
+Onion powder | Spices, onion powder
+Cinnamon | Spices, cinnamon, ground
+Chili powder | Spices, chili powder
+Cumin | Spices, cumin seed
+Paprika | Spices, paprika
+Turmeric | Spices, turmeric, ground
+Oregano | Spices, oregano, dried
+Vanilla extract | Vanilla extract
+Baking powder | Leavening agents, baking powder, double-acting, sodium aluminum sulfate
+Baking soda | Leavening agents, baking soda
+Nutritional yeast | Leavening agents, yeast, baker's, active dry | also: yeast
+Cocoa powder | Cocoa, dry powder, unsweetened | also: unsweetened cacao
+Gelatin | Gelatins, dry powder, unsweetened
+
+## Snacks
+* Potato chips | Potato chips, plain | also: crisps
+Barbecue potato chips | Potato chips, barbecue flavored | also: bbq crisps
+Sour cream and onion chips | Potato chips, sour cream and onion flavored | also: potato crisps
+Kettle chips | Snacks, potato chips, plain, salted | also: potato crisps
+Baked potato chips | Potato chips, baked, plain | also: crisps
+Stacked potato crisps | Potato chips, restructured, plain | also: chips
+* Tortilla chips | Tortilla chips, plain | also: corn
+Nacho cheese tortilla chips | Tortilla chips, nacho cheese flavor (Doritos)
+Corn chips | Corn chips, plain
+Cheese puffs | Cheese flavored corn snacks (Cheetos) | also: cheesy
+Veggie straws | Vegetable chips | also: chips
+Pita chips | Pita chips
+Plantain chips | Plantain chips
+Multigrain chips | Multigrain chips (Sun Chips)
+* Popcorn | Popcorn, air-popped, no butter added | also: air popped
+Buttered popcorn | Popcorn, microwave, butter flavored | also: microwave
+Movie theater popcorn | Popcorn, movie theater, with added butter
+Kettle corn | Popcorn, ready-to-eat, kettle | also: popcorn
+Caramel corn | Popcorn, caramel coated | also: popcorn
+Pretzels | Pretzels, hard, plain, salted | also: hard
+Soft pretzel | Pretzels, soft, ready-to-eat, salted, no butter
+Peanut butter pretzels | Pretzels, hard, peanut butter filled | also: nuggets
+Saltines | Crackers, saltine | also: crackers soda
+Butter crackers | Crackers, butter, plain
+Cheese crackers | Crackers, cheese
+Wheat crackers | Crackers, wheat
+Woven wheat crackers | Crackers, woven wheat
+Peanut butter crackers | Crackers, sandwich, peanut butter filled | also: sandwich
+Graham crackers | Graham crackers
+Oyster crackers | Crackers, oyster
+Rice cakes | Rice cake | also: cake
+Rice crackers | Crackers, rice
+Croutons | Croutons
+Snack mix | Snack mix
+Beef stick | Bacon and beef sticks | also: meat
+Fruit snacks | Candy, fruit snacks | also: gummies
+Fruit leather | Candy, fruit leather | also: roll up
+
+## Sweets and desserts
+* Chocolate | Chocolate candy | also: milk bar candy
+Dark chocolate | Dark chocolate candy | also: bar candy
+White chocolate | White chocolate candy
+Chocolate chips | Chocolate chips | also: semi sweet
+Peanut butter cups | Chocolate candy, peanut butter filled | also: chocolate candy
+Candy-coated chocolates | Chocolate candy, candy shell
+Chocolate bar with caramel and nuts | Chocolate candy, nougat filled with nuts | also: candy
+Chocolate-covered almonds | Almonds, chocolate covered candy
+Gummy candy | Candy, gummy | also: bears worms
+Hard candy | Candy, hard
+Fruit chews | Candy, fruit flavored pieces | also: candy
+Licorice | Candy, licorice
+Caramels | Candy, caramel | also: caramel
+Marshmallows | Candy, marshmallow
+Fudge | Chocolate candy, fudge | also: chocolate
+Chewing gum | Chewing gum, sugar free | also: sugar free
+* Chocolate chip cookie | Cookie, chocolate chip
+Oatmeal raisin cookie | Cookie, oatmeal, with raisins
+Peanut butter cookie | Cookie, peanut butter
+Sugar cookie | Cookie, butter or sugar | also: butter
+Sandwich cookies | Cookie, chocolate sandwich
+Shortbread | Cookie, shortbread | also: cookie
+Fig bar | Cookie, fig bar | also: cookie
+Gingersnaps | Cookie, gingersnaps | also: cookie
+Vanilla wafers | Cookie, vanilla wafer | also: cookie
+Animal crackers | Cookie, animal | also: cookie
+Biscotti | Cookie, biscotti | also: cookie
+Macaroon | Cookie, macaroon | also: coconut cookie
+Rice crispy treat | Cookie, marshmallow, with rice cereal, no bake
+* Brownie | Cookie, brownie, without icing | also: chocolate
+Blondie | Cookie, butterscotch, brownie | also: brownie
+Chocolate cake | Cake or cupcake, chocolate with chocolate icing, bakery | also: cupcake
+Vanilla cake | Cake or cupcake, white with white icing, bakery | also: white birthday cupcake yellow
+Carrot cake | Cake or cupcake, carrot
+Red velvet cake | Cake or cupcake, red velvet | also: cupcake
+Pound cake | Cake, pound
+Angel food cake | Cake, angel food
+Cheesecake | Cheesecake, plain | also: cheese cake
+Ice cream cake | Ice cream cake
+Tiramisu | Tiramisu
+Apple pie | Pie, apple
+Pumpkin pie | Pie, pumpkin
+Pecan pie | Pie, pecan
+Cherry pie | Pie, cherry
+Key lime pie | Pie, key lime
+Chocolate cream pie | Pie, chocolate cream
+Apple crisp | Crisp, apple | also: crumble cobbler
+Peach cobbler | Cobbler, peach
+Chocolate pudding | Pudding, chocolate, ready-to-eat
+Vanilla pudding | Pudding, flavors other than chocolate, ready-to-eat
+Sugar-free pudding | Pudding, chocolate, ready-to-eat, sugar free
+Rice pudding | Pudding, rice
+Bread pudding | Pudding, bread
+Flan | Flan | also: custard caramel
+Jello | Gelatin dessert | also: gelatin jell-o
+Sugar-free jello | Gelatin dessert, sugar free | also: gelatin jell-o
+Baklava | Baklava
+* Vanilla ice cream | Ice cream, vanilla
+Chocolate ice cream | Ice cream, chocolate
+Ice cream with mix-ins | Ice cream, vanilla, with additional ingredients | also: cookies cream cookie dough
+Soft serve | Ice cream, soft serve, vanilla | also: ice cream vanilla
+Light ice cream | Light ice cream, vanilla | also: low fat vanilla
+Dairy-free ice cream | Frozen dessert, non-dairy | also: vegan
+Frozen yogurt | Frozen yogurt, vanilla | also: froyo
+Gelato | Gelato, vanilla
+Sherbet | Sherbet, all flavors | also: rainbow
+Sorbet | Sorbet
+Ice cream bar | Ice cream bar, vanilla, chocolate coated
+Ice cream sandwich | Ice cream sandwich, vanilla
+Ice cream cone | Ice cream cone, scooped, vanilla
+Ice cream sundae | Ice cream sundae, hot fudge topping | also: hot fudge
+Banana split | Banana split
+Popsicle | Popsicle | also: ice pop
+Fudge bar | Fudgesicle | also: fudgsicle
+Milkshake, vanilla | Milk shake, fast food, flavors other than chocolate | also: shake strawberry milk
+Milkshake, chocolate | Milk shake, fast food, chocolate | also: shake milk
+
+## Soups
+* Chicken noodle soup | Soup, chicken noodle
+Tomato soup | Soup, tomato
+Cream of tomato soup | Soup, cream of tomato
+Vegetable soup | Soup, vegetable
+Minestrone | Soup, minestrone | also: soup
+Lentil soup | Soup, lentil
+Black bean soup | Soup, bean | also: bean
+Split pea soup | Soup, split pea
+Beef stew | Stew, beef
+* Chili with beans | Chili with meat and beans | also: con carne beef
+Chili without beans | Chili, no beans, canned entree
+White chicken chili | Chili, white | also: chicken
+Vegetarian chili | Chili, vegetarian | also: veggie bean
+Clam chowder | Soup, New England clam chowder | also: new england
+Broccoli cheddar soup | Soup, broccoli cheese | also: cheese
+Cream of mushroom soup | Soup, cream of mushroom
+Cream of chicken soup | Soup, cream of chicken
+Potato soup | Soup, potato
+French onion soup | Soup, French onion
+Tortilla soup | Soup, tortilla | also: chicken
+Ramen | Ramen bowl with meat and egg | also: bowl tonkotsu
+Instant ramen | cooked: Soup, ramen noodles, water added | dry: Soup, ramen noodle, any flavor, dry | also: noodles
+Pho | Soup, pho, with meat | also: beef noodle
+Miso soup | Soup, miso or tofu
+Egg drop soup | Soup, egg drop
+Hot and sour soup | Soup, hot and sour
+Wonton soup | Soup, wonton
+Chicken broth | Soup, broth | also: stock bone beef
+
+## Meals
+* Cheese pizza | Pizza, cheese, from restaurant or fast food, medium crust | also: slice
+* Pepperoni pizza | Pizza with pepperoni, from restaurant or fast food, medium crust | also: slice
+Meat pizza | Pizza with extra meat, medium crust | also: lovers sausage supreme slice
+Veggie pizza | Pizza, cheese, with vegetables, from restaurant or fast food, medium crust | also: vegetable slice
+Thin crust pizza | Pizza, cheese, from restaurant or fast food, thin crust | also: cheese slice
+Deep dish pizza | Pizza, cheese, from restaurant or fast food, thick crust | also: pan thick cheese slice chicago
+Frozen pizza | Pizza, cheese, from frozen, thin crust | also: cheese slice
+Pizza rolls | Pizza rolls
+Calzone | Calzone, with meat and cheese | also: stromboli
+* Hamburger | Hamburger, from fast food, 1 medium patty | also: burger
+* Cheeseburger | Cheeseburger, from fast food, 1 medium patty | also: burger
+Double cheeseburger | Double cheeseburger, from fast food, 2 medium patties | also: burger
+Veggie burger | Veggie burger, on bun | also: vegan
+* Hot dog with bun | Hot dog sandwich, beef, on white bun | also: glizzy glizzies wiener weiner frank frankfurter hotdog
+Chili dog | Chili hot dog sandwich, on white bun | also: hot chili cheese glizzy hotdog coney
+Corn dog | Corn dog | also: hot
+Pigs in a blanket | Pig in a blanket | also: hot dog
+* Fried chicken sandwich | Chicken fillet sandwich, fried, from fast food | also: crispy
+Grilled chicken sandwich | Chicken fillet sandwich, grilled, from fast food
+Fish sandwich | Fish sandwich, fried, from fast food | also: fried
+* Grilled cheese sandwich | Grilled cheese sandwich, American cheese, on white bread
+* Turkey sandwich | Turkey sandwich or sub, restaurant | also: sub deli
+Ham and cheese sandwich | Ham sandwich on white, with cheese
+Club sandwich | Club sandwich or sub, restaurant | also: turkey bacon
+BLT | Bacon, lettuce, tomato sandwich on white | also: bacon lettuce tomato sandwich
+Italian sub | Italian sandwich or sub, restaurant | also: sandwich hoagie
+Meatball sub | Meatball sandwich or sub | also: sandwich
+Philly cheesesteak | Cheese steak sandwich or sub on white | also: cheese steak sandwich
+Reuben sandwich | Reuben sandwich
+French dip sandwich | French dip sandwich | also: roast beef
+Cuban sandwich | Cuban sandwich
+Gyro | Gyro sandwich | also: lamb pita
+Pulled pork sandwich | Pork sandwich | also: bbq barbecue
+Chicken salad sandwich | Chicken salad sandwich on white
+Tuna sandwich | Tuna salad sandwich on white | also: salad
+Tuna salad | Tuna salad, made with mayonnaise
+Chicken salad | Chicken or turkey salad, made with mayonnaise
+Egg salad sandwich | Egg salad sandwich on white
+Peanut butter and jelly sandwich | Peanut butter and jelly sandwich, type not specified | also: pbj pb&j
+Turkey wrap | Turkey sandwich wrap | also: sandwich
+Sausage, egg and cheese biscuit | Egg sandwich on biscuit, with sausage and cheese | also: breakfast sandwich
+Egg muffin with ham | Egg sandwich on English muffin, with ham | also: breakfast ham cheese english
+Breakfast burrito | Egg burrito, with sausage | also: egg sausage
+Biscuits and gravy | Biscuit with gravy | also: sausage
+* Beef taco | Taco, corn tortilla, beef, cheese | also: hard shell
+Chicken taco | Taco, corn tortilla, chicken, cheese
+Pork taco | Taco, corn tortilla, pork, cheese | also: carnitas al pastor
+Fish taco | Taco, fish
+Beef burrito | Burrito, beef, with beans and rice, cheese | also: steak
+* Chicken burrito | Burrito, chicken, with beans and rice, cheese
+Bean and cheese burrito | Burrito, with beans, cheese
+* Chicken burrito bowl | Burrito bowl, chicken, with beans and rice
+Beef burrito bowl | Burrito bowl, beef or pork, with beans and rice | also: steak
+Cheese quesadilla | Quesadilla, cheese only
+Chicken quesadilla | Quesadilla, chicken
+Steak quesadilla | Quesadilla, beef or pork | also: beef
+Nachos | Nachos, beef or pork | also: beef cheese
+Chicken enchilada | Enchilada, chicken
+Beef enchilada | Enchilada, beef
+Tamale | Tamale, pork | also: tamales
+Chicken fajitas | Fajita, chicken | also: fajita
+Steak fajitas | Fajita, beef or pork | also: fajita beef
+Taquitos | Taquito, chicken | also: flautas chicken
+Empanada | Empanada, beef | also: beef
+Taco salad | Taco or tostada salad with meat
+Chimichanga | Chimichanga, meat
+Pupusa | Pupusa, meat
+* Spaghetti with meat sauce | Pasta with tomato-based sauce and meat, home recipe | also: pasta bolognese beef
+Spaghetti with marinara | Pasta with tomato-based sauce, home recipe | also: pasta tomato
+Spaghetti and meatballs | Pasta with tomato-based sauce, cheese and meat | also: pasta
+Fettuccine Alfredo | Pasta with cream sauce, restaurant | also: pasta
+Chicken Alfredo | Pasta with cream sauce and poultry, restaurant | also: pasta fettuccine
+* Lasagna | Lasagna with meat | also: beef pasta
+Vegetable lasagna | Lasagna, meatless | also: veggie spinach
+* Mac and cheese | Macaroni or noodles with cheese | also: macaroni
+Boxed mac and cheese | Macaroni or noodles with cheese, made from packaged mix | also: macaroni
+Pasta salad | Macaroni or pasta salad, made with Italian dressing | also: macaroni
+Macaroni salad | Macaroni or pasta salad, made with mayonnaise | also: pasta
+Stuffed shells | Stuffed shells, cheese-filled, with tomato sauce, meatless | also: pasta
+Meatballs | Meatballs, frozen, Italian style | also: beef italian
+Meatloaf | Meat loaf made with beef | also: meat loaf
+Shepherd's pie | Shepherd's pie | also: cottage beef
+Chicken pot pie | Pot pie, chicken
+Beef stroganoff | Beef stroganoff with noodles
+Salisbury steak | Salisbury steak with gravy
+Sloppy joe | Sloppy joe, no bun
+Chicken Parmesan | Chicken or turkey parmigiana | also: parmigiana parm
+Chicken cordon bleu | Chicken or turkey cordon bleu
+Chicken and dumplings | Chicken or turkey with dumplings
+Chicken and rice | Chicken or turkey and rice, no sauce
+Chicken curry | Chicken curry
+Chicken tikka masala | Chicken curry with rice | also: butter indian rice
+Biryani | Biryani with chicken | also: chicken rice indian
+Samosa | Samosa
+Orange chicken | Orange chicken
+General Tso's chicken | General Tso chicken
+Sesame chicken | Sesame chicken
+Sweet and sour chicken | Sweet and sour chicken or turkey
+Kung pao chicken | Kung pao chicken
+Teriyaki chicken | Chicken or turkey with teriyaki
+Beef and broccoli | Beef and broccoli
+* Fried rice | Rice, fried, with chicken | also: chicken
+Shrimp fried rice | Rice, fried, with shrimp
+Lo mein | Lo mein, with chicken | also: noodles chicken
+Chow mein | Chicken or turkey chow mein or chop suey with noodles | also: noodles chicken
+Pad thai | Pad Thai with chicken | also: noodles chicken
+Egg roll | Egg roll, with beef and/or pork | also: pork
+Spring roll | Roll with meat and/or shrimp, vegetables and rice paper, not fried | also: summer fresh
+Potstickers | Wonton, dumpling or pot sticker, fried | also: dumplings gyoza
+Steamed dumplings | Wonton, dumpling or pot sticker, steamed | also: potstickers dim sum
+Crab rangoon | Puffs, fried, crab meat and cream cheese filled
+Bao bun | Bao bun | also: steamed pork
+* California roll | Sushi roll, California | also: sushi
+Salmon roll | Sushi roll, salmon | also: sushi
+Tuna roll | Sushi roll tuna | also: sushi spicy
+Avocado roll | Sushi roll, avocado | also: sushi vegetable
+Nigiri with salmon | Sushi, topped with salmon | also: sushi
+Nigiri with tuna | Sushi, topped with tuna | also: sushi
+Bibimbap | Bibimbap, Korean | also: korean
+Jambalaya | Jambalaya with meat and rice
+Gumbo | Gumbo with rice
+Paella | Paella with seafood
+Rice and beans | Beans and white rice
+Stuffed peppers | Stuffed green pepper, Puerto Rican style | also: bell
+Cabbage rolls | Stuffed cabbage rolls with beef and rice | also: stuffed
+Pierogi | Pierogi | also: pierogies
+Quiche | Quiche with meat, poultry or fish | also: lorraine
+Stuffing | Bread stuffing | also: dressing
+Green bean casserole | Green bean casserole | also: creamed
+Chef salad | Chicken or turkey garden salad with bacon and cheese, chicken and/or turkey, bacon, cheese, lettuce and/or greens, tomato and/or carrots, other vegetables, no dressing | also: cobb
+Chicken Caesar salad | Chicken or turkey caesar garden salad, chicken and/or turkey, lettuce, tomato, cheese, no dressing | also: no dressing
+Stuffed sandwich pocket | Turnover or hot pocket, pizza pocket, meat | also: pizza
+Frozen dinner | Frozen dinner, type not specified | also: tv
+
+## Drinks
+* Coffee | Coffee, brewed | also: black
+Espresso | Coffee, espresso | also: shot
+* Latte | Coffee, Latte | also: coffee
+Skim latte | Coffee, Latte, nonfat | also: coffee nonfat
+Oat milk latte | Coffee, Latte, with non-dairy milk | also: coffee almond soy
+Vanilla latte | Coffee, Latte, flavored | also: coffee flavored caramel
+Iced latte | Coffee, Iced Latte | also: coffee
+Iced coffee with cream and sugar | Iced Coffee, pre-lightened and pre-sweetened | also: sweet
+Cold brew | Iced Coffee, brewed | also: iced coffee
+Cappuccino | Coffee, Cappuccino | also: coffee
+Mocha | Coffee, Cafe Mocha | also: coffee
+Macchiato | Coffee, macchiato, sweetened | also: caramel coffee
+Blended coffee drink | Frozen coffee drink, with whipped cream | also: frappuccino frappe frozen
+Bottled coffee drink | Coffee, bottled/canned
+Black tea | Tea, hot, leaf, black | also: hot
+Green tea | Tea, hot, leaf, green | also: hot
+Herbal tea | Tea, hot, herbal | also: hot chamomile
+Chai latte | Tea, hot, with milk | also: tea
+Iced tea, unsweetened | Tea, iced, brewed, black, unsweetened
+Sweet tea | Tea, iced, brewed, black, pre-sweetened with sugar | also: iced
+Kombucha | Tea, kombucha | also: tea
+Bubble tea | Tea, bubble | also: boba milk
+* Water | Water, tap
+Sparkling water | Water, carbonated, plain | also: seltzer club soda
+* Cola | Soft drink, cola | also: coke pepsi soda pop coca
+* Diet cola | Soft drink, cola, diet | also: coke pepsi soda pop zero coca sugar
+Lemon-lime soda | Soft drink, fruit flavored, caffeine free | also: sprite 7up pop starry
+Orange soda | Beverages, carbonated, orange | also: fanta sunkist pop
+Pepper soda | Soft drink, pepper type | also: dr doctor pop soda
+Root beer | Soft drink, root beer | also: soda pop
+Ginger ale | Soft drink, ginger ale | also: soda pop
+Citrus soda with caffeine | Soft drink, fruit flavored, caffeine containing | also: mountain mtn dew pop
+Tonic water | Water, tonic
+Energy drink | Energy Drink
+Sugar-free energy drink | Energy drink, sugar free | also: zero
+Sports drink | Sports drink (Gatorade G) | also: gatorade powerade
+Zero-sugar sports drink | Sports drink, low calorie (Powerade Zero) | also: gatorade powerade diet
+Electrolyte drink | Fluid replacement, electrolyte solution | also: pedialyte
+Lemonade | Lemonade, fruit juice drink
+Fruit punch | Fruit flavored drink | also: hawaiian
+* Orange juice | Orange juice, 100%, canned, bottled or in a carton | also: oj
+Apple juice | Apple juice, 100%
+Apple cider | Apple cider
+Grape juice | Grape juice, 100%
+Cranberry juice cocktail | Cranberry juice drink, with high vitamin C | also: cranberry
+Pineapple juice | Pineapple juice, 100%
+Grapefruit juice | Grapefruit juice, 100%, canned, bottled or in a carton
+Tomato juice | Tomato juice, 100%
+Vegetable juice | Tomato and vegetable juice, 100%
+Carrot juice | Carrot juice, 100%
+Prune juice | Prune juice, 100%
+Coconut water | Coconut water, unsweetened
+Fruit smoothie | Fruit smoothie, with whole fruit and dairy | also: strawberry banana
+Green smoothie | Fruit and vegetable smoothie, with dairy | also: vegetable
+Hot chocolate | Hot chocolate / cocoa, made with whole or reduced fat (2%) milk | also: cocoa
+Eggnog | Eggnog
+Slushie | Slush frozen drink | also: slurpee icee
+* Beer | Beer | also: lager
+* Light beer | Beer, light | also: lite
+IPA | Beer, higher alcohol | also: beer craft ale strong
+Hard seltzer | Hard seltzer | also: white claw truly
+Hard cider | Hard cider
+* Red wine | Wine, red | also: cabernet merlot pinot noir
+White wine | Wine, white | also: chardonnay sauvignon blanc
+Rose wine | Wine, rose
+Champagne | Wine, sparkling | also: prosecco sparkling
+Sangria | Sangria, red
+Vodka | Vodka | also: shot liquor
+Whiskey | Whiskey | also: bourbon shot liquor scotch
+Rum | Rum | also: shot liquor
+Tequila | Tequila | also: shot liquor mezcal
+Gin | Gin | also: shot liquor
+Margarita | Margarita
+Mojito | Mojito
+Bloody Mary | Bloody Mary
+Moscow mule | Moscow mule
+Old fashioned | Old fashioned
+Martini | Martini
+Pina colada | Pina Colada
+Long Island iced tea | Long Island iced tea
+Rum and Coke | Rum and cola
+Gin and tonic | Gin and tonic
+Mimosa | Mimosa
+White Russian | White Russian
+Irish cream | Liqueur, cream | also: baileys
+
+## Protein and supplements
+* Whey protein powder | Nutritional powder mix, whey based, type not specified | also: shake scoop
+Whey isolate | Nutritional powder mix (Isopure) | also: protein powder shake
+Plant protein powder | Beverages, Protein powder soy based | also: soy vegan pea shake
+Mass gainer | Nutritional powder mix (Muscle Milk) | also: protein powder
+* Protein shake, ready to drink | Nutritional drink or shake, high protein, ready-to-drink (Slim Fast) | also: bottle
+Meal replacement shake | Nutritional drink or shake, ready-to-drink (Ensure)

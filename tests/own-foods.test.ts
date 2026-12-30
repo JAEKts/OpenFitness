@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 
 import { buildProducts } from '../scripts/build-products.ts';
 import { addEntry, addTotals, getEntries, lastAmount } from '../src/db/diary.ts';
-import { type Amount, getFood, ownFoods, recentFoods, searchFoods, searchOwnFoods } from '../src/db/foods.ts';
+import { type Amount, getFood, ownFoods, recentFoods, searchOwnFoods } from '../src/db/foods.ts';
 import {
   daysLoggedBefore,
   getNutrients,
@@ -40,7 +40,7 @@ import {
 import { migrations } from '../src/db/schema.ts';
 import { setUp } from '../src/db/setup.ts';
 import type { Db } from '../src/db/types.ts';
-import { brandedFiles, emptyDatabase, freshPhone, wrap, zip } from './helpers.ts';
+import { brandedFiles, emptyDatabase, freshPhone, usdaFoods, wrap, zip } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
 const phone = () => {
@@ -200,7 +200,7 @@ test('packaged food is found by name, brand or both', () => {
     return list.getAllSync<ProductRow>(search.sql, ...search.params).map(toProductResult);
   };
   assert.deepEqual(
-    found('whole milk').map((r) => r.barcode),
+    found('whole milk').map((r) => r.code),
     [milk],
   );
   assert.deepEqual(
@@ -212,7 +212,7 @@ test('packaged food is found by name, brand or both', () => {
     ['Cake Mix, Lemon'],
   );
   assert.deepEqual(
-    found('sparkling').map((r) => r.barcode),
+    found('sparkling').map((r) => r.code),
     ['12345670'],
     'a short barcode stays short',
   );
@@ -304,8 +304,8 @@ test('changing between a weight and just a serving keeps what was eaten', () => 
 
 test('a recipe adds up its ingredients and spreads them over the cooked dish', () => {
   const { db, ref } = phone();
-  const [rice] = searchFoods(ref, 'rice white cooked');
-  const egg = searchFoods(ref, 'egg whole boiled')[0]!;
+  const [rice] = usdaFoods(ref, 'rice white cooked');
+  const egg = usdaFoods(ref, 'egg whole boiled')[0]!;
   const id = createRecipe(db, 'Egg fried rice');
   assert.deepEqual(
     [getRecipe(db, id)!.rawWeight, getFood(db, ref, id)!.per100.kcal],
@@ -349,7 +349,7 @@ test('a recipe adds up its ingredients and spreads them over the cooked dish', (
   recipe = getRecipe(db, id)!;
   assert.deepEqual(
     recipe.ingredients.map((i) => i.name),
-    [egg.name],
+    ['Egg'],
   );
   assert.equal(recipe.id, id, 'no earlier day has it, so it needs no second version');
   near(kcalOn(db, today), per(egg.id).kcal! * 2 * 0.75);
@@ -357,7 +357,7 @@ test('a recipe adds up its ingredients and spreads them over the cooked dish', (
 
 test('changing a recipe leaves earlier days alone', () => {
   const { db, ref } = phone();
-  const [rice] = searchFoods(ref, 'rice white cooked');
+  const [rice] = usdaFoods(ref, 'rice white cooked');
   const first = createRecipe(db, 'Rice');
   addIngredient(db, ref, first, rice!.id, weight(400), yesterday);
   const kcal = getFood(db, ref, rice!.id)!.per100.kcal!;
@@ -426,7 +426,7 @@ test('a corrected food also corrects the recipes it is in, and the recipes those
 
 test('a recipe says when an ingredient leaves something out, and works without weights', () => {
   const { db, ref } = phone();
-  const [rice] = searchFoods(ref, 'rice white cooked');
+  const [rice] = usdaFoods(ref, 'rice white cooked');
   const sauce = insertFood(
     db,
     bar({ name: 'Sauce', unit: 'serving', serving: { name: '1 packet', amount: 1 }, per100: new Map([[208, 9000]]) }),

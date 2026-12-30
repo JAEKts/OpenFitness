@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadedBar } from '@/components/loaded-bar';
 import { NumberBox } from '@/components/number-box';
-import { Big, Button, Choice, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
-import { addTotals, changeEntry, getEntry, lastAmount, removeEntry, restoreEntry } from '@/db/diary';
-import { type Food, getFood, isFavorite, newestVersion, scaleMacros, setFavorite } from '@/db/foods';
+import { Big, Button, Choice, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
+import { addTotals, changeEntry, changeFood, getEntry, lastAmount, removeEntry, restoreEntry } from '@/db/diary';
+import { type Food, getFood, isFavorite, newestVersion, scaleMacros, setFavorite, waysOf } from '@/db/foods';
 import { getMeals, later } from '@/db/meals';
 import { getNetCarbs } from '@/db/profile';
 import {
@@ -26,14 +26,18 @@ import { misfitText } from '@/lib/label';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { type FoodUnit, stepQuantity } from '@/lib/portions';
+import { capital } from '@/lib/text';
 import { useQuery, useSave } from '@/state/database';
 import { useLogFood, useWhere } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
 import { say } from '@/state/toast';
 import { gutter, useTheme } from '@/theme';
 
-/** A new entry of a `food`, or one already in the diary. In a `recipe`, a new ingredient or one of its `item`s. */
-type Params = { food?: string; entry?: string; recipe?: string; item?: string };
+/**
+ * A new entry of a `food`, or one already in the diary. In a `recipe`, a new ingredient or one of its `item`s.
+ * After switching between raw and cooked, `food` is the other one and `weight` what was on the scale.
+ */
+type Params = { food?: string; entry?: string; recipe?: string; item?: string; weight?: string };
 
 export default function AmountPage() {
   const params = useLocalSearchParams<Params>();
@@ -46,7 +50,11 @@ export default function AmountPage() {
 }
 
 function foodOn(db: Db, { food, entry, item }: Params): string | null {
-  if (entry !== undefined) return getEntry(db, entry)?.foodId ?? null;
+  // An entry that was removed has no food anymore, also if it was switched to another one before that.
+  if (entry !== undefined) {
+    const saved = getEntry(db, entry)?.foodId ?? null;
+    return saved === null || food === undefined ? saved : food;
+  }
   if (item !== undefined) return getIngredient(db, item)?.foodId ?? null;
   return food === undefined ? null : newestVersion(db, food);
 }
@@ -56,7 +64,7 @@ const units: Record<Exclude<FoodUnit, 'serving'>, { name: string; choice: string
   ml: { name: 'Milliliters', choice: 'Measure it in milliliters' },
 };
 
-function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Params & { foodId: string }) {
+function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight }: Params & { foodId: string }) {
   const target = useLogTarget();
   const logFood = useLogFood();
   const where = useWhere();
@@ -67,7 +75,9 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
     ({ db, ref }) => {
       const food = getFood(db, ref, foodId);
       const entry = entryId === undefined ? null : getEntry(db, entryId);
-      const last = entry ?? (itemId === undefined ? food && lastAmount(db, foodId) : getIngredient(db, itemId));
+      const saved = entry?.foodId === foodId ? entry : null;
+      const last = saved ?? (itemId === undefined ? food && lastAmount(db, foodId) : getIngredient(db, itemId));
+      const weighed = weight === undefined ? null : { portionId: null, quantity: Number(weight) };
       const portion = food?.portions[0];
       return {
         food,
@@ -76,13 +86,15 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
         recipe: recipeId === undefined ? null : getRecipe(db, recipeId)?.name,
         net: getNetCarbs(db),
         // Start from this entry, or what you had last time, or one of the first portion size.
-        start: last ?? { portionId: portion?.id ?? null, quantity: portion ? 1 : 100 },
+        start: weighed ?? last ?? { portionId: portion?.id ?? null, quantity: portion ? 1 : 100 },
+        // Raw or cooked, for food that weighs something else once it's cooked.
+        both: itemId === undefined ? waysOf(ref, foodId) : null,
       };
     },
-    [foodId, entryId, itemId, recipeId],
+    [foodId, entryId, itemId, recipeId, weight],
   );
   // Keep what it opened with. Otherwise removing an entry would blank this page on its way out.
-  const [{ food, meal: firstMeal, meals, recipe, net, start }] = useState(loaded);
+  const [{ food, meal: firstMeal, meals, recipe, net, start, both }] = useState(loaded);
 
   const [portionId, setPortionId] = useState(start.portionId);
   const [quantity, setQuantity] = useState<number | null>(start.quantity);
@@ -109,6 +121,11 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
     setPortionId(id);
   }
 
+  /** The weight stays, since it's the same plate on the same scale. Portions are of another size. */
+  function switchTo(id: string) {
+    router.setParams({ food: id, weight: byWeight && quantity ? String(quantity) : undefined });
+  }
+
   function confirm() {
     if (!quantity) return;
     const chosen = { portionId, quantity, amount };
@@ -117,8 +134,10 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
       target.countLogged();
     } else {
       save(({ db, ref }) => {
-        if (entryId !== undefined) changeEntry(db, entryId, mealId, chosen);
-        else if (itemId !== undefined) changeIngredient(db, itemId, chosen, today());
+        if (entryId !== undefined) {
+          if (getEntry(db, entryId)?.foodId !== foodId) changeFood(db, ref, entryId, foodId);
+          changeEntry(db, entryId, mealId, chosen);
+        } else if (itemId !== undefined) changeIngredient(db, itemId, chosen, today());
         else addIngredient(db, ref, recipeId!, foodId, chosen, today());
       });
     }
@@ -172,10 +191,17 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId }: Para
       <View style={styles.summary}>
         <View>
           <Txt kind="section" heading>
-            {food.name}
+            {both?.name ?? food.name}
           </Txt>
           {food.brand && <Txt quiet>{food.brand}</Txt>}
         </View>
+        {both && (
+          <Segments
+            options={both.ways.map(({ id, way }) => ({ value: id, label: capital(way) }))}
+            value={foodId}
+            onChange={switchTo}
+          />
+        )}
         <View style={styles.quantity}>
           <IconButton
             label="Less"
@@ -289,8 +315,9 @@ function Origin({ food, isEarlier }: { food: Food; isEarlier: boolean }) {
   const isOwn = food.kind === 'custom';
   const from =
     food.source === 'open_food_facts'
-      ? 'From Open Food Facts, where anyone can add a product.'
+      ? 'From Open Food Facts, where anyone can add food.'
       : `From the label${food.year === null ? '' : ` in ${food.year}`}, as its maker sent it to USDA.`;
+  const source = food.barcode === null ? 'the menu' : 'your pack';
   const odd = misfitText(scaleMacros(food.per100, food.portions[0]?.amount ?? 100));
   return (
     <View style={styles.origin}>
@@ -298,7 +325,7 @@ function Origin({ food, isEarlier }: { food: Food; isEarlier: boolean }) {
         About these numbers
       </Txt>
       {odd !== null && <Txt>{odd}</Txt>}
-      <Txt quiet>{isOwn ? 'You typed this one in.' : `${from} Recipes change, so see if your pack says the same.`}</Txt>
+      <Txt quiet>{isOwn ? 'You typed this one in.' : `${from} Recipes change, so see if ${source} says the same.`}</Txt>
       <Button
         look="outlined"
         label={isOwn ? 'Change this food' : 'Correct the numbers'}

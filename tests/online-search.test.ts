@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict';
+import { afterEach, mock, test } from 'node:test';
+
+import { removeFood, replaceFood } from '../src/db/own-foods.ts';
+import { keepOnline } from '../src/db/products.ts';
+import { isBarcode, readAnswer, readMatches, searchOpenFoodFacts } from '../src/lib/open-food-facts.ts';
+import { asPacked } from '../src/lib/text.ts';
+import { freshPhone } from './helpers.ts';
+
+const hit = (more: object) => ({ code: '0042100005264', product_name: 'Beef hot dogs', nutriments: {}, ...more });
+
+test('reads what a search in Open Food Facts finds', () => {
+  // These are real answers, as they looked in December 2026.
+  const matches = readMatches({
+    hits: [
+      { code: '2000000159287', product_name: 'Costco Hot Dog', product_name_en: 'Costco Hot Dog', _score: 21.09 },
+      hit({
+        code: '0096619163045',
+        brands: ['xx:costco', 'xx:kirkland', 'xx:kirkland-signature'],
+        nutriments: { 'energy-kcal_100g': 300 },
+      }),
+      hit({
+        code: '2000000002603',
+        product_name: 'Big Mac',
+        brands: ["xx:McDonald's"],
+        serving_size: '232 g',
+        serving_quantity: 232,
+        serving_quantity_unit: 'g',
+        nutriments: { 'energy-kcal_100g': 228.448275862069 },
+      }),
+      hit({
+        code: '41022254100927184270028',
+        product_name: 'Taco Bell, Crunchwrap Supreme',
+        brands: ['xx:Taco Bell'],
+        serving_size: '100g',
+        nutriments: { 'energy-kcal_100g': 537 },
+      }),
+      hit({
+        code: '7565016444989984192284539',
+        product_name: 'Chick-Fil-A, Chick Fil A Nuggets',
+        brands: ['xx:Chick-Fil-A'],
+        serving_size: '100g',
+        nutriments: { 'energy-kcal_100g': 38000 },
+      }),
+      hit({
+        code: '00665636',
+        product_name: 'Mandarin Orange Chicken',
+        brands: ['xx:trader-joe-s'],
+        serving_size: '1 cup (140 g)',
+        serving_quantity: 140,
+        nutriments: { 'energy-kcal_100g': 228.571 },
+      }),
+      hit({
+        code: '0850068457144',
+        product_name: 'Chipotle Veggie Burrito Bowl',
+        brands: ['xx:bettr-bowl'],
+        serving_size: '1 package (255 g)',
+        serving_quantity: 255,
+        nutriments: { 'energy-kcal_100g': '168.627450980392' },
+      }),
+      hit({
+        code: 811620021159,
+        product_name: 'Fairlife\tCore Power',
+        brands: 'fairlife, Core Power',
+        serving_size: '1 bottle (414 ml)',
+        serving_quantity: 414,
+        serving_quantity_unit: 'ml',
+        nutriments: { 'energy-kcal_100g': 41.0628 },
+      }),
+      hit({
+        code: '0811620021160',
+        product_name: 'Fairlife Core Power',
+        brands: 'Fairlife',
+        serving_size: '414.0ml',
+        serving_quantity: 414,
+        serving_quantity_unit: 'ml',
+        nutriments: { 'energy-kcal_100g': 41.06 },
+      }),
+      hit({ code: 'none' }),
+      hit({ product_name: '  ' }),
+      null,
+    ],
+  });
+  assert.deepEqual(
+    matches.map(({ code, name, brand, kcal, per }) => [code, name, brand, kcal && Math.round(kcal), per]),
+    [
+      ['0096619163045', 'Beef hot dogs', 'Costco', 300, '100 g'],
+      ['2000000002603', 'Big Mac', "McDonald's", 530, '232 g'],
+      ['41022254100927184270028', 'Crunchwrap Supreme', 'Taco Bell', 537, '1 serving'],
+      ['00665636', 'Mandarin Orange Chicken', 'Trader Joe’s', 320, '1 cup'],
+      ['0850068457144', 'Chipotle Veggie Burrito Bowl', 'Bettr Bowl', 430, '1 package'],
+      // The same again with another barcode is left out.
+      ['811620021159', 'Fairlife Core Power', 'Fairlife', 170, '1 bottle'],
+      // Without calories, or with impossible ones, it still saves typing the name. So it's there, at the end.
+      ['2000000159287', 'Costco Hot Dog', null, null, ''],
+      ['7565016444989984192284539', 'Chick Fil A Nuggets', 'Chick-Fil-A', null, ''],
+    ],
+  );
+  assert.equal(matches.at(-1)!.food, null);
+  assert.deepEqual(matches[1]!.food, {
+    kind: 'branded',
+    name: 'Big Mac',
+    brand: "McDonald's",
+    barcode: null,
+    unit: 'g',
+    source: 'open_food_facts',
+    sourceRef: '2000000002603',
+    serving: { name: '1 serving', amount: 232 },
+    per100: new Map([[208, 228.448275862069]]),
+  });
+  for (const odd of [null, {}, { hits: 'none' }, []]) assert.deepEqual(readMatches(odd), []);
+});
+
+test('a dish from a menu goes by the serving, since nobody says what it weighs', () => {
+  const dish = (code: string, kcal: number) =>
+    readAnswer(code, {
+      product: {
+        product_name: 'Taco Bell, Crunchwrap Supreme',
+        brands: 'Taco Bell',
+        serving_size: '100g',
+        serving_quantity: 100,
+        nutriments: {
+          'energy-kcal_100g': kcal,
+          proteins_100g: 16,
+          carbohydrates_100g: 71,
+          fat_100g: 21,
+          fiber_100g: 6,
+        },
+      },
+    });
+  const read = dish('41022254100927184270028', 537);
+  assert.equal(read.found, 'yes', 'though 108 g of it can’t be in 100 g');
+  if (read.found !== 'yes') return;
+  const { name, unit, serving, per100 } = read.food;
+  assert.deepEqual([name, unit, serving], ['Crunchwrap Supreme', 'serving', { name: '1 serving', amount: 1 }]);
+  assert.deepEqual(
+    [per100.get(208), per100.get(205)],
+    [53_700, 7100],
+    'in a hundred of them, with the fiber in the carbs',
+  );
+  assert.equal(dish('41022254100927184270028', 38_000).found, 'incomplete');
+  assert.equal(dish('0042100005264', 537).found, 'incomplete', 'a pack does weigh 100 g');
+});
+
+test('food without a barcode is kept once, and only a real barcode is remembered as one', (t) => {
+  const { db, cleanUp } = freshPhone();
+  t.after(cleanUp);
+  const fries = (kcal: number) => {
+    const read = readAnswer('202277498898523310060', {
+      product: {
+        product_name: "McDonald's, French Fries, Medium",
+        brands: "McDonald's",
+        nutriments: { 'energy-kcal_100g': kcal },
+      },
+    });
+    assert.equal(read.found, 'yes');
+    return read.found === 'yes' ? read.food : null!;
+  };
+  const { name, brand, barcode, sourceRef } = fries(300);
+  assert.deepEqual([name, brand], ['French Fries, Medium', "McDonald's"]);
+  assert.deepEqual([barcode, sourceRef], [null, '202277498898523310060']);
+  assert.ok(isBarcode('0042100005264') && isBarcode('96385074'));
+  assert.ok(!isBarcode('2000000159287') && !isBarcode('1234567'));
+
+  const id = keepOnline(db, fries(300));
+  assert.equal(keepOnline(db, fries(320)), id, 'the same food again, also when its page has changed');
+  const corrected = replaceFood(db, id, { ...fries(330), kind: 'custom', source: 'user' }, '2026-12-30');
+  assert.equal(keepOnline(db, fries(300)), corrected, 'your own numbers win');
+  removeFood(db, corrected);
+  assert.notEqual(keepOnline(db, fries(300)), corrected, 'and it comes back after you took it off');
+});
+
+test('food from the US comes first there', async () => {
+  const kcal = { nutriments: { 'energy-kcal_100g': 100 } };
+  const hits = [
+    hit({ code: '5060470841423', product_name: 'Mexican chipotle burrito', ...kcal }),
+    hit({ code: '0850068457144', product_name: 'Chipotle burrito bowl', ...kcal }),
+    hit({ code: '41022254100927184270028', product_name: 'Chipotle, Burrito', ...kcal }),
+    hit({ code: '0850068457145', product_name: 'Chipotle bowl' }),
+  ];
+  globalThis.fetch = (async () => Response.json({ hits })) as typeof fetch;
+  const order = async (region: string | null) => {
+    const answer = await searchOpenFoodFacts('chipotle burrito', 'OpenFitness', null, region);
+    return answer.status === 'found' && answer.matches.map(({ code }) => hits.findIndex((hit) => hit.code === code));
+  };
+  assert.deepEqual(await order('US'), [1, 2, 0, 3]);
+  assert.deepEqual(await order('GB'), [0, 1, 2, 3]);
+});
+
+test('nicknames and stores become what the pack says', () => {
+  assert.equal(asPacked('Costco glizzy'), 'kirkland hot dog');
+  assert.equal(asPacked('Costco glizzy', true), 'costco hot dog', 'Open Food Facts knows the store');
+  assert.equal(asPacked('hotdogs, Walmart'), 'hot dogs great value');
+});
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  mock.timers.reset();
+});
+
+test('looks for the brand when the name finds little, and stays within ten searches a minute', async () => {
+  mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const asked: URL[] = [];
+  let reply: (q: string) => Response = () => Response.json({ hits: [hit({})] });
+  globalThis.fetch = (async (url: string, { headers }: RequestInit) => {
+    asked.push(new URL(url));
+    assert.equal(new Headers(headers).get('user-agent'), 'OpenFitness');
+    return reply(asked.at(-1)!.searchParams.get('q')!);
+  }) as typeof fetch;
+  const search = (text: string, food = '', brand = '') => searchOpenFoodFacts(text, 'OpenFitness', { food, brand });
+  const queries = () => asked.map((url) => url.searchParams.get('q'));
+
+  await search('Hot “dog”: [x] OR');
+  assert.equal(asked[0]!.origin + asked[0]!.pathname, 'https://search.openfoodfacts.org/search');
+  assert.deepEqual(queries(), ['hot dog x or'], 'nothing typed can be a command');
+  assert.deepEqual(await search('“…”'), { status: 'found', matches: [] });
+
+  reply = (q) =>
+    Response.json({
+      hits: [hit(q.includes('brands:') ? { product_name: 'Polish dog' } : { product_name: 'Costco Hot Dog' })],
+    });
+  const both = await search('Costco glizzy', 'glizzy', 'costco');
+  assert.deepEqual(queries().slice(1), ['costco hot dog', 'hot dog brands:*ostco*']);
+  assert.deepEqual(both.status === 'found' && both.matches.map(({ name }) => name), ['Costco Hot Dog', 'Polish dog']);
+
+  // Enough by name, or nothing but a brand: that's one search
+  const pizza = (name: string) => hit({ product_name: name, nutriments: { 'energy-kcal_100g': 250 } });
+  reply = () => Response.json({ hits: ['a', 'b', 'c', 'd', 'e'].map(pizza) });
+  await search('costco pizza', 'pizza', 'costco');
+  reply = () => Response.json({ hits: [] });
+  assert.deepEqual(await search('fairlife', '', 'fairlife'), { status: 'found', matches: [] });
+  assert.equal(asked.length, 5);
+  await search('7 Eleven taquito, Trader Joe’s', 'taquito', '7 eleven trader joes');
+  assert.equal(queries().at(-1), 'taquito brands:*leven* brands:*rader* brands:*oe*');
+  assert.equal(asked.length, 7);
+
+  reply = () => new Response('Too many', { status: 429 });
+  assert.deepEqual(await search('bread'), { status: 'busy' });
+  globalThis.fetch = (() => {
+    asked.push(new URL('https://example.org'));
+    return Promise.reject(new TypeError('Network request failed'));
+  }) as typeof fetch;
+  for (let i = asked.length; i < 10; i++) assert.deepEqual(await search('bread'), { status: 'offline' });
+  assert.deepEqual(await search('bread'), { status: 'busy' }, 'that was the eleventh');
+  assert.equal(asked.length, 10, 'so it wasn’t sent');
+  mock.timers.tick(60_000);
+  assert.deepEqual(await search('bread'), { status: 'offline' });
+});

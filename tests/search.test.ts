@@ -1,109 +1,202 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
 
 import { build } from '../scripts/build-reference.ts';
-import { searchFoods } from '../src/db/foods.ts';
+import { calmName, readPlainFoods } from '../scripts/plain-foods.ts';
+import { addEntry } from '../src/db/diary.ts';
+import { findFoods } from '../src/db/food-search.ts';
+import { getFood, renameFoods, waysOf } from '../src/db/foods.ts';
+import { setUp } from '../src/db/setup.ts';
+import { nearestWord } from '../src/lib/text.ts';
 import { wrap } from './helpers.ts';
 
-/**
- * USDA's real names, picked because they compete: next to every food people mean are the ones that
- * used to come first instead. Add to these when a search gives you something silly.
- */
-const survey = `
-Egg, creamed|Egg, deviled|Egg, Benedict|Egg, whole, raw|Egg, whole, pickled|Egg, white only, raw
-Egg, whole, fried with oil|Egg, whole, boiled or poached|Egg, white, cooked, no added fat
-Egg white, omelet, scrambled, or fried, with meat|Egg omelet or scrambled egg, no added fat
-Chicken, back|Chicken, tail|Chicken, neck or ribs|Chicken nuggets, from frozen|Chicken fillet, grilled
-Chicken breast, stewed, skin eaten|Chicken breast, grilled without sauce, skin not eaten
-Chicken breast, baked, broiled, or roasted, skin not eaten, from raw
-Salmon salad|Salmon cake sandwich|Lomi salmon|Fish, salmon, raw|Fish, salmon, baked or broiled
-Tuna cake or patty|Tuna salad with egg|Fish, tuna, canned|Cape Cod|Fish, cod, fried|Fish, cod, baked or broiled
-Rice, fried, meatless|Rice, fried, with beef|Rice cake|Rice, white, cooked, no added fat|Rice, white, cooked, glutinous
-Spaghetti sauce|Spaghetti squash, cooked|Pasta, cooked|Bread, nut|Bread, soy|Bread, white|Bread, whole wheat
-Yogurt, soy|Yogurt, liquid|Yogurt, whole milk, plain|Yogurt, Greek, with oats|Yogurt, Greek, nonfat milk, plain
-Mozzarella sticks, breaded, baked, or fried|Cheese, Mozzarella, part skim|Cottage cheese, farmer's|Cheese, cottage, low fat
-Milk, malted|Milk, whole|Milk, reduced fat (2%)|Hot chocolate / cocoa, made with whole or reduced fat (2%) milk
-Butter, tub|Butter, stick|Peanut butter|Chips, rice|Potato chips, plain|Cookie, chocolate chip
-Tomato, green, pickled|Tomatoes, raw|Peppers, hot, raw|Peppers, sweet, red, raw|Pepper steak|Broccoli, raw
-Banana, raw|Banana, baked|Banana chips|Coffee, Cuban|Coffee, brewed|Tea, bubble|Tea, hot, leaf, black
-Soft drink, cola|Soft drink, cola, diet|Soft drink, root beer|Veggie burger, on bun|Hamburger, from fast food, 1 medium patty
-Bacon bits|Bacon, lettuce, tomato sandwich on wheat|Bacon, type of meat not specified, cooked
-Tortilla, flour|Walnuts, excluding honey roasted|Honey
-`;
-const forRecipes = 'Bacon, for use on a sandwich|Chicken, for use with vegetables|Spinach, for use on a sandwich';
-const standard = 'Broccoli, raw|Honey|Wheat flour, white, all-purpose, enriched, bleached|Fish, cod, Atlantic, raw';
+const everyday = readPlainFoods(readFileSync(join(import.meta.dirname, '../data/foods.txt'), 'utf8'));
+
+/** Some of USDA's other entries, which used to come first or fill the list. */
+const others = `
+Egg, creamed|Egg, whole, pickled|Egg white, omelet, scrambled, or fried, with meat|Chicken, back|Chicken, tail
+Chicken breast, stewed, skin eaten|Chicken breast, stewed, skin not eaten|Chicken breast, sauteed, skin eaten
+Salmon salad|Lomi salmon|Rice, fried, meatless|Spaghetti squash, raw|Tomato, green, pickled|Pepper steak
+Big Mac (McDonalds)|McDONALD'S, BIG MAC|WENDY'S, french fries|KFC, Fried Chicken, ORIGINAL RECIPE, Wing
+`
+  .trim()
+  .split(/[|\n]/);
 
 let id = 1;
-const foods = (names: string, category: string) =>
-  names
-    .trim()
-    .split(/[|\n]/)
-    .map((name) => ({
-      fdcId: id++,
-      name,
-      category,
-      portions: [],
-      nutrients: new Map([208, 203, 205, 204].map((code) => [code, 1])),
-    }));
+const food = (name: string) => ({
+  fdcId: id++,
+  name,
+  category: 'Foods',
+  portions: [],
+  nutrients: new Map([208, 203, 205, 204].map((code) => [code, 1])),
+});
 
 const folder = mkdtempSync(join(tmpdir(), 'openfitness-'));
 const file = join(folder, 'reference.db');
-build(file, [], {
-  survey: [...foods(survey, 'Foods'), ...foods(forRecipes, 'Not included in a food category')],
-  standard: foods(standard, 'Foods'),
-  nutrients: new Map(),
-});
+const survey = [...everyday.flatMap(({ ways }) => ways.map(({ usda }) => usda)), ...others].map(food);
+const { unknown } = build(file, [], { survey, standard: [], nutrients: new Map() }, everyday);
 const ref = wrap(new DatabaseSync(file, { readOnly: true }));
 after(() => rmSync(folder, { recursive: true, force: true }));
-const search = (text: string) => searchFoods(ref, text).map((food) => food.name);
+
+function phone() {
+  const db = wrap(new DatabaseSync(':memory:'));
+  setUp(db, ref, 'lb');
+  return db;
+}
+const db = phone();
+const search = (text: string) => findFoods(db, ref, text);
+const names = (text: string) => search(text).foods.map((food) => food.name);
+
+test('the list of everyday foods has no doubles', () => {
+  assert.deepEqual(unknown, []);
+  assert.ok(everyday.length > 1000);
+  const twice = (list: string[]) => list.filter((name, i) => list.indexOf(name) !== i);
+  assert.deepEqual(twice(everyday.map(({ name }) => name.toLowerCase())), []);
+  assert.deepEqual(twice(everyday.flatMap(({ ways }) => ways.map(({ usda }) => usda))), []);
+  for (const { name, ways } of everyday) {
+    if (ways.length === 2) assert.ok(ways.every(({ way }) => way) && ways[0]!.way !== ways[1]!.way, name);
+  }
+  assert.throws(() => readPlainFoods('Chicken breast'), /can't be read: Chicken breast/);
+});
+
+test('a food is one line, and the rest of USDA’s entries stay apart', () => {
+  const { foods, kinds, guess } = search('chicken breast');
+  assert.deepEqual(
+    foods.map(({ name, detail }) => [name, detail]),
+    [
+      ['Chicken breast', 'Cooked'],
+      ['Fried chicken breast', null],
+    ],
+  );
+  assert.equal(kinds.length, 4, 'three ways to cook it, and the rotisserie one');
+  assert.ok(kinds.every((kind) => !foods.some((food) => food.id === kind.id)));
+  assert.equal(guess, null);
+});
 
 test('searches start with the food people usually mean', () => {
   const expected = {
-    egg: 'Egg, whole, boiled or poached',
-    'egg whites': 'Egg, white, cooked, no added fat',
-    'scrambled eggs': 'Egg omelet or scrambled egg, no added fat',
-    chicken: 'Chicken breast, baked, broiled, or roasted, skin not eaten, from raw',
-    'grilled chicken': 'Chicken breast, grilled without sauce, skin not eaten',
-    salmon: 'Fish, salmon, baked or broiled',
-    tuna: 'Fish, tuna, canned',
-    cod: 'Fish, cod, baked or broiled',
-    rice: 'Rice, white, cooked, no added fat',
-    'rice cake': 'Rice cake',
-    bread: 'Bread, white',
-    yogurt: 'Yogurt, whole milk, plain',
-    'greek yogurt': 'Yogurt, Greek, nonfat milk, plain',
-    mozzarella: 'Cheese, Mozzarella, part skim',
-    'cottage cheese': 'Cheese, cottage, low fat',
-    milk: 'Milk, whole',
-    '2% milk': 'Milk, reduced fat (2%)',
-    butter: 'Butter, stick',
-    chips: 'Potato chips, plain',
-    tomato: 'Tomatoes, raw',
-    banana: 'Banana, raw',
-    coffee: 'Coffee, brewed',
-    tea: 'Tea, hot, leaf, black',
-    flour: 'Wheat flour, white, all-purpose, enriched, bleached',
-    honey: 'Honey',
+    egg: 'Egg',
+    eggs: 'Egg',
+    'egg whites': 'Egg whites',
+    'boiled egg': 'Egg',
+    chicken: 'Chicken breast',
+    'grilled chicken': 'Chicken breast',
+    'ground beef': 'Ground beef, 80% lean',
+    steak: 'Sirloin steak',
+    salmon: 'Salmon',
+    tuna: 'Canned tuna in water',
+    rice: 'White rice',
+    'rice with chicken': 'Chicken and rice',
+    pasta: 'Pasta',
+    oats: 'Oatmeal',
+    bread: 'White bread',
+    toast: 'White bread',
+    'greek yogurt': 'Greek yogurt, nonfat',
+    cheese: 'Cheddar cheese',
+    milk: 'Whole milk',
+    '2% milk': '2% milk',
+    butter: 'Butter',
+    chips: 'Potato chips',
+    potatoes: 'Potato',
+    tomato: 'Tomato',
+    apple: 'Apple',
+    banan: 'Banana',
+    coffee: 'Coffee',
+    beer: 'Beer',
+    burger: 'Hamburger',
+    pizza: 'Cheese pizza',
+    'mac and cheese': 'Mac and cheese',
+    'chicken and rice': 'Chicken and rice',
+    'protein powder': 'Whey protein powder',
   };
-  for (const [text, name] of Object.entries(expected)) assert.equal(search(text)[0], name, `searching "${text}"`);
+  for (const [text, name] of Object.entries(expected)) assert.equal(names(text)[0], name, `searching “${text}”`);
 });
 
-test('everyday words that USDA leaves out still find the food', () => {
-  assert.equal(search('coke')[0], 'Soft drink, cola');
-  assert.equal(search('diet coke')[0], 'Soft drink, cola, diet');
-  assert.equal(search('bell pepper')[0], 'Peppers, sweet, red, raw');
-  assert.equal(search('spaghetti')[0], 'Pasta, cooked');
-  assert.equal(search('burger')[0], 'Hamburger, from fast food, 1 medium patty');
+test('nicknames and words written together find the food too', () => {
+  for (const text of ['glizzy', 'glizzies', 'hotdog bun', 'hot dog with bun']) {
+    assert.ok(names(text).includes(text.includes('bun') ? 'Hot dog bun' : 'Hot dog with bun'), text);
+  }
+  assert.equal(names('glizzy')[0], 'Hot dog with bun');
+  assert.equal(names('coke')[0], 'Cola');
+  assert.equal(names('diet coke')[0], 'Diet cola');
+  assert.equal(names('icecream')[0], 'Vanilla ice cream');
+  assert.equal(names('spaghetti')[0], 'Pasta');
+  assert.equal(names('pbj')[0], 'Peanut butter and jelly sandwich');
 });
 
-test("USDA's recipe amounts come last, and a food on both lists isn't pushed up twice", () => {
-  assert.equal(search('bacon')[0], 'Bacon, type of meat not specified, cooked');
-  assert.equal(search('bacon').at(-1), 'Bacon, for use on a sandwich');
-  assert.deepEqual(search('spinach'), ['Spinach, for use on a sandwich'], 'they can still be found');
-  const cod = search('cod');
-  assert.ok(cod.indexOf('Fish, cod, Atlantic, raw') > cod.indexOf('Fish, cod, fried'));
+test('typos are put right, and words that no food has are left out', () => {
+  const expected = {
+    'chiken brest': ['chicken breast', '', 'Chicken breast'],
+    brocoli: ['broccoli', '', 'Broccoli'],
+    spagetti: ['spaghetti', '', 'Pasta'],
+    'costco glizzy': ['glizzy', 'costco', 'Hot dog with bun'],
+    'costco glizy': ['glizzy', 'costco', 'Hot dog with bun'],
+    'costco hot do': ['hot do', 'costco', 'Hot dog with bun'], // still typing
+    'kirkland signature chicken breast': ['chicken breast', 'kirkland signature', 'Chicken breast'],
+    'trader joes orange chicken': ['orange chicken', 'trader joes', 'Orange chicken'],
+    'in n out burger': ['burger', 'out', 'Hamburger'],
+  };
+  for (const [text, [food, brand, first]] of Object.entries(expected)) {
+    assert.deepEqual(search(text).guess, { food, brand }, text);
+    assert.equal(names(text)[0], first, text);
+  }
+  assert.equal(names('sweet potatoe')[0], 'Sweet potato');
+  assert.equal(names('mac n cheese')[0], 'Mac and cheese');
+  assert.deepEqual(search('costco'), { foods: [], kinds: [], guess: { food: '', brand: 'costco' } });
+  assert.deepEqual(search("  % ' _ "), { foods: [], kinds: [], guess: null });
+  assert.deepEqual(names('pre workout'), [], 'no pretzels');
+  assert.deepEqual(names('raising canes'), [], 'no cakes');
+
+  const words = ['chicken', 'broccoli', 'whipped', 'corn'];
+  assert.equal(nearestWord('chikcen', words), 'chicken', 'two letters swapped');
+  assert.equal(nearestWord('brocolli', words), 'broccoli');
+  assert.equal(nearestWord('born', words), null, 'nobody gets the first letter wrong');
+  assert.equal(nearestWord('con', words), null, 'too short to tell');
+});
+
+test('fast food that USDA has measured is found by its name', () => {
+  const { foods, kinds, guess } = search('big mac');
+  assert.deepEqual([foods, guess], [[], null], '“mac” alone would be mac and cheese');
+  assert.deepEqual(kinds.map(({ name }) => name).toSorted(), ['Big Mac (McDonalds)', "McDonald's, Big Mac"]);
+  assert.equal(calmName("WENDY'S, french fries"), "Wendy's, french fries");
+  assert.equal(calmName('KFC, Fried Chicken, ORIGINAL RECIPE, Wing'), 'KFC, Fried Chicken, Original Recipe, Wing');
+  assert.equal(calmName('Egg, whole, raw'), 'Egg, whole, raw');
+});
+
+test('raw and cooked are the same food, and it opens the way you logged it last', () => {
+  const db = phone();
+  const first = (text: string) => findFoods(db, ref, text).foods[0]!;
+  const [cooked, raw] = [first('chicken breast'), first('raw chicken breast')];
+  assert.deepEqual(
+    [cooked.name, cooked.detail, raw.name, raw.detail],
+    ['Chicken breast', 'Cooked', 'Chicken breast', 'Raw'],
+  );
+  assert.deepEqual(waysOf(ref, raw.id), {
+    name: 'Chicken breast',
+    ways: [
+      { id: cooked.id, way: 'cooked' },
+      { id: raw.id, way: 'raw' },
+    ],
+  });
+  assert.equal(waysOf(ref, first('banana').id), null);
+  assert.equal(getFood(db, ref, raw.id)!.name, 'Chicken breast, raw', 'the diary says which');
+
+  addEntry(db, ref, '2026-12-30', 'dinner', raw.id, { portionId: null, quantity: 200, amount: 200 });
+  assert.equal(first('chicken breast').id, raw.id);
+  assert.equal(first('cooked chicken breast').id, cooked.id);
+});
+
+test('food you logged before gets the plain name', () => {
+  const db = phone();
+  const [egg] = findFoods(db, ref, 'egg').foods;
+  addEntry(db, ref, '2026-12-30', 'breakfast', egg!.id, { portionId: null, quantity: 100, amount: 100 });
+  db.runSync("UPDATE food SET name = 'Egg, whole, boiled or poached' WHERE id = ?", egg!.id);
+  db.runSync("INSERT INTO food (id, kind, name, source) VALUES ('mine', 'custom', 'Egg, my way', 'user')");
+  renameFoods(db, ref);
+  const kept = db.getAllSync<{ name: string }>('SELECT name FROM food ORDER BY kind DESC').map(({ name }) => name);
+  assert.deepEqual(kept, ['Egg', 'Egg, my way']);
 });

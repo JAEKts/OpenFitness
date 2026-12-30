@@ -1,0 +1,92 @@
+# Finding food by its name: one line for an everyday food, raw or cooked, with a typo, a nickname, and what
+# isn't on the phone from Open Food Facts. That part is up to a website, so it may be missing.
+appId: io.github.jaekts.openfitness
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Skip for now
+- tapOn: Skip for now
+- tapOn: Food(, tab.*)?
+- tapOn: 'Meal: .*'
+- tapOn: Lunch
+
+# One line for chicken breast, also when it's typed in a hurry. No brands, because nobody asked for them.
+- tapOn: Search foods
+- inputText: chiken brest
+- extendedWaitUntil:
+    visible: Nothing here is called “chiken brest”, so this is “chicken breast”\.
+    timeout: 20000
+- assertVisible: Chicken breast, Cooked, [0-9]+ calories in 100 g
+- tapOn: Clear search
+- tapOn: Search foods
+- inputText: chicken breast
+- extendedWaitUntil:
+    visible: Chicken breast, Cooked, [0-9]+ calories in 100 g
+    timeout: 20000
+- pressKey: Enter
+- assertNotVisible: Packaged food
+- assertNotVisible: Open Food Facts
+- takeScreenshot: 71-chicken-breast
+
+# 200 g of it, weighed raw. The weight stays when you switch.
+- tapOn: Chicken breast, Cooked, [0-9]+ calories in 100 g
+- scrollUntilVisible:
+    element: Weigh it in grams
+    centerElement: true
+- tapOn: Weigh it in grams
+- tapOn: Raw
+- assertVisible: Weigh it in grams
+- takeScreenshot: 72-raw
+- tapOn: Add to lunch
+- assertVisible: 'Added to lunch: Chicken breast, raw'
+
+# From then on it opens raw
+- tapOn: Search foods
+- inputText: chicken breast
+- extendedWaitUntil:
+    visible: Chicken breast, Raw, [0-9]+ calories in 100 g
+    timeout: 20000
+
+# Brands, and the rest of USDA's list, are one tap further
+- pressKey: Enter
+- tapOn: Search brands and restaurants
+- extendedWaitUntil:
+    visible: Packaged food
+    timeout: 20000
+- tapOn: Show .*more kinds
+- assertVisible: More kinds
+- tapOn: Clear search
+
+# A nickname, at a store that the list doesn't know
+- tapOn: Search foods
+- inputText: costco glizzy
+- extendedWaitUntil:
+    visible: Hot dog with bun, [0-9]+ calories in 100 g
+    timeout: 20000
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible: Looking through packaged food…|Searching Open Food Facts…
+    timeout: 40000
+- takeScreenshot: 73-costco-glizzy
+- scrollUntilVisible:
+    element: Type in a label
+    centerElement: true
+- takeScreenshot: 74-open-food-facts
+- tapOn: Clear search
+
+# In the diary, raw became cooked by mistake, and is changed
+- tapOn: Today(, tab.*)?
+- scrollUntilVisible:
+    element: Chicken breast, raw, .*
+    centerElement: true
+- tapOn: Chicken breast, raw, .*
+- tapOn: Cooked
+- tapOn: Save changes
+- scrollUntilVisible:
+    element: Chicken breast, cooked, .*
+    centerElement: true
+- takeScreenshot: 75-changed

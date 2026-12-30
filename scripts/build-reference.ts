@@ -5,7 +5,8 @@
  *   npm run foods -- --no-foods    exercises only
  *
  * "npm install" runs it with --if-missing, so a fresh copy of the project has the exercises at once
- * and a list you've already built is left alone. The result isn't kept in git.
+ * and a list you've already built is left alone, unless its tables changed since. The result isn't kept
+ * in git.
  *
  * Downloads are kept in data/usda. If the download fails, get the two zip files from
  * https://fdc.nal.usda.gov/download-datasets in a browser, put them there, and run it again.
@@ -16,8 +17,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { plain, singular } from '../src/lib/text.ts';
 import type { Tracking } from '../src/lib/tracking.ts';
-import { alsoCalled, everyday } from './everyday-foods.ts';
 import { friendlyName } from './exercise-names.ts';
+import { alsoCalled, calmName, type PlainFood, readPlainFoods, searchText } from './plain-foods.ts';
 import { readStandardReference, readSurveyFoods, unzip, type UsdaFood, type UsdaNutrient } from './usda.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -45,6 +46,17 @@ CREATE TABLE food (
   flipped    TEXT NOT NULL,        -- the way people say it: "black bean" for "Beans, black"
   weight     REAL NOT NULL         -- how likely it is to be what you mean, whatever you typed
 ) STRICT;
+CREATE TABLE plain (                   -- what search shows first, from data/foods.txt
+  food_id  INTEGER PRIMARY KEY,
+  name     TEXT NOT NULL,           -- what people call it: "Chicken breast"
+  way      TEXT,                    -- cooked, raw or dry, for food that's listed both ways
+  other    INTEGER,                 -- the same food the other way
+  is_first INTEGER NOT NULL,        -- 1 for the way that opens first
+  popular  INTEGER NOT NULL,
+  position INTEGER NOT NULL,        -- its place in the file
+  search   TEXT NOT NULL            -- in plain lower case, with the other words for it
+) STRICT;
+CREATE TABLE word (word TEXT PRIMARY KEY) STRICT, WITHOUT ROWID; -- every word in there, for fixing typos
 CREATE TABLE food_portion (
   food_id INTEGER NOT NULL, position INTEGER NOT NULL, name TEXT NOT NULL, grams REAL NOT NULL,
   PRIMARY KEY (food_id, position)
@@ -113,14 +125,12 @@ export function readExercises(): Exercise[] {
   return [...listed, ...own];
 }
 
+const plainFoods = () => readPlainFoods(readFileSync(join(root, 'data/foods.txt'), 'utf8'));
+
 export type Lists = { survey: UsdaFood[]; standard: UsdaFood[]; nutrients: Map<number, UsdaNutrient> };
 
-const everydayOrder = new Map(everyday.map((name, i) => [name, i]));
-
-/** Everyday foods first, in the order they're listed. Then foods as eaten, then plain ingredients. */
-function weigh({ name, category }: UsdaFood, source: string, alreadyListed: boolean): number {
-  const place = everydayOrder.get(name);
-  if (place !== undefined && !alreadyListed) return 65 - place / 10;
+/** How likely a food is to be what someone means: foods as eaten first, then plain ingredients. */
+function weigh({ name, category }: UsdaFood, source: string): number {
   // USDA keeps amounts for recipes in here, such as "Bacon, for use on a sandwich".
   const odd = category === 'Not included in a food category';
   return (source === 'usda_fndds' ? 25 : 0) - (odd ? 40 : 0) - name.length / 6;
@@ -140,8 +150,42 @@ function searchColumns(name: string) {
   };
 }
 
-/** Writes the database, and returns how many foods had to be left out. */
-export function build(file: string, exercises: Exercise[], lists?: Lists): number {
+/** The foods that search shows first. Returns the names that USDA doesn't have. */
+function addPlainFoods(db: DatabaseSync, foods: PlainFood[], { survey, standard }: Lists): string[] {
+  const listed = new Set((db.prepare('SELECT id FROM food').all() as { id: number }[]).map(({ id }) => id));
+  // A name that's on both lists means the first one, foods as eaten.
+  const ids = new Map([...standard, ...survey].map(({ name, fdcId }) => [name.toLowerCase(), fdcId]));
+  const addPlain = db.prepare('INSERT INTO plain VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  const addWord = db.prepare('INSERT OR IGNORE INTO word VALUES (?)');
+  const unknown: string[] = [];
+  foods.forEach((food, position) => {
+    const ways = food.ways.flatMap(({ way, usda }) => {
+      const id = ids.get(usda.toLowerCase());
+      if (id !== undefined && listed.has(id)) return [{ id, way }];
+      unknown.push(usda);
+      return [];
+    });
+    ways.forEach(({ id, way }, i) => {
+      const search = searchText(food, way);
+      const other = ways[1 - i]?.id ?? null;
+      addPlain.run(
+        id,
+        food.name,
+        other === null ? null : way,
+        other,
+        i === 0 ? 1 : 0,
+        Number(food.popular),
+        position,
+        search,
+      );
+      for (const word of search.trim().split(' ')) addWord.run(word);
+    });
+  });
+  return unknown;
+}
+
+/** Writes the database. Returns how many foods had to be left out, and what in data/foods.txt USDA doesn't have. */
+export function build(file: string, exercises: Exercise[], lists?: Lists, foods: PlainFood[] = plainFoods()) {
   rmSync(file, { force: true });
   const db = new DatabaseSync(file);
   db.exec(`${schema} BEGIN`);
@@ -155,6 +199,7 @@ export function build(file: string, exercises: Exercise[], lists?: Lists): numbe
   }
 
   let skipped = 0;
+  let unknown: string[] = [];
   if (lists) {
     const addNutrient = db.prepare('INSERT INTO nutrient VALUES (?, ?, ?, ?)');
     for (const [id, { name, unit }] of lists.nutrients) addNutrient.run(id, name, unit, 1000 + id);
@@ -162,7 +207,6 @@ export function build(file: string, exercises: Exercise[], lists?: Lists): numbe
     const addFood = db.prepare('INSERT INTO food VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
     const addPortion = db.prepare('INSERT INTO food_portion VALUES (?, ?, ?, ?)');
     const addValue = db.prepare('INSERT INTO food_nutrient VALUES (?, ?, ?)');
-    const inSurvey = new Set(lists.survey.map(({ name }) => name));
     const addAll = (foods: UsdaFood[], source: string) => {
       for (const food of foods) {
         const { fdcId, name, category, portions, nutrients } = food;
@@ -171,18 +215,28 @@ export function build(file: string, exercises: Exercise[], lists?: Lists): numbe
           continue;
         }
         const { search, head, flipped } = searchColumns(name);
-        const weight = weigh(food, source, source === 'usda_sr' && inSurvey.has(name));
-        addFood.run(fdcId, name, source, category, nutrients.get(208)!, search, head, flipped, weight);
+        addFood.run(
+          fdcId,
+          calmName(name),
+          source,
+          category,
+          nutrients.get(208)!,
+          search,
+          head,
+          flipped,
+          weigh(food, source),
+        );
         portions.forEach((portion, i) => addPortion.run(fdcId, i, portion.name, portion.grams));
         for (const [code, amount] of nutrients) if (amount >= 0) addValue.run(fdcId, code, amount);
       }
     };
     addAll(lists.survey, 'usda_fndds');
     addAll(lists.standard, 'usda_sr');
+    unknown = addPlainFoods(db, foods, lists);
   }
   db.exec('COMMIT; VACUUM');
   db.close();
-  return skipped;
+  return { skipped, unknown };
 }
 
 /** Stops a half-read or changed file from quietly becoming the app's food list. */
@@ -212,10 +266,19 @@ async function download(url: string): Promise<Buffer> {
   return readFileSync(file);
 }
 
+/** Whether there's a list that has every table the app needs. */
+function isBuilt(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const db = new DatabaseSync(file, { readOnly: true });
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();
+  db.close();
+  return schema.match(/(?<=CREATE TABLE )\w+/g)!.every((table) => tables.some(({ name }) => name === table));
+}
+
 async function main() {
   const file = join(root, 'assets/reference.db');
   const installing = process.argv.includes('--if-missing');
-  if (installing && existsSync(file)) return;
+  if (installing && isBuilt(file)) return;
 
   const exercises = readExercises();
   let lists: Lists | undefined;
@@ -228,7 +291,8 @@ async function main() {
   }
 
   // Build beside the old file and swap at the end, so a failure never leaves the app without a list.
-  const skipped = build(`${file}.new`, exercises, lists);
+  const { skipped, unknown } = build(`${file}.new`, exercises, lists);
+  if (unknown.length > 0) throw new Error(`data/foods.txt has names that USDA doesn't: ${unknown.join('; ')}`);
   renameSync(`${file}.new`, file);
 
   const foods = lists ? lists.survey.length + lists.standard.length - skipped : 0;
@@ -237,11 +301,6 @@ async function main() {
     `assets/reference.db is ready: ${exercises.length} exercises and ${foods.toLocaleString()} foods, ${size} MB.`,
   );
   if (skipped > 0) console.log(`Left out ${skipped} foods with no value for energy, protein, carbohydrate or fat.`);
-
-  const names = new Set([...(lists?.survey ?? []), ...(lists?.standard ?? [])].map(({ name }) => name));
-  const unknown = lists ? everyday.filter((name) => !names.has(name)) : [];
-  if (unknown.length > 0)
-    console.log(`Not in USDA's lists, so fix them in scripts/everyday-foods.ts: ${unknown.join('; ')}`);
 }
 
 if (import.meta.main ?? process.argv[1] === import.meta.filename) {

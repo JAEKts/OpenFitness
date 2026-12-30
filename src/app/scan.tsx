@@ -32,7 +32,7 @@ function whyMissing(barcode: string, result: Missing): string {
         ? `${notBuiltIn}, and there’s no connection to look it up online.`
         : `${notBuiltIn}, and Open Food Facts isn’t answering right now.`;
     case 'not offline':
-      return `${notBuiltIn}. Looking barcodes up online is switched off in Settings.`;
+      return `${notBuiltIn}. Looking food up online is switched off in Settings.`;
     case 'store-made':
       return 'The store made this number itself, with the weight or price in it. It’s different on every pack, so scanning can’t find this food.';
   }

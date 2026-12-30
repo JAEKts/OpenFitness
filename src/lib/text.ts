@@ -16,6 +16,23 @@ export function plain(text: string): string {
     .trim();
 }
 
+const nicknames: Record<string, string> = {
+  glizzy: 'hot dog',
+  glizzies: 'hot dogs',
+  hotdog: 'hot dog',
+  hotdogs: 'hot dogs',
+  pbj: 'peanut butter jelly',
+};
+/** What a store calls its own brand, which is all that's on the pack. */
+const storeBrands: Record<string, string> = { costco: 'kirkland', walmart: 'great value' };
+
+/** What a list of packages would call it: "costco glizzy" is a Kirkland hot dog. */
+export const asPacked = (text: string, isStoreListed = false) =>
+  plain(text)
+    .split(' ')
+    .map((word) => nicknames[word] ?? (isStoreListed ? undefined : storeBrands[word]) ?? word)
+    .join(' ');
+
 const isPlural = (word: string) => word.length > 3 && word.endsWith('s') && !/(ss|us|is)$/.test(word);
 
 /** These only lose their s: cookies → cookie, unlike berries, and quiches → quiche, unlike peaches. */
@@ -23,6 +40,7 @@ const onlyTheS = /^((blond|brown|cook|hoag|p|slush|smooth|vegg)ies|(brioch|quich
 
 /** eggs → egg, tomatoes → tomato, peaches → peach, berries → berry. */
 export function singular(word: string): string {
+  if (/^(potat|tomat)oe$/.test(word)) return word.slice(0, -1); // as it's often written
   if (!isPlural(word)) return word;
   if (onlyTheS.test(word)) return word.slice(0, -1);
   if (word.endsWith('ies')) return word.slice(0, -3) + 'y';
@@ -33,4 +51,39 @@ export function singular(word: string): string {
 export function stem(word: string): string {
   const one = singular(word);
   return word.endsWith('ies') && one.endsWith('y') ? word.slice(0, -3) : one;
+}
+
+/** How many letters are typed wrong, left out, added or swapped with the next one. Stops counting past `most`. */
+function lettersApart(a: string, b: string, most: number): number {
+  if (Math.abs(a.length - b.length) > most) return most + 1;
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1];
+      let least = Math.min(last[j]! + 1, row[j - 1]! + 1, last[j - 1]! + (same ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) least = Math.min(least, before[j - 2]! + 1);
+      row.push(least);
+    }
+    if (Math.min(...row) > most) return most + 1;
+    [before, last] = [last, row];
+  }
+  return last[b.length]!;
+}
+
+/**
+ * The word that was most likely meant: "chiken" is chicken. One letter may be off in a short word and
+ * two in a long one, but not the first letter, which people get right. Null when nothing is close.
+ */
+export function nearestWord(typed: string, words: string[]): string | null {
+  if (typed.length < 4) return null;
+  let best: string | null = null;
+  let apart = typed.length < 8 ? 2 : 3;
+  for (const word of words) {
+    if (word.charAt(0) !== typed.charAt(0)) continue;
+    const letters = lettersApart(typed, word, apart - 1);
+    if (letters < apart) [best, apart] = [word, letters];
+  }
+  return best;
 }

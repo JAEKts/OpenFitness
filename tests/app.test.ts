@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { getWeighIn, lastWeighIn, removeWeighIn, saveWeighIn } from '../src/db/body.ts';
 import { addEntry, addTotals, changeEntry, getEntries, lastAmount, removeEntry } from '../src/db/diary.ts';
 import { allExercises } from '../src/db/exercises.ts';
-import { foodCount, getFood, recentFoods, scaleMacros, searchFoods } from '../src/db/foods.ts';
+import { foodCount, getFood, recentFoods, scaleMacros } from '../src/db/foods.ts';
 import { getWeightUnit, setWeightUnit } from '../src/db/profile.ts';
 import { migrations } from '../src/db/schema.ts';
 import { setUp } from '../src/db/setup.ts';
@@ -12,7 +12,7 @@ import { getTargets, setTargets } from '../src/db/targets.ts';
 import { newId } from '../src/db/types.ts';
 import { macroKcal, suggestMacros, toGrams, toPercent } from '../src/lib/macros.ts';
 import { readExercises } from '../scripts/build-reference.ts';
-import { freshPhone } from './helpers.ts';
+import { freshPhone, usdaFoods } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
 const phone = () => {
@@ -51,7 +51,7 @@ test('ids are valid and different', () => {
 
 test('food search puts the obvious food first', () => {
   const { ref } = phone();
-  const first = (text: string) => searchFoods(ref, text)[0]?.name;
+  const first = (text: string) => usdaFoods(ref, text)[0]?.name;
   assert.match(first('rice')!, /^Rice, /);
   assert.match(first('eggs')!, /^Egg, whole/);
   assert.match(first('chicken breast')!, /^Chicken breast, /);
@@ -62,24 +62,24 @@ test('food search puts the obvious food first', () => {
   assert.match(first('greek yogurt')!, /^Yogurt, Greek/);
   assert.match(first('white rice')!, /^Rice, white/);
   assert.match(first('egg whites')!, /^Egg, white/);
-  assert.deepEqual(searchFoods(ref, 'chicken raw'), [], '"from raw" is how it was weighed, not raw chicken');
-  assert.deepEqual(searchFoods(ref, '   '), []);
-  assert.deepEqual(searchFoods(ref, "100% ' _ zz"), []);
+  assert.deepEqual(usdaFoods(ref, 'chicken raw'), [], '"from raw" is how it was weighed, not raw chicken');
+  assert.deepEqual(usdaFoods(ref, '   '), []);
+  assert.deepEqual(usdaFoods(ref, "100% ' _ zz"), []);
   assert.equal(foodCount(ref), 30);
 
-  const eggs = searchFoods(ref, 'egg').map((food) => food.name);
+  const eggs = usdaFoods(ref, 'egg').map((food) => food.name);
   assert.ok(eggs.indexOf('Egg roll, with chicken or turkey') > eggs.indexOf('Egg, whole, boiled or poached'));
   assert.equal(eggs.at(-1), 'Eggplant, cooked, no added fat');
 });
 
 test('logging a food copies it, and the day adds up', () => {
   const { db, ref } = phone();
-  const [egg] = searchFoods(ref, 'egg whole boiled');
+  const [egg] = usdaFoods(ref, 'egg whole boiled');
   const large = getFood(db, ref, egg!.id)!.portions.find((p) => p.name === '1 large')!;
   assert.equal(large.amount, 50);
   addEntry(db, ref, day, 'breakfast', egg!.id, { portionId: large.id, quantity: 2, amount: 100 });
 
-  const [oats] = searchFoods(ref, 'oatmeal');
+  const [oats] = usdaFoods(ref, 'oatmeal');
   const oatsEntry = addEntry(db, ref, day, 'breakfast', oats!.id, { portionId: null, quantity: 234, amount: 234 });
 
   const entries = getEntries(db, day);
@@ -120,8 +120,8 @@ test('logging a food copies it, and the day adds up', () => {
 
 test('plain ingredients keep their extra nutrients', () => {
   const { db, ref } = phone();
-  const oil = searchFoods(ref, 'oil olive salad')[0]!;
-  const egg = searchFoods(ref, 'egg hard boiled')[0]!;
+  const oil = usdaFoods(ref, 'oil olive salad')[0]!;
+  const egg = usdaFoods(ref, 'egg hard boiled')[0]!;
   for (const food of [oil, egg]) {
     addEntry(db, ref, day, 'lunch', food.id, { portionId: `${food.id}:0`, quantity: 1, amount: 13.5 });
   }

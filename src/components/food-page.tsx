@@ -7,22 +7,17 @@ import { FoodRow } from '@/components/food-row';
 import { MealButton } from '@/components/meal-button';
 import { SearchBox } from '@/components/search-box';
 import { Button, Header, Page, Rule, Segments, Txt } from '@/components/ui';
-import {
-  favoriteFoods,
-  foodCount,
-  type FoodResult,
-  ownFoods,
-  recentFoods,
-  searchFoods,
-  searchOwnFoods,
-} from '@/db/foods';
+import { findFoods } from '@/db/food-search';
+import { favoriteFoods, foodCount, type FoodResult, ownFoods, recentFoods, searchOwnFoods } from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
 import { showNumber } from '@/lib/numbers';
+import { isBarcode } from '@/lib/open-food-facts';
 import { openPage } from '@/lib/open-page';
 import { useQuery } from '@/state/database';
 import { useLogFood } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
-import { useKeepProduct, useProductSearch } from '@/state/products';
+import { useKeepOnline, useKeepProduct, useOnlineSearch, useProductSearch } from '@/state/products';
+import { say } from '@/state/toast';
 import { gutter, isLarge, useTheme, useZoom } from '@/theme';
 
 type Kind = 'recent' | 'favorite' | 'custom' | 'recipe';
@@ -34,7 +29,7 @@ const kinds: { value: Kind; label: string }[] = [
 ];
 
 type Section = {
-  key: string;
+  key: 'own' | 'foods' | 'kinds' | 'products' | 'online';
   title: string;
   /** What the numbers on the right are. */
   unit: string;
@@ -44,6 +39,8 @@ type Section = {
 };
 /** While searching, each kind of food shows its best matches first, so all of them are in view. */
 const first = 6;
+/** Fewer when it's a guess, so brands and restaurants aren't far down. */
+const firstOfGuess = 3;
 /** The most that one search finds of each kind. */
 const most = 60;
 
@@ -76,10 +73,12 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   // With large text, the title and the meal don't fit next to each other.
   const isTall = isLarge(useZoom());
   const keep = useKeepProduct();
+  const keepOnline = useKeepOnline();
   const logFood = useLogFood();
   const { mealId, logged } = useLogTarget();
   const [text, setText] = useState('');
   const [kind, setKind] = useState<Kind>('recent');
+  /** Which lists were opened, each for one search. */
   const [expanded, setExpanded] = useState<string[]>([]);
   // After a food from the search is logged, the next one starts with an empty box.
   const [seen, setSeen] = useState(logged);
@@ -90,7 +89,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   const search = useDeferredValue(text.trim());
   const into = recipe === undefined ? {} : { recipe };
 
-  const { count, all, foods } = useQuery(
+  const { count, all, found } = useQuery(
     ({ db, ref }) => {
       // A dish can't be an ingredient of itself.
       const fits = ({ id }: FoodResult) => recipe === undefined || canGoIn(db, id, recipe);
@@ -104,26 +103,45 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               ? favoriteFoods(db)
               : ownFoods(db, kind)
         ).filter(fits),
-        foods: search ? searchFoods(ref, search, most) : [],
+        found: findFoods(db, ref, search, most),
       };
     },
     [search, kind, recipe],
   );
   const own = useSteadyOrder(all, search || kind);
-  const found = useProductSearch(search, most);
-  const products = found?.filter(({ barcode }) => !own.some((food) => food.barcode === barcode)) ?? [];
-  const isLooking = found === null && search.length >= 3;
+  const isOpen = (list: string) => expanded.includes(`${list} ${search}`);
+  const open = (list: string) => setExpanded([...expanded, `${list} ${search}`]);
+
+  // Your own food by that name beats a guess at what was meant.
+  const { foods, kinds: others, guess } = own.length > 0 && found.guess ? { foods: [], kinds: [], guess: null } : found;
+  // An everyday food that fits is the answer. Brands and the rest of USDA's list are for when there's none,
+  // or when someone asks for them.
+  const isCovered = foods.length > 0 && guess === null;
+  const brandsFor = search !== '' && (!isCovered || isOpen('brands')) ? search : '';
+  const packaged = useProductSearch(brandsFor, most);
+  const products = packaged?.filter(({ code }) => !own.some((food) => food.code === code)) ?? [];
+  const { answer, isOn, tryAgain } = useOnlineSearch(brandsFor, found.guess, isOpen('brands'));
+  const matches = answer?.status === 'found' ? answer.matches : [];
+  const online = matches
+    .filter(({ code }) => ![...own, ...products].some((food) => food.code === code))
+    .map(({ code, name, brand, kcal, per }): FoodResult => ({ id: `online:${code}`, name, detail: brand, kcal, per }));
+  const isLooking = packaged === null && brandsFor.length >= 3;
 
   let sections: Section[] = [{ key: 'own', title: '', unit: 'kcal', data: own, hidden: 0 }];
   if (search) {
-    const groups = [
-      { key: 'own', title: 'Yours', unit: 'kcal', all: own },
-      { key: 'foods', title: 'Foods', unit: 'kcal per 100 g', all: foods },
-      { key: 'products', title: 'Packaged food', unit: 'kcal', all: products },
-    ].filter(({ all }) => all.length > 0);
+    const per100 = 'kcal per 100 g';
+    const groups = (
+      [
+        { key: 'own', title: 'Yours', unit: 'kcal', all: own },
+        { key: 'foods', title: 'Foods', unit: per100, all: foods.length > 0 ? foods : others },
+        { key: 'kinds', title: 'More kinds', unit: per100, all: foods.length > 0 && isOpen('kinds') ? others : [] },
+        { key: 'products', title: 'Packaged food', unit: 'kcal', all: products },
+        { key: 'online', title: 'Open Food Facts', unit: 'kcal', all: online },
+      ] as const
+    ).filter(({ all }) => all.length > 0);
     sections = groups.map(({ all, ...group }) => {
-      const showAll = (groups.length === 1 && !isLooking) || expanded.includes(`${group.key} ${search}`);
-      const data = showAll ? all : all.slice(0, first);
+      const isAll = group.key === 'kinds' || (groups.length === 1 && !isLooking) || isOpen(group.key);
+      const data = isAll ? all : all.slice(0, group.key === 'foods' && guess?.brand ? firstOfGuess : first);
       return { ...group, data, hidden: all.length - data.length };
     });
   }
@@ -133,8 +151,16 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   const canAdd = recipe === undefined && !canEdit;
 
   async function pick(food: FoodResult) {
-    // Packaged food is copied from the list first, like any food that gets logged.
-    const id = food.id.startsWith('product:') ? await keep(food.barcode!) : food.id;
+    const match = matches.find(({ code }) => food.id === `online:${code}`);
+    if (match?.food === null) {
+      // Someone added it without its calories, so they have to come from the label.
+      say('Open Food Facts has no calories for it. Type them in once.');
+      const { name, brand, code } = match;
+      const label = { name, brand: brand ?? '', ...(isBarcode(code) && { barcode: code }) };
+      return openPage({ pathname: '/food-form', params: { ...label, ...into } });
+    }
+    // Food from a list is copied first, like any food that gets logged.
+    const id = match?.food ? keepOnline(match.food) : food.id.startsWith('product:') ? await keep(food.code!) : food.id;
     openPage({ pathname: '/amount', params: { food: id, ...into } });
   }
   const typeIn = () => openPage({ pathname: '/food-form', params: { ...(search && { name: search }), ...into } });
@@ -145,7 +171,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
     custom: 'Type in a label once, and the food is here from then on. Scanning its barcode finds it too.',
     recipe: 'Add up the ingredients once, weigh the finished dish, and log your plate in grams.',
   }[kind];
-  if (search) empty = `Nothing matches “${search}”. Try one plain word, such as “bread” or “yogurt”.`;
+  if (search) empty = `Nothing matches “${search}”. You can type in its label, and it’s here from then on.`;
   if (count === 0) {
     empty =
       'The food list isn’t built yet. On your computer, run “npm run foods” in the project folder, then reload the app.';
@@ -182,7 +208,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
           <FoodRow
             food={item}
             // USDA's plain foods are all for 100 g, which their heading says already.
-            showPer={section.key !== 'foods'}
+            showPer={section.key !== 'foods' && section.key !== 'kinds'}
             onPress={() => pick(item)}
             onAdd={canAdd && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
             onEdit={
@@ -201,7 +227,13 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
         ListHeaderComponent={
-          !canEdit ? undefined : (
+          !canEdit ? (
+            guess === null || foods.length + others.length === 0 ? undefined : (
+              <Txt quiet style={styles.end}>
+                Nothing here is called “{search}”, so this is “{guess.food}”.
+              </Txt>
+            )
+          ) : (
             <Button
               look="plain"
               icon="add"
@@ -228,7 +260,17 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               look="plain"
               label={`Show ${section.hidden} more`}
               accessibilityHint={section.title}
-              onPress={() => setExpanded([...expanded, `${section.key} ${search}`])}
+              onPress={() => open(section.key)}
+            />
+          ) : section.key === 'foods' && foods.length > 0 && others.length > 0 && !isOpen('kinds') ? (
+            <Button
+              look="plain"
+              label={
+                others.length < most
+                  ? `Show ${others.length} more ${others.length === 1 ? 'kind' : 'kinds'}`
+                  : 'Show more kinds'
+              }
+              onPress={() => open('kinds')}
             />
           ) : search !== '' && section.data.length >= most ? (
             <Txt kind="small" quiet style={styles.end}>
@@ -240,14 +282,32 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
           <View style={styles.footer}>
             {isLooking ? (
               <Txt quiet>Looking through packaged food…</Txt>
+            ) : answer?.status === 'asking' ? (
+              <Txt quiet>Searching Open Food Facts…</Txt>
             ) : (
               <>
                 {isEmpty && <Txt quiet>{empty}</Txt>}
-                {search !== '' && (
-                  <Button look="plain" icon="create-outline" label="Type in a label" onPress={typeIn} />
+                {answer !== null && answer.status !== 'found' && (
+                  <>
+                    <Txt quiet>
+                      {answer.status === 'offline'
+                        ? 'There’s no connection, so Open Food Facts wasn’t searched.'
+                        : 'Open Food Facts didn’t answer. Try again in a minute.'}
+                    </Txt>
+                    <Button look="plain" icon="refresh" label="Try again" onPress={tryAgain} />
+                  </>
                 )}
               </>
             )}
+            {search !== '' && brandsFor === '' && (
+              <Button
+                look="plain"
+                icon="search"
+                label={isOn ? 'Search brands and restaurants' : 'Search packaged food'}
+                onPress={() => open('brands')}
+              />
+            )}
+            {search !== '' && <Button look="plain" icon="create-outline" label="Type in a label" onPress={typeIn} />}
           </View>
         }
       />

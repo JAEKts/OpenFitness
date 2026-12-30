@@ -1,23 +1,18 @@
 import type { NewFood } from '../db/own-foods.ts';
-import { carbsLeaveOutFiber } from './barcode.ts';
+import { carbsLeaveOutFiber, isStoreMade } from './barcode.ts';
 import { servingName } from './serving.ts';
+import { asPacked, capital } from './text.ts';
 
 /**
- * Open Food Facts is a free database that anyone can add packaged food to, like Wikipedia. The app
- * asks it about a barcode when its own list doesn't have it, unless that's switched off in Settings.
+ * Open Food Facts is a free database that anyone can add food to, like Wikipedia. The app asks it about
+ * a barcode or a name that its own lists don't have, unless that's switched off in Settings.
  */
 export const openFoodFacts = 'https://world.openfoodfacts.org';
+/** Its search is a service of its own. */
+const searchService = 'https://search.openfoodfacts.org';
 
-const wanted = [
-  'product_name',
-  'product_name_en',
-  'brands',
-  'product_quantity_unit',
-  'serving_size',
-  'serving_quantity',
-  'serving_quantity_unit',
-  'nutriments',
-];
+const fields =
+  'product_name,product_name_en,brands,product_quantity_unit,serving_size,serving_quantity,serving_quantity_unit,nutriments';
 
 /** Their names for nutrients by USDA's numbers, and how many of our unit go in a gram. */
 const nutrients: [number, string, number][] = [
@@ -56,67 +51,210 @@ function number(value: unknown): number | null {
   return Number.isFinite(read) && read >= 0 ? read : null;
 }
 
-/** Reads their answer. Everything in it was typed in by someone, so nothing is taken for granted. */
-export function readAnswer(barcode: string, { product }: Answer): OnlineResult {
-  if (!product) return { found: 'no' };
-  const brand = text(product.brands).split(',')[0]!.trim().slice(0, 60) || null;
-  const name = (text(product.product_name_en) || text(product.product_name) || brand || '').slice(0, 100);
+/** The first one is the best known. The search gives them as ["xx:McDonald's"] or ["xx:trader-joe-s"]. */
+function brandOf(value: unknown): string | null {
+  const first = text(Array.isArray(value) ? value[0] : value).split(',')[0]!;
+  const name = first.replace(/^[a-z]{2}:/, '').trim();
+  if (!/^[a-z0-9-]+$/.test(name)) return name.slice(0, 60) || null;
+  const words = name.split('-').map(capital).join(' ');
+  return words.replace(/ S$/, '’s').replace(/^Mc(.)/, (_, letter: string) => `Mc${letter.toUpperCase()}`);
+}
 
+/** "Taco Bell, Crunchwrap Supreme" is a Crunchwrap Supreme: the brand has a place of its own. */
+function nameOf(product: Record<string, unknown>, brand: string | null): string {
+  const name = text(product.product_name_en) || text(product.product_name);
+  const start = brand === null ? '' : `${brand}, `;
+  return (name.toLowerCase().startsWith(start.toLowerCase()) ? name.slice(start.length) : name).slice(0, 100);
+}
+
+/** Restaurant food has no barcode, so people make one up, some of them with twenty digits. */
+export const isBarcode = (code: string) => /^\d{8,14}$/.test(code) && !isStoreMade(code);
+
+/**
+ * Dishes of the big chains were added by the thousand, with a made-up number longer than a barcode and
+ * what's in one of them as what's in "100g". What it really weighs isn't known.
+ */
+const isDish = (code: string, serving: string) => code.length > 14 && /^100(\.0)? ?g$/i.test(serving);
+
+/** More than pure fat has in 100 g, or anyone eats at once, is a typing mistake. */
+const isTooMuch = (kcal: number, oneDish: boolean) => kcal > (oneDish ? 5000 : 905);
+
+/** Reads their answer. Everything in it was typed in by someone, so nothing is taken for granted. */
+export function readAnswer(code: string, { product }: Answer): OnlineResult {
+  if (!product) return { found: 'no' };
+  const brand = brandOf(product.brands);
+  const name = nameOf(product, brand) || (brand ?? '');
+
+  const oneDish = isDish(code, text(product.serving_size));
   const values = product.nutriments ?? {};
   const per100 = new Map<number, number>();
   const kj = number(values['energy-kj_100g']) ?? number(values.energy_100g);
   const kcal = number(values['energy-kcal_100g']) ?? (kj === null ? null : kj / 4.184);
   if (kcal !== null) per100.set(208, kcal);
-  for (const [code, key, scale] of nutrients) {
+  for (const [nutrient, key, scale] of nutrients) {
     const value = number(values[`${key}_100g`]);
-    if (value !== null) per100.set(code, value * scale);
+    if (value !== null) per100.set(nutrient, value * scale);
   }
   const [protein, carbs, fat] = [per100.get(203), per100.get(205), per100.get(204)];
   // The app counts fiber as a carb, the way US labels do.
-  if (carbs !== undefined && carbsLeaveOutFiber(barcode)) per100.set(205, carbs + (per100.get(291) ?? 0));
+  if (carbs !== undefined && isBarcode(code) && carbsLeaveOutFiber(code)) {
+    per100.set(205, carbs + (per100.get(291) ?? 0));
+  }
 
-  const isPossible = kcal !== null && kcal <= 905 && (protein ?? 0) + (carbs ?? 0) + (fat ?? 0) <= 105;
+  const grams = (protein ?? 0) + (carbs ?? 0) + (fat ?? 0);
+  const isPossible = kcal !== null && !isTooMuch(kcal, oneDish) && (oneDish || grams <= 105);
   if (!isPossible || name === '') return { found: 'incomplete', name, brand };
 
+  const food = {
+    kind: 'branded',
+    name,
+    brand,
+    barcode: isBarcode(code) ? code : null,
+    source: 'open_food_facts',
+    sourceRef: code,
+  } as const;
+  if (oneDish) {
+    const in100 = new Map([...per100].map(([nutrient, value]) => [nutrient, value * 100]));
+    return {
+      found: 'yes',
+      food: { ...food, unit: 'serving', serving: { name: '1 serving', amount: 1 }, per100: in100 },
+    };
+  }
   const unit = [product.serving_quantity_unit, product.product_quantity_unit].includes('ml') ? 'ml' : 'g';
   const amount = number(product.serving_quantity);
   const serving =
     amount !== null && amount > 0 && amount <= 2000
       ? { name: servingName(text(product.serving_size)) ?? '1 serving', amount }
       : null;
-  return {
-    found: 'yes',
-    food: {
-      kind: 'branded',
-      name,
-      brand,
-      barcode,
-      unit,
-      source: 'open_food_facts',
-      sourceRef: barcode,
-      serving,
-      per100,
-    },
-  };
+  return { found: 'yes', food: { ...food, unit, serving, per100 } };
 }
 
-/** Asks about one barcode. `app` tells them which app is asking, which they require. */
-export async function askOpenFoodFacts(barcode: string, app: string, waitSeconds = 10): Promise<OnlineResult> {
+type Reply = { status: 'ok'; json: unknown } | { status: 'missing' } | { status: 'busy' } | { status: 'offline' };
+
+/** `app` tells them which app is asking, which they require. */
+async function ask(url: string, app: string, waitSeconds: number): Promise<Reply> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), waitSeconds * 1000);
   try {
-    const response = await fetch(`${openFoodFacts}/api/v3.4/product/${barcode}?fields=${wanted.join(',')}`, {
+    const response = await fetch(url, {
       headers: { 'User-Agent': app, Accept: 'application/json' },
       credentials: 'omit',
       signal: stop.signal,
     });
-    if (response.status === 404) return { found: 'no' };
-    if (!response.ok) return { found: 'unknown', offline: false };
-    return readAnswer(barcode, (await response.json()) as Answer);
+    if (response.status === 404) return { status: 'missing' };
+    if (!response.ok) return { status: 'busy' };
+    return { status: 'ok', json: await response.json() };
   } catch {
     // Nothing came back at all: no connection, or it took too long.
-    return { found: 'unknown', offline: !stop.signal.aborted };
+    return { status: stop.signal.aborted ? 'busy' : 'offline' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Asks about one barcode. */
+export async function askOpenFoodFacts(barcode: string, app: string, waitSeconds = 10): Promise<OnlineResult> {
+  const url = `${openFoodFacts}/api/v3.4/product/${barcode}?fields=${fields}`;
+  const reply = await ask(url, app, waitSeconds);
+  if (reply.status === 'missing') return { found: 'no' };
+  if (reply.status !== 'ok') return { found: 'unknown', offline: reply.status === 'offline' };
+  return readAnswer(barcode, (reply.json ?? {}) as Answer);
+}
+
+/** A line in the search results. */
+export type OnlineMatch = {
+  code: string;
+  name: string;
+  brand: string | null;
+  /** In one serving when that's known, or in 100 g. */
+  kcal: number | null;
+  per: string;
+  /** Null when its calories are missing or impossible. */
+  food: NewFood | null;
+};
+
+/** Reads what the search found. Food with calories comes first, and repeats are left out. */
+export function readMatches(answer: unknown): OnlineMatch[] {
+  const hits = (answer as { hits?: unknown } | null)?.hits;
+  if (!Array.isArray(hits)) return [];
+  const matches = (hits as Record<string, unknown>[]).flatMap((hit): OnlineMatch[] => {
+    const code = text(typeof hit?.code === 'number' ? String(hit.code) : hit?.code);
+    if (!/^\d{6,30}$/.test(code) || nameOf(hit, null) === '') return [];
+    const result = readAnswer(code, { product: hit });
+    if (result.found === 'incomplete') return [{ ...result, code, kcal: null, per: '', food: null }];
+    if (result.found !== 'yes') return [];
+    const { name, brand, unit, serving, per100 } = result.food;
+    const { name: serves, amount } = serving ?? { name: '1 serving', amount: 100 };
+    const per = serves === '1 serving' && unit !== 'serving' ? `${Math.round(amount)} ${unit}` : serves;
+    return [{ code, name, brand, kcal: (per100.get(208)! * amount) / 100, per, food: result.food }];
+  });
+  return tidy(matches);
+}
+
+/** Barcodes from the US and Canada start with a zero, and most of the food without one is from there too. */
+const isAmerican = (code: string) => !isBarcode(code) || code.length === 8 || code.startsWith('0');
+
+function tidy(matches: OnlineMatch[], region: string | null = null): OnlineMatch[] {
+  const seen = new Set<string>();
+  const others = matches.filter(({ name, brand, kcal }) => {
+    const key = [name.toLowerCase(), brand?.toLowerCase(), kcal && Math.round(kcal)].join('|');
+    return !seen.has(key) && seen.add(key);
+  });
+  const isNear = ({ code }: OnlineMatch) => (region !== 'US' && region !== 'CA') || isAmerican(code);
+  const place = (match: OnlineMatch) => (match.kcal === null ? 2 : isNear(match) ? 0 : 1);
+  return others.sort((a, b) => place(a) - place(b));
+}
+
+/** They allow ten searches a minute, and stop answering an app that asks for more. */
+const asked: number[] = [];
+function isMyTurn(now: number): boolean {
+  // Also when the phone's clock was set back
+  while (asked.length > 0 && Math.abs(now - asked[0]!) >= 60_000) asked.shift();
+  if (asked.length >= 10) return false;
+  asked.push(now);
+  return true;
+}
+
+export type OnlineSearch = { status: 'found'; matches: OnlineMatch[] } | { status: 'busy' } | { status: 'offline' };
+
+/** With fewer matches than this, it's worth asking once more in another way. */
+const few = 5;
+
+/**
+ * Looks for food by name. It's for a finished search, not for every letter. Their search finds a brand
+ * only when it's told that a word is one, so `guess` says which words are the food and which the brand.
+ * In the US or Canada, as `region`, food from there comes first.
+ */
+export async function searchOpenFoodFacts(
+  typed: string,
+  app: string,
+  guess: { food: string; brand: string } | null = null,
+  region: string | null = null,
+): Promise<OnlineSearch> {
+  const find = async (q: string): Promise<OnlineSearch> => {
+    if (!isMyTurn(Date.now())) return { status: 'busy' };
+    const query = new URLSearchParams({
+      q,
+      langs: 'en',
+      page_size: '40',
+      boost_phrase: 'true',
+      fields: `code,${fields}`,
+    });
+    const reply = await ask(`${searchService}/search?${query}`, app, 10);
+    if (reply.status === 'ok') return { status: 'found', matches: tidy(readMatches(reply.json), region) };
+    return reply.status === 'offline' ? { status: 'offline' } : { status: 'busy' };
+  };
+  // Only letters and numbers go out: their search reads colons, quotes and brackets as commands.
+  const asTyped = asPacked(typed, true);
+  if (asTyped === '') return { status: 'found', matches: [] };
+  const byName = await find(asTyped);
+  if (byName.status !== 'found' || !guess?.food) return byName;
+  if (byName.matches.filter(({ food }) => food !== null).length >= few) return byName;
+  // Capitals count in a brand, so the first letter, which may be one, is left out. So is the s of "joe's".
+  const brand = guess.brand.split(' ').filter((word) => word.length > 2);
+  const inBrand = brand.map((word) => `brands:*${word.slice(1).replace(/s$/, '')}*`);
+  const asMeant = [asPacked(guess.food, true), ...inBrand].join(' ');
+  const more = asMeant === asTyped ? null : await find(asMeant);
+  if (more?.status !== 'found') return byName;
+  return { status: 'found', matches: tidy([...byName.matches, ...more.matches], region) };
 }

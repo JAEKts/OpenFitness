@@ -6,8 +6,11 @@ import { crc32, deflateRawSync } from 'node:zlib';
 
 import { build, type Lists, readExercises } from '../scripts/build-reference.ts';
 import { readStandardReference, readSurveyFoods, type UsdaNutrient } from '../scripts/usda.ts';
+import { otherKinds } from '../src/db/food-search.ts';
+import type { FoodResult } from '../src/db/foods.ts';
 import { setUp } from '../src/db/setup.ts';
 import type { Db } from '../src/db/types.ts';
+import { plain } from '../src/lib/text.ts';
 
 /** Gives Node's SQLite the same calls as Expo's, so the app's own queries can run in tests. */
 export function wrap(file: DatabaseSync): Db {
@@ -36,6 +39,12 @@ export function wrap(file: DatabaseSync): Db {
     },
   };
   return db as unknown as Db;
+}
+
+/** USDA's own entries by their names. The app shows its everyday foods first: see search.test.ts. */
+export function usdaFoods(ref: Db, text: string): FoodResult[] {
+  const words = plain(text).split(' ').filter(Boolean);
+  return words.length === 0 ? [] : otherKinds(ref, words, 60);
 }
 
 /** A small zip file, made the way USDA's are. */

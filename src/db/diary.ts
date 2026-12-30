@@ -112,6 +112,12 @@ export function changeEntry(db: Db, id: string, mealId: string, amount: Amount) 
   );
 }
 
+/** Makes an entry one of another food: raw chicken in place of cooked. Its amount is set separately. */
+export function changeFood(db: Db, ref: Db, id: string, foodId: string) {
+  keepFood(db, ref, foodId);
+  db.runSync('UPDATE diary_entry SET food_id = ?, portion_id = NULL WHERE id = ?', foodId, id);
+}
+
 export function moveEntry(db: Db, id: string, mealId: string) {
   if (mealId === later.id) openLater(db);
   db.runSync('UPDATE diary_entry SET meal_id = ? WHERE id = ?', mealId, id);

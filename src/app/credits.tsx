@@ -47,7 +47,7 @@ export default function Credits() {
           public domain.
         </Txt>
         <Txt>
-          Barcodes that aren’t in there come from <Link to={openFoodFacts}>Open Food Facts</Link>, under the{' '}
+          Food that isn’t in there comes from <Link to={openFoodFacts}>Open Food Facts</Link>, under the{' '}
           <Link to="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</Link>.
         </Txt>
       </View>

@@ -27,12 +27,14 @@ The app keeps a running estimate, starting from the equation above. Every day it
 
 The estimate has been tested on 1,500 simulated people, not in a trial with real ones. They ate about 15% more or less from day to day, forgot a meal on one day in ten, and logged nothing on one in twenty. After four weeks, 9 in 10 of them were within 340 kcal, against 510 for the equation alone. After twelve weeks it was 170, and 230 if the odd days counted too.
 
-## Where packaged food comes from
+## Where the food comes from
+
+A search shows one line for each everyday food, such as chicken breast, raw or cooked. [`data/foods.txt`](../data/foods.txt) says which entry of USDA's that is, and the numbers are USDA's own. The rest of its list, with dozens of other kinds of chicken breast, is one tap further. If no everyday food fits, the app looks through packaged food too and then asks Open Food Facts, which also has food from restaurants.
 
 A barcode is looked up in this order, and only the last step goes online:
 
 1. **Food you typed in yourself.** What you copied from the pack in your hand wins from any list.
 2. **The built-in list.** Makers send their US labels to USDA, which publishes them as [FoodData Central's branded foods](https://fdc.nal.usda.gov/download-datasets). The app says which year a label is from, since nearly half of them are from 2021.
-3. **[Open Food Facts](https://world.openfoodfacts.org).** A free database that anyone can add to. It sees the barcode and your internet address, and nothing else that you log. Each product is kept on the phone, so it's asked only once.
+3. **[Open Food Facts](https://world.openfoodfacts.org).** A free database that anyone can add to. It sees the barcode or the words you searched for, and your internet address, but nothing that you log. Food you pick is kept on the phone, so it's asked only once.
 
 When a label or a recipe changes, only today and later get the new numbers. If the numbers on a label were wrong from the start, you can change the earlier days too.

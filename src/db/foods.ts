@@ -1,6 +1,6 @@
 import { addDays, type Day } from '../lib/dates.ts';
 import { amountText, type FoodUnit } from '../lib/portions.ts';
-import { plain, singular, stem } from '../lib/text.ts';
+import { plain, stem } from '../lib/text.ts';
 import { later } from './meals.ts';
 import type { Db } from './types.ts';
 
@@ -53,13 +53,14 @@ export type FoodResult = {
   per: string;
   /** How much that is, for food you've had before or typed in, so one tap can log it. */
   usual?: Amount;
-  barcode?: string | null;
+  /** Its barcode, or its number at Open Food Facts when it has none. */
+  code?: string | null;
 };
 
 /** So many of a portion, or by weight when `portionId` is null. `amount` is the two multiplied. */
 export type Amount = { portionId: string | null; quantity: number; amount: number };
 
-const usdaId = (fdcId: number) => `fdc:${fdcId}`;
+export const usdaId = (fdcId: number) => `fdc:${fdcId}`;
 const fdcId = (id: string) => (id.startsWith('fdc:') ? Number(id.slice(4)) : null);
 
 /** USDA's own numbers for the headline nutrients. */
@@ -91,43 +92,12 @@ export function foodCount(ref: Db): number {
   return ref.getFirstSync<{ n: number }>('SELECT count(*) AS n FROM food')!.n;
 }
 
-/**
- * Every word typed has to start a word in the name. Then the clues are added up: is this the food
- * itself or something made with it, are the words side by side, and how likely is it to be what
- * anyone means (its weight, worked out in scripts/build-reference.ts). Without the balance,
- * "chicken" fills up with lab-style cuts and "salmon" with salads.
- */
-export function searchFoods(ref: Db, text: string, limit = 60): FoodResult[] {
-  const typed = plain(text).split(' ').filter(Boolean);
-  if (typed.length === 0) return [];
-  const words = typed.map(stem);
-  const whole = typed.map(singular);
-
-  const rows = ref.getAllSync<{ id: number; name: string; category: string | null; kcal: number | null }>(
-    `SELECT id, name, category, kcal FROM food
-     WHERE ${words.map(() => 'search LIKE ?').join(' AND ')}
-     ORDER BY 20 * (? IN (head, flipped))
-            + 20 * (search LIKE ?)
-            + ${whole.map(() => 'max(10 * (search LIKE ?), 8 * (search LIKE ?))').join(' + ')}
-            + 10 * (search LIKE ?)
-            + weight DESC, name
-     LIMIT ?`,
-    ...words.map((word) => `% ${word}%`),
-    whole.join(' '), // the food itself: "Rice, white" for "rice" or "white rice"
-    `% ${words.join(' ')}%`, // the words side by side
-    ...whole.flatMap((word) => [`% ${word} %`, `% ${word}s %`]), // whole words, not just beginnings
-    ` ${words[0]}%`, // the name begins with the first word
-    limit,
-  );
-  return rows.map(({ id, name, category, kcal }) => ({ id: usdaId(id), name, detail: category, kcal, per: '100 g' }));
-}
-
 type OwnRow = {
   id: string;
   kind: FoodKind;
   name: string;
   brand: string | null;
-  barcode: string | null;
+  code: string | null;
   unit: FoodUnit;
   per100: number | null;
   /** Its first portion, if it has any. */
@@ -151,7 +121,7 @@ const rowsWith = (had = 'TRUE') => `
            d.amount, count(DISTINCT d.log_date) AS days, max(d.created_at || printf('%012d', d.rowid)) AS at
     FROM diary_entry d JOIN food old ON old.id = d.food_id
     WHERE d.deleted_at IS NULL AND ${had} GROUP BY 1)
-  SELECT f.id, f.kind, f.name, f.brand, f.barcode, f.basis_unit AS unit,
+  SELECT f.id, f.kind, f.name, f.brand, coalesce(f.barcode, f.source_ref) AS code, f.basis_unit AS unit,
          (SELECT per_100 FROM food_nutrient WHERE food_id = f.id AND nutrient_id = 208) AS per100,
          p.id AS firstId, p.name AS first, p.amount AS size, last.lastFood, last.portionId, last.quantity, last.amount
   FROM food f
@@ -161,7 +131,7 @@ const ownRows = rowsWith();
 
 /** A food goes by what you had last time, or by one of its first portion, or by 100 g. */
 function toResult(db: Db, row: OwnRow): FoodResult {
-  const { id, kind, name, brand, barcode, unit, per100, firstId, first, size, lastFood, portionId, quantity } = row;
+  const { id, kind, name, brand, code, unit, per100, firstId, first, size, lastFood, portionId, quantity } = row;
   const last = lastFood === null ? null : sameAmount(db, { portionId, quantity, amount: row.amount }, lastFood, id);
   const usual =
     last ??
@@ -179,7 +149,7 @@ function toResult(db: Db, row: OwnRow): FoodResult {
     kcal: per100 === null ? null : (per100 * usual.amount) / 100,
     per: amountText(usual.portionId === null ? null : portion, usual.quantity, usual.amount, unit),
     usual,
-    barcode,
+    code,
   };
 }
 
@@ -255,6 +225,41 @@ export function searchOwnFoods(db: Db, text: string): FoodResult[] {
     .map((row) => toResult(db, row));
 }
 
+/** What people call a food, when it's one of the everyday ones: "Chicken breast, raw". */
+const builtInNames = `
+  SELECT f.id, coalesce(p.name || coalesce(', ' || p.way, ''), f.name) AS name
+  FROM food f LEFT JOIN plain p ON p.food_id = f.id`;
+
+/** Foods that were logged before keep up with the names in the built-in list. */
+export function renameFoods(db: Db, ref: Db) {
+  const kept = db.getAllSync<{ id: string; name: string }>("SELECT id, name FROM food WHERE kind = 'generic'");
+  if (kept.length === 0) return;
+  const names = new Map(
+    ref
+      .getAllSync<{ id: number; name: string }>(
+        `${builtInNames} WHERE f.id IN (SELECT value FROM json_each(?))`,
+        JSON.stringify(kept.map(({ id }) => fdcId(id)).filter((id) => id !== null)),
+      )
+      .map(({ id, name }) => [usdaId(id), name]),
+  );
+  for (const { id, name } of kept) {
+    const now = names.get(id);
+    if (now !== undefined && now !== name) db.runSync('UPDATE food SET name = ? WHERE id = ?', now, id);
+  }
+}
+
+export type Way = { id: string; way: string };
+/** A food that's listed both raw and cooked: what it's called, and both ways, the usual one first. */
+export function waysOf(ref: Db, id: string): { name: string; ways: Way[] } | null {
+  const rows = ref.getAllSync<{ id: number; name: string; way: string }>(
+    `SELECT food_id AS id, name, way FROM plain
+     WHERE position = (SELECT position FROM plain WHERE food_id = ? AND other IS NOT NULL) ORDER BY is_first DESC`,
+    fdcId(id) ?? -1,
+  );
+  if (rows.length < 2) return null;
+  return { name: rows[0]!.name, ways: rows.map(({ id, way }) => ({ id: usdaId(id), way })) };
+}
+
 type FoodRow = Omit<Food, 'id' | 'per100' | 'portions'> & Macros;
 
 function toFood(id: string, row: FoodRow, portions: Portion[]): Food {
@@ -282,6 +287,7 @@ export function getFood(db: Db, ref: Db, id: string): Food | null {
 
   const usda = fdcId(id);
   if (usda === null) return null;
+  const known = ref.getFirstSync<{ name: string }>(`${builtInNames} WHERE f.id = ?`, usda)?.name;
   const builtIn = ref.getFirstSync<FoodRow>(
     query("'generic' AS kind, NULL AS brand, NULL AS barcode, NULL AS year, 'g' AS unit"),
     usda,
@@ -293,7 +299,7 @@ export function getFood(db: Db, ref: Db, id: string): Food | null {
       usda,
     )
     .map(({ position, name, grams }) => ({ id: `${id}:${position}`, name, amount: grams }));
-  return toFood(id, builtIn, portions);
+  return toFood(id, { ...builtIn, name: known ?? builtIn.name }, portions);
 }
 
 /** The newest version of a food. Built-in ones only have one. */

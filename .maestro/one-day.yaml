@@ -84,23 +84,23 @@ appId: io.github.jaekts.openfitness
 - tapOn: Back
 - assertVisible: .*of 2,987 kcal.*
 
-# Breakfast, from USDA's real food list
+# Breakfast, from the real food list
 - tapOn: Add food to breakfast
 - tapOn: Search foods
 - inputText: egg
 - extendedWaitUntil:
-    visible: Egg, whole, boiled or poached.*
+    visible: Egg, [0-9]+ calories in 100 g
     timeout: 20000
 - takeScreenshot: 08-food-search
-- tapOn: Egg, whole, boiled or poached.*
+- tapOn: Egg, [0-9]+ calories in 100 g
 - tapOn: 1 egg, .*
 - tapOn: More
 - takeScreenshot: 09-amount
 - tapOn: Add to breakfast
 # It says so, and goes back to where you came from
-- assertVisible: 'Added to breakfast: Egg, whole, boiled or poached'
+- assertVisible: 'Added to breakfast: Egg'
 - assertVisible: .*of 2,987 kcal.*
-- assertVisible: Egg, whole, boiled or poached, .*
+- assertVisible: Egg, .*
 - extendedWaitUntil: # the message would be in front of the lines further down
     notVisible: Undo
     timeout: 20000
@@ -174,7 +174,7 @@ appId: io.github.jaekts.openfitness
 - extendedWaitUntil:
     visible: .*of 2,987 kcal.*
     timeout: 60000
-- assertVisible: Egg, whole, boiled or poached.*
+- assertVisible: Egg, .*
 - takeScreenshot: 18-after-restart
 - scrollUntilVisible:
     element: .*181 lb.*

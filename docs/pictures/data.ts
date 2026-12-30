@@ -50,9 +50,10 @@ const db = wrap(file);
 const ref = wrap(new DatabaseSync(list, { readOnly: true }));
 setUp(db, ref, 'lb');
 
-function usda(name: string): string {
-  const row = ref.getFirstSync<{ id: number }>('SELECT id FROM food WHERE name = ?', name);
-  if (!row) throw new Error(`USDA has no food called ${name}`);
+/** A food by the name that search shows. */
+function food(name: string): string {
+  const row = ref.getFirstSync<{ id: number }>('SELECT food_id AS id FROM plain WHERE name = ? AND is_first', name);
+  if (!row) throw new Error(`data/foods.txt has nothing called ${name}`);
   keepFood(db, ref, `fdc:${row.id}`);
   return `fdc:${row.id}`;
 }
@@ -62,11 +63,11 @@ const grams = (amount: number): Amount => ({
   amount: Math.round(amount),
 });
 /** So many of the first portion that's called something like this, or grams if there's none. */
-function some(food: string, name: RegExp, quantity: number, otherwise: number): Amount {
-  const portion = getFood(db, ref, food)!.portions.find((one) => name.test(one.name));
+function some(id: string, name: RegExp, quantity: number, otherwise: number): Amount {
+  const portion = getFood(db, ref, id)!.portions.find((one) => name.test(one.name));
   return portion ? { portionId: portion.id, quantity, amount: quantity * portion.amount } : grams(otherwise);
 }
-const kcal = (food: string, { amount }: Amount) => (getFood(db, ref, food)!.per100.kcal! * amount) / 100;
+const kcal = (id: string, { amount }: Amount) => (getFood(db, ref, id)!.per100.kcal! * amount) / 100;
 
 db.withTransactionSync(() => {
   saveBody(db, { sex: 'male', age: 34, heightCm: 178 });
@@ -76,20 +77,20 @@ db.withTransactionSync(() => {
   setTargets(db, start, { kcal: target.before, ...suggestMacros(target.before, 78) }, 'auto');
   setTargets(db, addDays(now, -21), { kcal: target.since, ...suggestMacros(target.since, 79) }, 'auto');
 
-  const oats = usda('Oats, raw');
-  const milk = usda('Milk, whole');
-  const banana = usda('Banana, raw');
-  const egg = usda('Egg, whole, boiled or poached');
-  const bread = usda('Bread, whole wheat');
-  const avocado = usda('Avocado, raw');
-  const apple = usda('Apple, raw');
-  const yogurt = usda('Yogurt, Greek, low fat milk, plain');
-  const berries = usda('Blueberries, raw');
-  const almonds = usda('Almonds, unsalted');
-  const salmon = usda('Fish, salmon, baked or broiled');
-  const potato = usda('Potato, baked, peel eaten');
-  const pasta = usda('Pasta, cooked');
-  const beef = usda('Beef, ground');
+  const oats = food('Oatmeal');
+  const milk = food('Whole milk');
+  const banana = food('Banana');
+  const egg = food('Egg');
+  const bread = food('Whole wheat bread');
+  const avocado = food('Avocado');
+  const apple = food('Apple');
+  const yogurt = food('Greek yogurt, low fat');
+  const berries = food('Blueberries');
+  const almonds = food('Almonds');
+  const salmon = food('Salmon');
+  const potato = food('Potato');
+  const pasta = food('Pasta');
+  const beef = food('Ground beef, 85% lean');
   const shake = insertFood(db, {
     kind: 'custom',
     name: 'Protein shake',
@@ -107,12 +108,12 @@ db.withTransactionSync(() => {
   });
   const chicken = createRecipe(db, 'Chicken and rice');
   const parts = [
-    ['Chicken breast, grilled without sauce, skin not eaten', 600],
-    ['Rice, white, cooked, no added fat', 900],
-    ['Peppers, sweet, red, raw', 240],
+    ['Chicken breast', 600],
+    ['White rice', 900],
+    ['Bell pepper', 240],
     ['Olive oil', 40],
   ] as const;
-  for (const [name, amount] of parts) addIngredient(db, ref, chicken, usda(name), grams(amount), start);
+  for (const [name, amount] of parts) addIngredient(db, ref, chicken, food(name), grams(amount), start);
   setServings(db, chicken, 4, start);
   setCookedWeight(db, chicken, 1680, start);
   const dish = getRecipe(db, chicken)!.id;

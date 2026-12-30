@@ -5,7 +5,7 @@
 #
 # An iPhone reads a whole line as one text, such as "Lunch, 540. Add food to lunch", and its tabs as
 # "Food, tab, 3 of 4". So wherever that differs, these flows look for something that fits both.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - launchApp:
     clearState: true

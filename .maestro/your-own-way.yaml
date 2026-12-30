@@ -1,6 +1,6 @@
 # What you can set up your own way: more to eat on training days, your own meals, favorite foods, the
 # order of your templates, and supersets, which only rest after the last exercise.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - runFlow: steps/month-of-data.yaml
 

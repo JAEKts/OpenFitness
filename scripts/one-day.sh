@@ -41,8 +41,8 @@ done
 
 # The same in dark mode, from a fresh start
 adb shell cmd uimode night yes
-adb shell am force-stop app.openfitness
-adb shell am start -W -n app.openfitness/.MainActivity > /dev/null
+adb shell am force-stop io.github.jaekts.openfitness
+adb shell am start -W -n io.github.jaekts.openfitness/.MainActivity > /dev/null
 sleep 5
 adb exec-out screencap -p > "$results/31-dark-mode.png"
 adb shell cmd uimode night no
@@ -55,9 +55,9 @@ adb shell input keyevent HOME
 sleep 2
 adb shell input keyevent SLEEP
 sleep 2
-adb shell am kill app.openfitness
+adb shell am kill io.github.jaekts.openfitness
 sleep 1
-if adb shell pidof app.openfitness > /dev/null; then
+if adb shell pidof io.github.jaekts.openfitness > /dev/null; then
   echo "The app was still running"
   passed=1
 fi
@@ -66,7 +66,7 @@ adb shell input keyevent WAKEUP
 sleep 3
 adb exec-out screencap -p > "$results/34-rest-over.png"
 if adb shell dumpsys notification --noredact | grep 'Rest over' > /dev/null &&
-  adb shell dumpsys vibrator_manager | grep 'usage: ALARM | app.openfitness' > /dev/null; then
+  adb shell dumpsys vibrator_manager | grep 'usage: ALARM | io.github.jaekts.openfitness' > /dev/null; then
   echo "With the app closed, the phone vibrated and showed that the rest was over"
 else
   echo "With the app closed, the rest didn't end the way it should"

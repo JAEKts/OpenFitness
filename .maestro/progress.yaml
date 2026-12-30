@@ -1,6 +1,6 @@
 # A phone with a month of food, weigh-ins and workouts on it: the four-week check, the new target it
 # suggests, and the charts, which have to follow a finger without getting in the way of scrolling.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - runFlow: steps/month-of-data.yaml
 

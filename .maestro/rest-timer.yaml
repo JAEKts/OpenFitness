@@ -1,6 +1,6 @@
 # The rest timer outside the app: Android's card with the countdown, and the two buttons on it.
 # It ends with a new rest running, so that scripts/one-day.sh can close the app and see it end.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - launchApp:
     clearState: true

@@ -2,7 +2,7 @@
 # back from the copy. Then it starts over, as if on a new phone, and gets everything back from that copy.
 # All of it goes through the phone's own file screens.
 # Needs tests/fixtures/strong.csv in the phone's Download folder, which scripts/one-day.sh puts there.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - launchApp:
     clearState: true

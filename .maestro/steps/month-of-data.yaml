@@ -1,7 +1,7 @@
 # Starts the app over with a month of made-up food, weigh-ins and workouts in it, from tests/demo-data.ts.
 # On Android it's restored from the phone's Download folder, where scripts/one-day.sh puts it. On an
 # iPhone, scripts/one-day-iphone.sh puts it right where the app keeps its data.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - runFlow:
     when:

@@ -1,5 +1,5 @@
 # Puts the number keys away. On an iPhone, they have a button for it, and Maestro's own way doesn't work.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - runFlow:
     when:

@@ -38,6 +38,8 @@ GitHub builds the app after every change and publishes it on the [Releases page]
 
 To update, do the same with the newest release. Updates keep your data. Uninstalling deletes it, so never do that first.
 
+Versions up to 0.2.11 had another ID, so newer ones install beside them, as a separate app. To move, save a copy in the old one, under Settings. Then open the new one, choose "Restore a copy from another phone", and delete the old one once everything is there.
+
 [Obtainium](https://obtainium.imranr.dev), a free app, can do this for you: choose Add app and enter `https://github.com/JAEKts/OpenFitness`.
 
 ## Try your changes on a phone
@@ -189,7 +191,7 @@ Expo Router asks for three animation libraries that this app doesn't use. `packa
 
 ## Rename the app
 
-The name and IDs are in `app.json`. You can change the name whenever you like. Leave the IDs (`app.openfitness`) alone once anyone uses the app: with a new ID, phones treat it as a different app that has none of the old data.
+The name and the ID are in `app.json`. You can change the name whenever you like. Leave the ID (`io.github.jaekts.openfitness`) alone: with a new one, phones treat it as a different app that has none of the old data.
 
 ## License
 

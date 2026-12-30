@@ -1,7 +1,7 @@
 # Packaged food, a food of your own and a recipe. The first barcode goes through the camera when the
 # virtual phone shows it one, which .github/workflows/virtual-phone.yml takes care of. Otherwise it's typed,
 # as on a virtual iPhone, which has no camera.
-appId: app.openfitness
+appId: io.github.jaekts.openfitness
 ---
 - launchApp:
     clearState: true

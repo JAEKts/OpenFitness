@@ -9,7 +9,7 @@
     "backgroundColor": "#F4F5F3",
     "icon": "./assets/icon.png",
     "android": {
-      "package": "app.openfitness",
+      "package": "io.github.jaekts.openfitness",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",

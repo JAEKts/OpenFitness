@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
-import { SearchBox } from '@/components/search-box';
+import { SearchBox, useTopOfList } from '@/components/search-box';
 import { Rule, Txt } from '@/components/ui';
 import type { Exercise } from '@/db/exercises';
 import { allExercises } from '@/db/exercises';
@@ -43,6 +43,7 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
   const [group, setGroup] = useState<Group | null>(null);
   const search = useDeferredValue(text.trim());
   const all = useListQuery(({ db }) => allExercises(db), []);
+  const list = useTopOfList(`${group} ${search}`);
 
   const sections = useMemo((): Section[] => {
     const inGroup = group === null ? all : all.filter((exercise) => isIn(group, exercise));
@@ -90,6 +91,7 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
         })}
       </ScrollView>
       <SectionList
+        ref={list}
         sections={sections}
         // An exercise can be in two places: with the ones you do most, and under its letter.
         keyExtractor={(exercise, index) => `${exercise.id} ${index}`}

@@ -5,7 +5,7 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { FoodRow } from '@/components/food-row';
 import { MealButton } from '@/components/meal-button';
-import { SearchBox } from '@/components/search-box';
+import { SearchBox, useTopOfList } from '@/components/search-box';
 import { Button, Header, Page, Rule, Segments, Txt } from '@/components/ui';
 import { findFoods } from '@/db/food-search';
 import { favoriteFoods, foodCount, type FoodResult, ownFoods, recentFoods, searchOwnFoods } from '@/db/foods';
@@ -30,6 +30,7 @@ const kinds: { value: Kind; label: string }[] = [
 
 type Section = {
   key: 'own' | 'foods' | 'kinds' | 'products' | 'online';
+  /** Says where the food is from. */
   title: string;
   /** What the numbers on the right are. */
   unit: string;
@@ -88,6 +89,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   }
   const search = useDeferredValue(text.trim());
   const into = recipe === undefined ? {} : { recipe };
+  const list = useTopOfList(search || kind);
 
   const { count, all, found } = useQuery(
     ({ db, ref }) => {
@@ -133,10 +135,15 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
     const groups = (
       [
         { key: 'own', title: 'Yours', unit: 'kcal', all: own },
-        { key: 'foods', title: 'Foods', unit: per100, all: foods.length > 0 ? foods : others },
-        { key: 'kinds', title: 'More kinds', unit: per100, all: foods.length > 0 && isOpen('kinds') ? others : [] },
-        { key: 'products', title: 'Packaged food', unit: 'kcal', all: products },
-        { key: 'online', title: 'Open Food Facts', unit: 'kcal', all: online },
+        { key: 'foods', title: 'From USDA', unit: per100, all: foods.length > 0 ? foods : others },
+        {
+          key: 'kinds',
+          title: 'More kinds from USDA',
+          unit: per100,
+          all: foods.length > 0 && isOpen('kinds') ? others : [],
+        },
+        { key: 'products', title: 'Packaged food from USDA', unit: 'kcal', all: products },
+        { key: 'online', title: 'From Open Food Facts', unit: 'kcal', all: online },
       ] as const
     ).filter(({ all }) => all.length > 0);
     sections = groups.map(({ all, ...group }) => {
@@ -202,6 +209,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
         </>
       }>
       <SectionList
+        ref={list}
         sections={sections}
         keyExtractor={(food) => food.id}
         renderItem={({ item, section }) => (
@@ -209,6 +217,8 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
             food={item}
             // USDA's plain foods are all for 100 g, which their heading says already.
             showPer={section.key !== 'foods' && section.key !== 'kinds'}
+            // The other headings name one source. Yours can be from any of them.
+            showSource={search !== '' && section.key === 'own'}
             onPress={() => pick(item)}
             onAdd={canAdd && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
             onEdit={
@@ -222,7 +232,8 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
           />
         )}
         ItemSeparatorComponent={Rule}
-        stickySectionHeadersEnabled={false}
+        // Stays in view, so it's always clear where a food is from.
+        stickySectionHeadersEnabled={search !== ''}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
@@ -244,8 +255,13 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
         }
         renderSectionHeader={({ section }) =>
           section.data.length === 0 ? null : (
-            <View style={[styles.heading, (canEdit || (canAdd && section.key === 'own')) && styles.besideButton]}>
-              <Txt kind="small" quiet style={styles.grow}>
+            <View
+              style={[
+                styles.heading,
+                { backgroundColor: theme.ground },
+                (canEdit || (canAdd && section.key === 'own')) && styles.besideButton,
+              ]}>
+              <Txt kind="small" heading={section.title !== ''} style={styles.source}>
                 {section.title}
               </Txt>
               <Txt kind="small" quiet>
@@ -329,6 +345,7 @@ const styles = StyleSheet.create({
   // Room to scroll the last food clear of the line that says what was just added.
   list: { paddingHorizontal: gutter, paddingBottom: 96 },
   heading: { flexDirection: 'row', paddingTop: 12, paddingBottom: 6 },
+  source: { flex: 1, fontWeight: '700' },
   // Keeps the heading above the numbers, which have a plus or a pencil next to them.
   besideButton: { paddingRight: 48 },
   end: { paddingVertical: 10 },

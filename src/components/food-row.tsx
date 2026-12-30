@@ -9,6 +9,8 @@ type Props = {
   food: FoodResult;
   /** Off where a heading says already that the calories are for 100 g. */
   showPer?: boolean;
+  /** Says where its numbers are from. */
+  showSource?: boolean;
   onPress: () => void;
   /** Logs it with one tap. */
   onAdd?: () => void;
@@ -18,9 +20,9 @@ type Props = {
 };
 
 /** A line in a list of foods: tap it to pick how much, or the plus to log it as it is. */
-export function FoodRow({ food, showPer = true, onPress, onAdd, onTakeOff, onEdit }: Props) {
+export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTakeOff, onEdit }: Props) {
   const theme = useTheme();
-  const detail = [food.detail, showPer && food.per].filter(Boolean).join(', ');
+  const detail = [food.detail, showPer && food.per, showSource && food.source].filter(Boolean).join(', ');
   const kcal = food.kcal === null ? 'calories unknown' : `${showNumber(food.kcal)} calories`;
   const what = `${food.per} of ${food.name}`;
   return (

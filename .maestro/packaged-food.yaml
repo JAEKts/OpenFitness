@@ -51,7 +51,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Search foods
 - inputText: fairlife
 - extendedWaitUntil:
-    visible: Packaged food
+    visible: Packaged food from USDA
     timeout: 20000
 - pressKey: Enter
 - takeScreenshot: 38-products

@@ -28,8 +28,9 @@ appId: io.github.jaekts.openfitness
     visible: Chicken breast, Cooked, [0-9]+ calories in 100 g
     timeout: 20000
 - pressKey: Enter
-- assertNotVisible: Packaged food
-- assertNotVisible: Open Food Facts
+- assertVisible: From USDA
+- assertNotVisible: Packaged food from USDA
+- assertNotVisible: From Open Food Facts
 - takeScreenshot: 71-chicken-breast
 
 # 200 g of it, weighed raw. The weight stays when you switch.
@@ -40,6 +41,10 @@ appId: io.github.jaekts.openfitness
 - tapOn: Weigh it in grams
 - tapOn: Raw
 - assertVisible: Weigh it in grams
+- scrollUntilVisible:
+    element: About these numbers
+    centerElement: true
+- assertVisible: From USDA’s FoodData Central, where it’s called .*
 - takeScreenshot: 72-raw
 - tapOn: Add to lunch
 - assertVisible: 'Added to lunch: Chicken breast, raw'
@@ -55,10 +60,15 @@ appId: io.github.jaekts.openfitness
 - pressKey: Enter
 - tapOn: Search brands and restaurants
 - extendedWaitUntil:
-    visible: Packaged food
+    visible: Packaged food from USDA
     timeout: 20000
 - tapOn: Show .*more kinds
-- assertVisible: More kinds
+- assertVisible: More kinds from USDA
+# The heading stays in view, and the next search starts at the top again
+- scroll
+- scroll
+- assertVisible: More kinds from USDA
+- takeScreenshot: 72-more-kinds
 - tapOn: Clear search
 
 # A nickname, at a store that the list doesn't know

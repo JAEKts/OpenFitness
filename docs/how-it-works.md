@@ -29,7 +29,7 @@ The estimate has been tested on 1,500 simulated people, not in a trial with real
 
 ## Where the food comes from
 
-A search shows one line for each everyday food, such as chicken breast, raw or cooked. [`data/foods.txt`](../data/foods.txt) says which entry of USDA's that is, and the numbers are USDA's own. The rest of its list, with dozens of other kinds of chicken breast, is one tap further. If no everyday food fits, the app looks through packaged food too and then asks Open Food Facts, which also has food from restaurants.
+A search shows one line for each everyday food, such as chicken breast, raw or cooked. [`data/foods.txt`](../data/foods.txt) says which entry of USDA's that is, and the numbers are USDA's own. The rest of its list, with dozens of other kinds of chicken breast, is one tap further. If no everyday food fits, the app looks through packaged food too and then asks Open Food Facts, which also has food from restaurants. The search says where every food comes from, and a food's own page has the name that USDA lists it under.
 
 A barcode is looked up in this order, and only the last step goes online:
 

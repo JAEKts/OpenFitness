@@ -243,6 +243,25 @@ test('a food you typed in is found by its barcode and wins from the list', () =>
   near(kcalOn(db, today), 400);
 });
 
+test('food you have had before says where its numbers are from', () => {
+  const { db } = phone();
+  insertFood(db, bar());
+  insertFood(db, bar({ name: 'Peanut cake', brand: null }));
+  insertFood(db, bar({ name: 'Peanut milk', kind: 'branded', source: 'usda_branded', barcode: milk }));
+  insertFood(db, bar({ name: 'Peanut shake', kind: 'branded', source: 'open_food_facts' }));
+  createRecipe(db, 'Peanut stew');
+  assert.deepEqual(
+    searchOwnFoods(db, 'peanut').map(({ name, detail, source }) => [name, detail, source]),
+    [
+      ['Peanut bar', 'Trailhead', 'your own food'],
+      ['Peanut cake', 'Your own food', null],
+      ['Peanut milk', 'Trailhead', 'USDA'],
+      ['Peanut shake', 'Trailhead', 'Open Food Facts'],
+      ['Peanut stew', 'Recipe', null],
+    ],
+  );
+});
+
 test('a correction counts from today, or for every day when the old numbers were wrong', () => {
   const { db, ref } = phone();
   const wrong = insertFood(db, bar());

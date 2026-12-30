@@ -9,7 +9,7 @@ import { build } from '../scripts/build-reference.ts';
 import { calmName, readPlainFoods } from '../scripts/plain-foods.ts';
 import { addEntry } from '../src/db/diary.ts';
 import { findFoods } from '../src/db/food-search.ts';
-import { getFood, renameFoods, waysOf } from '../src/db/foods.ts';
+import { getFood, renameFoods, usdaName, waysOf } from '../src/db/foods.ts';
 import { setUp } from '../src/db/setup.ts';
 import { nearestWord } from '../src/lib/text.ts';
 import { wrap } from './helpers.ts';
@@ -186,6 +186,12 @@ test('raw and cooked are the same food, and it opens the way you logged it last'
   });
   assert.equal(waysOf(ref, first('banana').id), null);
   assert.equal(getFood(db, ref, raw.id)!.name, 'Chicken breast, raw', 'the diary says which');
+  assert.equal(
+    usdaName(ref, raw.id),
+    'Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw',
+    'and its page says which of USDA’s it is',
+  );
+  assert.equal(usdaName(ref, 'something of your own'), null);
 
   addEntry(db, ref, '2026-12-30', 'dinner', raw.id, { portionId: null, quantity: 200, amount: 200 });
   assert.equal(first('chicken breast').id, raw.id);

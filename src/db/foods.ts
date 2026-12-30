@@ -49,6 +49,8 @@ export type FoodResult = {
   id: string;
   name: string;
   detail: string | null;
+  /** Where its numbers are from, unless `detail` says so. For lists that mix food from everywhere. */
+  source?: string | null;
   kcal: number | null;
   per: string;
   /** How much that is, for food you've had before or typed in, so one tap can log it. */
@@ -95,6 +97,7 @@ export function foodCount(ref: Db): number {
 type OwnRow = {
   id: string;
   kind: FoodKind;
+  source: string;
   name: string;
   brand: string | null;
   code: string | null;
@@ -121,7 +124,7 @@ const rowsWith = (had = 'TRUE') => `
            d.amount, count(DISTINCT d.log_date) AS days, max(d.created_at || printf('%012d', d.rowid)) AS at
     FROM diary_entry d JOIN food old ON old.id = d.food_id
     WHERE d.deleted_at IS NULL AND ${had} GROUP BY 1)
-  SELECT f.id, f.kind, f.name, f.brand, coalesce(f.barcode, f.source_ref) AS code, f.basis_unit AS unit,
+  SELECT f.id, f.kind, f.source, f.name, f.brand, coalesce(f.barcode, f.source_ref) AS code, f.basis_unit AS unit,
          (SELECT per_100 FROM food_nutrient WHERE food_id = f.id AND nutrient_id = 208) AS per100,
          p.id AS firstId, p.name AS first, p.amount AS size, last.lastFood, last.portionId, last.quantity, last.amount
   FROM food f
@@ -131,7 +134,8 @@ const ownRows = rowsWith();
 
 /** A food goes by what you had last time, or by one of its first portion, or by 100 g. */
 function toResult(db: Db, row: OwnRow): FoodResult {
-  const { id, kind, name, brand, code, unit, per100, firstId, first, size, lastFood, portionId, quantity } = row;
+  const { id, kind, source, name, brand, code, unit, per100, firstId, first, size, lastFood, portionId, quantity } =
+    row;
   const last = lastFood === null ? null : sameAmount(db, { portionId, quantity, amount: row.amount }, lastFood, id);
   const usual =
     last ??
@@ -146,6 +150,7 @@ function toResult(db: Db, row: OwnRow): FoodResult {
     id,
     name,
     detail: brand ?? (kind === 'recipe' ? 'Recipe' : kind === 'custom' ? 'Your own food' : null),
+    source: source === 'open_food_facts' ? 'Open Food Facts' : source !== 'user' ? 'USDA' : brand && 'your own food',
     kcal: per100 === null ? null : (per100 * usual.amount) / 100,
     per: amountText(usual.portionId === null ? null : portion, usual.quantity, usual.amount, unit),
     usual,
@@ -229,6 +234,11 @@ export function searchOwnFoods(db: Db, text: string): FoodResult[] {
 const builtInNames = `
   SELECT f.id, coalesce(p.name || coalesce(', ' || p.way, ''), f.name) AS name
   FROM food f LEFT JOIN plain p ON p.food_id = f.id`;
+
+/** What USDA calls a built-in food, which may go by a shorter name here. */
+export function usdaName(ref: Db, id: string): string | null {
+  return ref.getFirstSync<{ name: string }>('SELECT name FROM food WHERE id = ?', fdcId(id) ?? -1)?.name ?? null;
+}
 
 /** Foods that were logged before keep up with the names in the built-in list. */
 export function renameFoods(db: Db, ref: Db) {

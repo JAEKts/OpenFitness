@@ -8,7 +8,7 @@ import { LoadedBar } from '@/components/loaded-bar';
 import { NumberBox } from '@/components/number-box';
 import { Big, Button, Choice, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
 import { addTotals, changeEntry, changeFood, getEntry, lastAmount, removeEntry, restoreEntry } from '@/db/diary';
-import { type Food, getFood, isFavorite, newestVersion, scaleMacros, setFavorite, waysOf } from '@/db/foods';
+import { type Food, getFood, isFavorite, newestVersion, scaleMacros, setFavorite, usdaName, waysOf } from '@/db/foods';
 import { getMeals, later } from '@/db/meals';
 import { getNetCarbs } from '@/db/profile';
 import {
@@ -81,6 +81,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
       const portion = food?.portions[0];
       return {
         food,
+        official: usdaName(ref, foodId),
         meal: entry?.mealId ?? target.mealId,
         meals: getMeals(db, target.day).filter(({ id }) => id !== later.id),
         recipe: recipeId === undefined ? null : getRecipe(db, recipeId)?.name,
@@ -94,7 +95,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
     [foodId, entryId, itemId, recipeId, weight],
   );
   // Keep what it opened with. Otherwise removing an entry would blank this page on its way out.
-  const [{ food, meal: firstMeal, meals, recipe, net, start, both }] = useState(loaded);
+  const [{ food, official, meal: firstMeal, meals, recipe, net, start, both }] = useState(loaded);
 
   const [portionId, setPortionId] = useState(start.portionId);
   const [quantity, setQuantity] = useState<number | null>(start.quantity);
@@ -237,7 +238,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
         {!isNew && firstMeal === later.id && mealChoice}
         <Portions food={food} chosen={portionId} onChoose={choosePortion} />
         {(isNew || firstMeal !== later.id) && mealChoice}
-        <Origin food={food} isEarlier={!target.isToday} />
+        <Origin food={food} official={official} isEarlier={!target.isToday} />
         {!isNew && (
           <View style={styles.remove}>
             <Button
@@ -299,8 +300,18 @@ function Portions({
 }
 
 /** Where a food's numbers are from, and how to change them. USDA's plain foods are as they are. */
-function Origin({ food, isEarlier }: { food: Food; isEarlier: boolean }) {
-  if (food.kind === 'generic') return null;
+function Origin({ food, official, isEarlier }: { food: Food; official: string | null; isEarlier: boolean }) {
+  if (food.kind === 'generic') {
+    const called = official === null || official === food.name ? '' : `, where it’s called “${official}”`;
+    return (
+      <View style={styles.origin}>
+        <Txt kind="section" heading>
+          About these numbers
+        </Txt>
+        <Txt quiet>{`From USDA’s FoodData Central${called}.`}</Txt>
+      </View>
+    );
+  }
   if (food.kind === 'recipe') {
     return (
       <View style={styles.origin}>

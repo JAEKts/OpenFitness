@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef } from 'react';
-import { Pressable, StyleSheet, TextInput, type TextInputInstance } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Pressable, type SectionListInstance, StyleSheet, TextInput, type TextInputInstance } from 'react-native';
 
 import { IconButton } from '@/components/ui';
 import { spoken } from '@/lib/spoken';
@@ -33,6 +33,18 @@ export function SearchBox({ label, value, onChange, autoFocus }: Props) {
       {value !== '' && <IconButton label="Clear search" icon="close" onPress={() => onChange('')} />}
     </Pressable>
   );
+}
+
+/**
+ * For the list below the box: every new search starts at the top. Otherwise its best matches would be out of
+ * view when the list was scrolled down before.
+ */
+export function useTopOfList(search: string) {
+  const list = useRef<SectionListInstance>(null);
+  useEffect(() => {
+    list.current?.getScrollResponder()?.scrollTo({ y: 0, animated: false });
+  }, [search]);
+  return list;
 }
 
 const styles = StyleSheet.create({

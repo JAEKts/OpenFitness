@@ -3,12 +3,16 @@ import { after, test } from 'node:test';
 
 import { getWeighIn, removeWeighIn, restoreWeighIn, saveWeighIn } from '../src/db/body.ts';
 import { addEntry, changeEntry, getEntries, moveEntry, removeEntry, restoreEntry } from '../src/db/diary.ts';
-import { recentFoods } from '../src/db/foods.ts';
+import { recentFoods, usualFoods } from '../src/db/foods.ts';
+import { keepDay } from '../src/db/logged-days.ts';
 import { addMeal, getMeals, later, moveMeal, removeMeal, restoreMeal } from '../src/db/meals.ts';
+import { getNote, saveNote } from '../src/db/notes.ts';
 import { insertFood } from '../src/db/own-foods.ts';
 import { addIngredient, createRecipe, getRecipe, removeIngredient, restoreIngredient } from '../src/db/recipes.ts';
 import { setUp } from '../src/db/setup.ts';
+import { setTrains } from '../src/db/training-plan.ts';
 import type { Db } from '../src/db/types.ts';
+import { addDays } from '../src/lib/dates.ts';
 import { freshPhone } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
@@ -89,6 +93,54 @@ test('the lists offer what you had last time', () => {
   restoreEntry(db, latest);
   assert.equal(getEntries(db, today).length, 2);
   assert.deepEqual(recentFoods(db)[0]!.usual, grams(40));
+});
+
+test('the plus offers what you usually have with a meal', () => {
+  const { db, ref } = phone();
+  const [oats, milk, berries, steak, old] = ['Oats', 'Milk', 'Berries', 'Steak', 'Old favorite'].map((name) =>
+    makeFood(db, name),
+  ) as [string, string, string, string, string];
+  const offered = (mealId: string, limit = 4) =>
+    usualFoods(db, today, mealId, limit).map(({ name, per }) => `${per} ${name}`);
+  assert.deepEqual(offered('breakfast'), [], 'nothing to go by yet');
+
+  for (let i = 1; i <= 10; i++) {
+    const day = addDays(today, -i);
+    addEntry(db, ref, day, 'breakfast', milk, grams(240));
+    if (i <= 6) addEntry(db, ref, day, 'breakfast', oats, grams(80));
+    addEntry(db, ref, day, 'dinner', steak, grams(200));
+    addEntry(db, ref, day, 'snacks', milk, grams(30)); // later the same day, in coffee
+  }
+  addEntry(db, ref, yesterday, 'breakfast', berries, grams(150));
+  addEntry(db, ref, yesterday, 'breakfast', berries, grams(100)); // twice on one day is still one day
+  for (let i = 40; i < 60; i++) addEntry(db, ref, addDays(today, -i), 'breakfast', old, grams(100));
+  assert.deepEqual(offered('breakfast'), ['240 g Milk', '80 g Oats', '100 g Berries'], 'most often first');
+  assert.deepEqual(offered('breakfast', 2), ['240 g Milk', '80 g Oats']);
+  assert.deepEqual(offered('snacks'), ['30 g Milk'], 'each meal has its own amount');
+  assert.deepEqual(offered('lunch'), []);
+
+  // Once a food is on the day, the rest of the meal is what's left. It comes back when that's undone.
+  const first = addEntry(db, ref, today, 'breakfast', milk, grams(240));
+  addEntry(db, ref, today, later.id, oats, grams(80));
+  addEntry(db, ref, today, 'snacks', berries, grams(50));
+  assert.deepEqual(offered('breakfast'), ['100 g Berries']);
+  assert.deepEqual(offered('snacks'), ['30 g Milk'], 'in another meal it can come again');
+  removeEntry(db, first);
+  assert.deepEqual(offered('breakfast'), ['240 g Milk', '100 g Berries']);
+});
+
+test('a day can have a note', () => {
+  const { db } = phone();
+  assert.equal(getNote(db, today), null);
+  saveNote(db, today, 'Birthday dinner');
+  setTrains(db, today, true);
+  keepDay(db, today, true);
+  assert.equal(getNote(db, today), 'Birthday dinner', 'next to everything else about the day');
+  assert.equal(getNote(db, yesterday), null);
+  saveNote(db, today, 'Slept badly');
+  assert.equal(getNote(db, today), 'Slept badly');
+  saveNote(db, today, null);
+  assert.equal(getNote(db, today), null);
 });
 
 test('what’s removed can come back', () => {

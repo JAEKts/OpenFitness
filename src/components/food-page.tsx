@@ -3,9 +3,10 @@ import { useIsFocused } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
+import { FoodRow } from '@/components/food-row';
 import { MealButton } from '@/components/meal-button';
 import { SearchBox } from '@/components/search-box';
-import { Button, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Button, Header, Page, Rule, Segments, Txt } from '@/components/ui';
 import {
   favoriteFoods,
   foodCount,
@@ -65,10 +66,12 @@ type Props = {
   back?: boolean;
   /** The recipe that gets it. Without one, it goes in the diary. */
   recipe?: string;
+  /** Opens with the keyboard up, ready to search. */
+  typing?: boolean;
 };
 
 /** Every way to a food: search, a barcode, what you had before, your own foods and your recipes. */
-export function FoodPage({ title, back, recipe }: Props) {
+export function FoodPage({ title, back, recipe, typing }: Props) {
   const theme = useTheme();
   // With large text, the title and the meal don't fit next to each other.
   const isTall = isLarge(useZoom());
@@ -159,7 +162,7 @@ export function FoodPage({ title, back, recipe }: Props) {
           {recipe === undefined && isTall && <MealButton />}
           <View style={styles.top}>
             <View style={styles.grow}>
-              <SearchBox label="Search foods" value={text} onChange={setText} />
+              <SearchBox label="Search foods" value={text} onChange={setText} autoFocus={typing} />
             </View>
             <Pressable
               accessibilityRole="button"
@@ -252,41 +255,6 @@ export function FoodPage({ title, back, recipe }: Props) {
   );
 }
 
-type RowProps = {
-  food: FoodResult;
-  showPer: boolean;
-  onPress: () => void;
-  onAdd?: () => void;
-  onEdit?: () => void;
-};
-
-function FoodRow({ food, showPer, onPress, onAdd, onEdit }: RowProps) {
-  const detail = [food.detail, showPer && food.per].filter(Boolean).join(', ');
-  const kcal = food.kcal === null ? 'calories unknown' : `${showNumber(food.kcal)} calories`;
-  return (
-    <View style={styles.row}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={[food.name, detail, showPer ? kcal : `${kcal} in 100 g`].filter(Boolean).join(', ')}
-        accessibilityHint={onAdd && 'Opens it, so you can change how much'}
-        onPress={onPress}
-        style={({ pressed }) => [styles.food, pressed && styles.pressed]}>
-        <View style={styles.grow}>
-          <Txt>{food.name}</Txt>
-          {detail !== '' && (
-            <Txt kind="small" quiet>
-              {detail}
-            </Txt>
-          )}
-        </View>
-        <Txt style={styles.number}>{food.kcal === null ? '–' : showNumber(food.kcal)}</Txt>
-      </Pressable>
-      {onAdd && <IconButton label={`Add ${food.per} of ${food.name}`} icon="add" onPress={onAdd} />}
-      {onEdit && <IconButton label={`Change ${food.name}`} icon="create-outline" onPress={onEdit} />}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   scan: {
@@ -306,8 +274,5 @@ const styles = StyleSheet.create({
   end: { paddingVertical: 10 },
   footer: { paddingTop: 12, gap: 8 },
   grow: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  food: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
-  number: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },
 });

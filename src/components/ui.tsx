@@ -110,9 +110,9 @@ export function Button({ label, icon, look = 'filled', disabled, ...props }: But
   );
 }
 
-type IconButtonProps = Omit<PressableProps, 'children' | 'style'> & { label: string; icon: IconName };
+type IconButtonProps = Omit<PressableProps, 'children' | 'style'> & { label: string; icon: IconName; color?: string };
 
-export function IconButton({ label, icon, ...props }: IconButtonProps) {
+export function IconButton({ label, icon, color, ...props }: IconButtonProps) {
   const theme = useTheme();
   return (
     <Pressable
@@ -120,7 +120,7 @@ export function IconButton({ label, icon, ...props }: IconButtonProps) {
       accessibilityLabel={label}
       {...props}
       style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.5 : 1 }]}>
-      <Ionicons name={icon} size={24} color={theme.ink} />
+      <Ionicons name={icon} size={24} color={color ?? theme.ink} />
     </Pressable>
   );
 }

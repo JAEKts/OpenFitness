@@ -6,9 +6,9 @@ import { IconButton } from '@/components/ui';
 import { spoken } from '@/lib/spoken';
 import { useTheme } from '@/theme';
 
-type Props = { label: string; value: string; onChange: (text: string) => void };
+type Props = { label: string; value: string; onChange: (text: string) => void; autoFocus?: boolean };
 
-export function SearchBox({ label, value, onChange }: Props) {
+export function SearchBox({ label, value, onChange, autoFocus }: Props) {
   const theme = useTheme();
   const box = useRef<TextInputInstance>(null);
   return (
@@ -26,6 +26,7 @@ export function SearchBox({ label, value, onChange }: Props) {
         value={value}
         onChangeText={onChange}
         autoCorrect={false}
+        autoFocus={autoFocus}
         returnKeyType="search"
         style={[styles.text, { color: theme.ink }]}
       />

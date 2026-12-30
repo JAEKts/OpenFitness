@@ -52,7 +52,11 @@ jobs:
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
           pip install --quiet --break-system-packages pillow
 
-      # The phone's clock is on UTC, and so is this computer's, so "today" is the same day on both
+      # Then the plus button offers what's usual for dinner. The time zone does it, for this computer here and
+      # for the phone in take.sh, so that "today" is the same day on both.
+      - name: Make it early evening
+        run: echo "TZ=Etc/GMT$(printf %+d $((12 - (30 - 10#$(date -u +%H)) % 24)))" >> "$GITHUB_ENV"
+
       - name: Make up twelve weeks of data
         run: |
           npm ci --ignore-scripts

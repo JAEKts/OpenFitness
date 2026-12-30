@@ -1,14 +1,27 @@
-# The plus button on Today: food in two taps, sorted into meals later, and taken back when it was a slip.
-# Then another day from the calendar, a workout you get back to from any page, and changes that would
-# otherwise be lost.
+# The plus button on Today and its menu: the usual food in two taps, other food by its name, which is sorted
+# into meals later and taken back when it was a slip, a note and a weigh-in. Then another day from the
+# calendar, a workout you get back to from any page, and changes that would otherwise be lost.
 appId: io.github.jaekts.openfitness
 ---
 - runFlow: steps/month-of-data.yaml
 
-# One tap logs what you had last time
-- tapOn: Add food
+# What's usual at this time of day, added and taken off again without leaving the page
+- tapOn: Add to today
+- assertVisible: Scan barcode
+- takeScreenshot: 61-menu
+- tapOn:
+    text: Add .* of .*
+    index: 0
+- assertVisible: Added .* of .*
+- takeScreenshot: 61b-menu-added
+- tapOn: Added .* of .*
+- assertNotVisible: Added .* of .*
+
+# Anything else, with the keyboard up already. One tap logs what you had last time.
+- tapOn: Search foods
 - assertVisible: 'Meal: No meal yet'
-- takeScreenshot: 61-add-food
+- takeScreenshot: 61c-search
+- runFlow: steps/close-keyboard.yaml
 - tapOn: Add .* of Trail mix
 - assertVisible: 'Added to today: Trail mix'
 - tapOn: Undo
@@ -40,6 +53,20 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 64-sorted
 - tapOn: Done
 - assertNotVisible: Sort into meals
+
+# A note about the day, and the weigh-in, from the same menu
+- tapOn: Add to today
+- tapOn: Note
+- inputText: Birthday dinner
+- takeScreenshot: 64b-note
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Save
+- tapOn: Add to today
+- assertVisible: Note, Birthday dinner
+- tapOn: Body weight.*
+- takeScreenshot: 64c-weigh-in
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Back
 
 # A day far back, without going past all the ones in between
 - scrollUntilVisible:

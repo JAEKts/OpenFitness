@@ -52,8 +52,8 @@ Those versions had another ID, so newer ones install beside them, as a separate 
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/add-food-dark.png">
-    <img src="docs/pictures/add-food.png" width="32%" alt="Add food: what you had lately with a plus beside each, and a line that says Added to today, with Undo">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/menu-dark.png">
+    <img src="docs/pictures/menu.png" width="32%" alt="Add to today: search foods or scan a barcode, the usual foods for dinner with a plus beside each, then body weight, workout and note">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/recipe-dark.png">
@@ -61,7 +61,7 @@ Those versions had another ID, so newer ones install beside them, as a separate 
   </picture>
 </p>
 
-- **Quick to log.** The plus on Today stays on screen. What you've had before takes one more tap, with the amount from last time. Put it in a meal now or later.
+- **Quick to log.** The plus on Today has your usual foods for this time of day, one tap each. Or search, or scan a barcode, and put it in a meal later.
 - **A big list that works offline.** 13,000 plain foods and 433,000 US products from USDA, by name or by barcode.
 - **Your own food.** Type in a label once, and its barcode finds it from then on. The app tells you when the calories don't fit the rest of the label.
 - **Recipes by weight.** Add up what goes in, weigh the finished dish, and log your plate in grams.

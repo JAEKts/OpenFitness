@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AddButton } from '@/components/add-button';
+import { AddMenu } from '@/components/add-menu';
 import { Goals } from '@/components/goals';
 import { LoadedBar } from '@/components/loaded-bar';
 import { PickDay } from '@/components/pick-day';
@@ -13,11 +14,12 @@ import { getWeighIn } from '@/db/body';
 import { checkIsReady } from '@/db/burn';
 import { addTotals, type Entry, getEntries } from '@/db/diary';
 import { getMeals, later, type Meal, mealInText } from '@/db/meals';
+import { getNote } from '@/db/notes';
 import { getNetCarbs, getWeightUnit, needsSetup } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getDayTargets, setTrains } from '@/db/training-plan';
 import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
-import { addDays, dayLabel, duration, today } from '@/lib/dates';
+import { addDays, dayInText, dayLabel, duration, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { amountText } from '@/lib/portions';
@@ -28,15 +30,16 @@ import { useLogTarget } from '@/state/log-target';
 import { useTheme } from '@/theme';
 
 export default function Today() {
-  const { day, isToday, setDay, openDay, opened, setMealId } = useLogTarget();
+  const { day, isToday, setDay, openDay, opened } = useLogTarget();
   const save = useSave();
-  const { isNew, meals, entries, workouts, weighIn, unit, targets, trains, net, checkReady } = useQuery(
+  const { isNew, meals, entries, workouts, weighIn, note, unit, targets, trains, net, checkReady } = useQuery(
     ({ db }) => ({
       isNew: needsSetup(db),
       meals: getMeals(db, day),
       entries: getEntries(db, day),
       workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, 'workout', workout.id) })),
       weighIn: getWeighIn(db, day),
+      note: getNote(db, day),
       unit: getWeightUnit(db),
       ...getDayTargets(db, day),
       net: getNetCarbs(db),
@@ -44,6 +47,7 @@ export default function Today() {
     }),
     [day],
   );
+  const [isAdding, setAdding] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const [isPicking, setPicking] = useState(false);
   const totals = addTotals(entries, net);
@@ -60,15 +64,7 @@ export default function Today() {
           <IconButton label="Settings" icon="settings-outline" onPress={() => openPage('/settings')} />
         </Header>
       }
-      float={
-        <AddButton
-          label="Add food"
-          onPress={() => {
-            setMealId(later.id);
-            openPage('/add-food');
-          }}
-        />
-      }>
+      float={<AddButton label={`Add to ${dayInText(day)}`} onPress={() => setAdding(true)} />}>
       {!isToday && <Button look="plain" label="Go to today" onPress={() => openDay(today())} />}
       {targets ? (
         <>
@@ -123,7 +119,22 @@ export default function Today() {
             onPress={() => openPage('/weigh-in')}
           />
         </View>
+        {note !== null && (
+          <>
+            <Rule />
+            <View style={styles.section}>
+              <SectionHead
+                title="Note"
+                icon="create-outline"
+                action="Change your note"
+                onPress={() => openPage('/note')}
+              />
+              <Txt style={styles.note}>{note}</Txt>
+            </View>
+          </>
+        )}
       </View>
+      <AddMenu open={isAdding} onClose={() => setAdding(false)} />
       <PickDay
         open={isPicking}
         onClose={() => setPicking(false)}
@@ -301,5 +312,6 @@ const styles = StyleSheet.create({
   // Empty on food lines, so every number on the page lines up in one column.
   action: { width: 28, alignItems: 'flex-end' },
   workout: { gap: 8, paddingVertical: 10 },
+  note: { paddingBottom: 10 },
   pressed: { opacity: 0.6 },
 });

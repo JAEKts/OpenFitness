@@ -15,6 +15,8 @@ adb shell settings put global hide_error_dialogs 1
 home=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)
 adb shell am force-stop "${home%%/*}"
 adb install -r "$app"
+# The made-up data is about today, so the phone has to agree on what day that is
+if [ -n "${TZ:-}" ]; then adb shell cmd alarm set-timezone "$TZ"; fi
 
 # Twelve made-up weeks, under the name that the step for restoring a copy looks for
 adb push openfitness-demo.db /sdcard/Download/openfitness-demo.db > /dev/null

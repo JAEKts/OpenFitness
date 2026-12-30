@@ -1,5 +1,7 @@
+import { addDays, type Day } from '../lib/dates.ts';
 import { amountText, type FoodUnit } from '../lib/portions.ts';
 import { plain, singular, stem } from '../lib/text.ts';
+import { later } from './meals.ts';
 import type { Db } from './types.ts';
 
 /**
@@ -141,20 +143,21 @@ type OwnRow = {
 
 /**
  * For lists: every food in the user's own database, with its first portion and how much you had last time.
- * Add a WHERE to it.
+ * `had` picks which times those are. Add a WHERE to it.
  */
-const ownRows = `
+const rowsWith = (had = 'TRUE') => `
   WITH last AS (
     SELECT coalesce(old.replaced_by, old.id) AS id, d.food_id AS lastFood, d.portion_id AS portionId, d.quantity,
-           d.amount, max(d.created_at || printf('%012d', d.rowid)) AS at
+           d.amount, count(DISTINCT d.log_date) AS days, max(d.created_at || printf('%012d', d.rowid)) AS at
     FROM diary_entry d JOIN food old ON old.id = d.food_id
-    WHERE d.deleted_at IS NULL GROUP BY 1)
+    WHERE d.deleted_at IS NULL AND ${had} GROUP BY 1)
   SELECT f.id, f.kind, f.name, f.brand, f.barcode, f.basis_unit AS unit,
          (SELECT per_100 FROM food_nutrient WHERE food_id = f.id AND nutrient_id = 208) AS per100,
          p.id AS firstId, p.name AS first, p.amount AS size, last.lastFood, last.portionId, last.quantity, last.amount
   FROM food f
   LEFT JOIN food_portion p ON p.food_id = f.id AND p.position = 0
   LEFT JOIN last ON last.id = f.id`;
+const ownRows = rowsWith();
 
 /** A food goes by what you had last time, or by one of its first portion, or by 100 g. */
 function toResult(db: Db, row: OwnRow): FoodResult {
@@ -185,6 +188,30 @@ export function recentFoods(db: Db, limit = 30): FoodResult[] {
   return db
     .getAllSync<OwnRow>(
       `${ownRows} WHERE last.id IS NOT NULL AND f.deleted_at IS NULL ORDER BY last.at DESC LIMIT ?`,
+      limit,
+    )
+    .map((row) => toResult(db, row));
+}
+
+/**
+ * What you usually have with a meal: what was in it on the most days of the last four weeks comes first, each
+ * with the amount from last time. What the meal has on this day already is left out, and so is food that's
+ * still waiting for its meal.
+ */
+export function usualFoods(db: Db, day: Day, mealId: string, limit: number): FoodResult[] {
+  return db
+    .getAllSync<OwnRow>(
+      `${rowsWith('d.meal_id = ? AND d.log_date >= ? AND d.log_date < ?')}
+       WHERE last.id IS NOT NULL AND f.deleted_at IS NULL AND f.id NOT IN (
+         SELECT coalesce(old.replaced_by, old.id) FROM diary_entry d JOIN food old ON old.id = d.food_id
+         WHERE d.log_date = ? AND d.meal_id IN (?, ?) AND d.deleted_at IS NULL)
+       ORDER BY last.days DESC, last.at DESC LIMIT ?`,
+      mealId,
+      addDays(day, -28),
+      day,
+      day,
+      mealId,
+      later.id,
       limit,
     )
     .map((row) => toResult(db, row));

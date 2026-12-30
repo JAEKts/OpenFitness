@@ -149,19 +149,20 @@ export function keepProduct(db: Db, product: NewFood, today: Day): string {
 }
 
 /**
- * Copies a food that the online search found, and returns its id. One you have already stays the way it
- * is. Restaurant food has no barcode, so it goes by its number at Open Food Facts.
+ * Copies a food that the online search found, and returns its id. Restaurant food has no barcode, so it
+ * goes by its number at Open Food Facts, and it's replaced when its numbers have changed there. Food with
+ * a barcode stays the way it is, because looking it up by that brings more nutrients than the search does.
  */
-export function keepOnline(db: Db, food: NewFood): string {
-  const own = food.barcode
-    ? ownByBarcode(db, food.barcode)
-    : db.getFirstSync<{ id: string }>(
-        `SELECT now.id FROM food f JOIN food now ON now.id = coalesce(f.replaced_by, f.id)
-         WHERE f.source = ? AND f.source_ref = ? AND now.deleted_at IS NULL ORDER BY now.created_at DESC LIMIT 1`,
-        food.source,
-        food.sourceRef ?? null,
-      );
-  return own?.id ?? insertFood(db, food);
+export function keepOnline(db: Db, food: NewFood, today: Day): string {
+  if (food.barcode) return ownByBarcode(db, food.barcode)?.id ?? insertFood(db, food);
+  const own = db.getFirstSync<Pick<Food, 'id' | 'kind'>>(
+    `SELECT now.id, now.kind FROM food f JOIN food now ON now.id = coalesce(f.replaced_by, f.id)
+     WHERE f.source = ? AND f.source_ref = ? AND now.deleted_at IS NULL ORDER BY now.created_at DESC LIMIT 1`,
+    food.source,
+    food.sourceRef ?? null,
+  );
+  if (!own) return insertFood(db, food);
+  return own.kind === 'custom' || isSame(db, own.id, food) ? own.id : replaceFood(db, own.id, food, today);
 }
 
 function isSame(db: Db, id: string, product: NewFood): boolean {

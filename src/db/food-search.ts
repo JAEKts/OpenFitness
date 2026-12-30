@@ -1,4 +1,4 @@
-import { nearestWord, plain, singular, stem } from '../lib/text.ts';
+import { nearestWord, plain, searchWords, singular, stem } from '../lib/text.ts';
 import { type FoodResult, usdaId } from './foods.ts';
 import type { Db } from './types.ts';
 
@@ -22,7 +22,7 @@ export type FoundFoods = {
 const small = new Set('a an and at by for from in n of on or the to with'.split(' '));
 
 function wordsOf(text: string): string[] {
-  const all = plain(text).split(' ').filter(Boolean);
+  const all = searchWords(text);
   const telling = all.filter((word) => !small.has(word));
   return telling.length > 0 ? telling : all;
 }

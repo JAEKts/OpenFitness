@@ -1,7 +1,7 @@
 import type { NewFood } from '../db/own-foods.ts';
-import { carbsLeaveOutFiber, isStoreMade } from './barcode.ts';
+import { carbsLeaveOutFiber, isStoreMade, readBarcode } from './barcode.ts';
 import { servingName } from './serving.ts';
-import { asPacked, capital } from './text.ts';
+import { asPacked, capital, plain } from './text.ts';
 
 /**
  * Open Food Facts is a free database that anyone can add food to, like Wikipedia. The app asks it about
@@ -68,13 +68,20 @@ function nameOf(product: Record<string, unknown>, brand: string | null): string 
 }
 
 /** Restaurant food has no barcode, so people make one up, some of them with twenty digits. */
-export const isBarcode = (code: string) => /^\d{8,14}$/.test(code) && !isStoreMade(code);
+export const barcodeOf = (code: string) => (isStoreMade(code) ? null : readBarcode(code));
 
 /**
- * Dishes of the big chains were added by the thousand, with a made-up number longer than a barcode and
- * what's in one of them as what's in "100g". What it really weighs isn't known.
+ * Thousands of dishes from US chains were added on two days in February 2025, all with a made-up number in
+ * place of a barcode. Where a dish's weight was known, what's in 100 g of it was saved as what's in the
+ * whole dish, so a Whopper has 205 calories there. Where it wasn't, the dish itself counts as "100g".
  */
-const isDish = (code: string, serving: string) => code.length > 14 && /^100(\.0)? ?g$/i.test(serving);
+const [from, until] = [Date.UTC(2025, 1, 20), Date.UTC(2025, 1, 22)];
+function isFromImport(code: string, product: Record<string, unknown>, brand: string | null): boolean {
+  const made = (number(product.created_t) ?? 0) * 1000;
+  if (product.creator !== 'openfoodfacts-contributors' || made < from || made >= until) return false;
+  // By chance, a few of the numbers could be barcodes. The names all start with the chain.
+  return barcodeOf(code) === null || nameOf(product, null) !== nameOf(product, brand);
+}
 
 /** More than pure fat has in 100 g, or anyone eats at once, is a typing mistake. */
 const isTooMuch = (kcal: number, oneDish: boolean) => kcal > (oneDish ? 5000 : 905);
@@ -85,19 +92,27 @@ export function readAnswer(code: string, { product }: Answer): OnlineResult {
   const brand = brandOf(product.brands);
   const name = nameOf(product, brand) || (brand ?? '');
 
-  const oneDish = isDish(code, text(product.serving_size));
+  const amount = number(product.serving_quantity);
+  const imported = isFromImport(code, product, brand);
+  const oneDish = imported && amount === 100;
+  // Working out what's in 100 g made the numbers for 100 g wrong. This undoes that, unless someone has
+  // changed the page since.
+  const isUntouched = Number(product.last_modified_t) - Number(product.created_t) < 2 * 86_400;
+  const undo = imported && isUntouched && amount ? amount / 100 : 1;
   const values = product.nutriments ?? {};
   const per100 = new Map<number, number>();
   const kj = number(values['energy-kj_100g']) ?? number(values.energy_100g);
-  const kcal = number(values['energy-kcal_100g']) ?? (kj === null ? null : kj / 4.184);
+  const energy = number(values['energy-kcal_100g']) ?? (kj === null ? null : kj / 4.184);
+  const kcal = energy === null ? null : energy * undo;
   if (kcal !== null) per100.set(208, kcal);
   for (const [nutrient, key, scale] of nutrients) {
     const value = number(values[`${key}_100g`]);
-    if (value !== null) per100.set(nutrient, value * scale);
+    if (value !== null) per100.set(nutrient, value * scale * undo);
   }
   const [protein, carbs, fat] = [per100.get(203), per100.get(205), per100.get(204)];
   // The app counts fiber as a carb, the way US labels do.
-  if (carbs !== undefined && isBarcode(code) && carbsLeaveOutFiber(code)) {
+  const barcode = barcodeOf(code);
+  if (carbs !== undefined && barcode !== null && carbsLeaveOutFiber(barcode)) {
     per100.set(205, carbs + (per100.get(291) ?? 0));
   }
 
@@ -109,7 +124,7 @@ export function readAnswer(code: string, { product }: Answer): OnlineResult {
     kind: 'branded',
     name,
     brand,
-    barcode: isBarcode(code) ? code : null,
+    barcode,
     source: 'open_food_facts',
     sourceRef: code,
   } as const;
@@ -121,7 +136,6 @@ export function readAnswer(code: string, { product }: Answer): OnlineResult {
     };
   }
   const unit = [product.serving_quantity_unit, product.product_quantity_unit].includes('ml') ? 'ml' : 'g';
-  const amount = number(product.serving_quantity);
   const serving =
     amount !== null && amount > 0 && amount <= 2000
       ? { name: servingName(text(product.serving_size)) ?? '1 serving', amount }
@@ -171,6 +185,8 @@ export type OnlineMatch = {
   per: string;
   /** Null when its calories are missing or impossible. */
   food: NewFood | null;
+  /** From the big import, whose menus were a few years old already. */
+  isOld: boolean;
 };
 
 /** Reads what the search found. Food with calories comes first, and repeats are left out. */
@@ -181,22 +197,34 @@ export function readMatches(answer: unknown): OnlineMatch[] {
     const code = text(typeof hit?.code === 'number' ? String(hit.code) : hit?.code);
     if (!/^\d{6,30}$/.test(code) || nameOf(hit, null) === '') return [];
     const result = readAnswer(code, { product: hit });
-    if (result.found === 'incomplete') return [{ ...result, code, kcal: null, per: '', food: null }];
+    const isOld = isFromImport(code, hit, brandOf(hit.brands));
+    if (result.found === 'incomplete') return [{ ...result, code, kcal: null, per: '', food: null, isOld }];
     if (result.found !== 'yes') return [];
     const { name, brand, unit, serving, per100 } = result.food;
     const { name: serves, amount } = serving ?? { name: '1 serving', amount: 100 };
     const per = serves === '1 serving' && unit !== 'serving' ? `${Math.round(amount)} ${unit}` : serves;
-    return [{ code, name, brand, kcal: (per100.get(208)! * amount) / 100, per, food: result.food }];
+    return [{ code, name, brand, kcal: (per100.get(208)! * amount) / 100, per, food: result.food, isOld }];
   });
   return tidy(matches);
 }
 
 /** Barcodes from the US and Canada start with a zero, and most of the food without one is from there too. */
-const isAmerican = (code: string) => !isBarcode(code) || code.length === 8 || code.startsWith('0');
+const isAmerican = (code: string) => barcodeOf(code) === null || code.startsWith('0');
+
+/** The same for "Orange Chicken" and "The Original Orange Chicken", when they're from one chain. */
+const dishOf = ({ name, brand }: OnlineMatch) =>
+  plain(`${brand} ${name}`)
+    .split(' ')
+    .filter((word) => !['the', 'original', 'classic'].includes(word))
+    .sort()
+    .join(' ');
 
 function tidy(matches: OnlineMatch[], region: string | null = null): OnlineMatch[] {
   const seen = new Set<string>();
-  const others = matches.filter(({ name, brand, kcal }) => {
+  const newer = new Set(matches.filter(({ food, isOld }) => food && !isOld).map(dishOf));
+  const others = matches.filter((match) => {
+    const { name, brand, kcal, isOld } = match;
+    if (isOld && newer.has(dishOf(match))) return false;
     const key = [name.toLowerCase(), brand?.toLowerCase(), kcal && Math.round(kcal)].join('|');
     return !seen.has(key) && seen.add(key);
   });
@@ -238,7 +266,7 @@ export async function searchOpenFoodFacts(
       langs: 'en',
       page_size: '40',
       boost_phrase: 'true',
-      fields: `code,${fields}`,
+      fields: `code,${fields},creator,created_t,last_modified_t`, // the last three show the import
     });
     const reply = await ask(`${searchService}/search?${query}`, app, 10);
     if (reply.status === 'ok') return { status: 'found', matches: tidy(readMatches(reply.json), region) };

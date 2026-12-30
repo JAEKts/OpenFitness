@@ -139,6 +139,7 @@ test('typos are put right, and words that no food has are left out', () => {
     'kirkland signature chicken breast': ['chicken breast', 'kirkland signature', 'Chicken breast'],
     'trader joes orange chicken': ['orange chicken', 'trader joes', 'Orange chicken'],
     'in n out burger': ['burger', 'out', 'Hamburger'],
+    'costco food court hot dog': ['hot dog', 'costco', 'Hot dog'],
   };
   for (const [text, [food, brand, first]] of Object.entries(expected)) {
     assert.deepEqual(search(text).guess, { food, brand }, text);
@@ -147,6 +148,7 @@ test('typos are put right, and words that no food has are left out', () => {
   assert.equal(names('sweet potatoe')[0], 'Sweet potato');
   assert.equal(names('mac n cheese')[0], 'Mac and cheese');
   assert.deepEqual(search('costco'), { foods: [], kinds: [], guess: { food: '', brand: 'costco' } });
+  assert.deepEqual(names('costco food court'), [], 'no angel food cake');
   assert.deepEqual(search("  % ' _ "), { foods: [], kinds: [], guess: null });
   assert.deepEqual(names('pre workout'), [], 'no pretzels');
   assert.deepEqual(names('raising canes'), [], 'no cakes');

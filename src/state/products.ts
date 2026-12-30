@@ -149,5 +149,5 @@ export function useOnlineSearch(
 /** Makes a food from the online search ready to log. Returns its id. */
 export function useKeepOnline() {
   const save = useSave();
-  return (food: NewFood) => save(({ db }) => keepOnline(db, food));
+  return (food: NewFood) => save(({ db }) => keepOnline(db, food, today()));
 }

@@ -16,6 +16,13 @@ export function plain(text: string): string {
     .trim();
 }
 
+/** What someone looks for, word by word. Where it's sold doesn't help: "costco food court hot dog". */
+export const searchWords = (text: string) =>
+  plain(text)
+    .replace(/\bfood court\b/g, '')
+    .split(' ')
+    .filter(Boolean);
+
 const nicknames: Record<string, string> = {
   glizzy: 'hot dog',
   glizzies: 'hot dogs',
@@ -28,8 +35,7 @@ const storeBrands: Record<string, string> = { costco: 'kirkland', walmart: 'grea
 
 /** What a list of packages would call it: "costco glizzy" is a Kirkland hot dog. */
 export const asPacked = (text: string, isStoreListed = false) =>
-  plain(text)
-    .split(' ')
+  searchWords(text)
     .map((word) => nicknames[word] ?? (isStoreListed ? undefined : storeBrands[word]) ?? word)
     .join(' ');
 

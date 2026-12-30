@@ -3,10 +3,16 @@ import { afterEach, mock, test } from 'node:test';
 
 import { removeFood, replaceFood } from '../src/db/own-foods.ts';
 import { keepOnline } from '../src/db/products.ts';
-import { isBarcode, readAnswer, readMatches, searchOpenFoodFacts } from '../src/lib/open-food-facts.ts';
+import { barcodeOf, readAnswer, readMatches, searchOpenFoodFacts } from '../src/lib/open-food-facts.ts';
 import { asPacked } from '../src/lib/text.ts';
 import { freshPhone } from './helpers.ts';
 
+const imported = {
+  creator: 'openfoodfacts-contributors',
+  created_t: 1740104667,
+  serving_size: '100g',
+  serving_quantity: 100,
+};
 const hit = (more: object) => ({ code: '0042100005264', product_name: 'Beef hot dogs', nutriments: {}, ...more });
 
 test('reads what a search in Open Food Facts finds', () => {
@@ -29,17 +35,17 @@ test('reads what a search in Open Food Facts finds', () => {
         nutriments: { 'energy-kcal_100g': 228.448275862069 },
       }),
       hit({
+        ...imported,
         code: '41022254100927184270028',
         product_name: 'Taco Bell, Crunchwrap Supreme',
         brands: ['xx:Taco Bell'],
-        serving_size: '100g',
         nutriments: { 'energy-kcal_100g': 537 },
       }),
       hit({
+        ...imported,
         code: '7565016444989984192284539',
         product_name: 'Chick-Fil-A, Chick Fil A Nuggets',
         brands: ['xx:Chick-Fil-A'],
-        serving_size: '100g',
         nutriments: { 'energy-kcal_100g': 38000 },
       }),
       hit({
@@ -111,35 +117,57 @@ test('reads what a search in Open Food Facts finds', () => {
   for (const odd of [null, {}, { hits: 'none' }, []]) assert.deepEqual(readMatches(odd), []);
 });
 
-test('a dish from a menu goes by the serving, since nobody says what it weighs', () => {
-  const dish = (code: string, kcal: number) =>
-    readAnswer(code, {
-      product: {
-        product_name: 'Taco Bell, Crunchwrap Supreme',
-        brands: 'Taco Bell',
-        serving_size: '100g',
-        serving_quantity: 100,
-        nutriments: {
-          'energy-kcal_100g': kcal,
-          proteins_100g: 16,
-          carbohydrates_100g: 71,
-          fat_100g: 21,
-          fiber_100g: 6,
-        },
-      },
-    });
-  const read = dish('41022254100927184270028', 537);
-  assert.equal(read.found, 'yes', 'though 108 g of it can’t be in 100 g');
-  if (read.found !== 'yes') return;
-  const { name, unit, serving, per100 } = read.food;
-  assert.deepEqual([name, unit, serving], ['Crunchwrap Supreme', 'serving', { name: '1 serving', amount: 1 }]);
-  assert.deepEqual(
-    [per100.get(208), per100.get(205)],
-    [53_700, 7100],
-    'in a hundred of them, with the fiber in the carbs',
-  );
-  assert.equal(dish('41022254100927184270028', 38_000).found, 'incomplete');
-  assert.equal(dish('0042100005264', 537).found, 'incomplete', 'a pack does weigh 100 g');
+test('undoes the mistake in the restaurant food that was added in February 2025', () => {
+  // As it is there. The numbers are for 100 g, but were saved as what's in the whole sandwich.
+  const whopper = {
+    product_name: 'Burger King, Whopper Sandwich',
+    brands: 'Burger King',
+    serving_size: '249.00000000000003g',
+    serving_quantity: 249,
+    creator: 'openfoodfacts-contributors',
+    created_t: 1740082300,
+    last_modified_t: 1740082303,
+    nutriments: {
+      'energy-kcal_100g': 82.3293172690763,
+      proteins_100g: 4.41767068273092,
+      sodium_100g: 0.135341365461847,
+    },
+  };
+  const read = (code: string, change: object = {}) => {
+    const result = readAnswer(code, { product: { ...whopper, ...change } });
+    assert.equal(result.found, 'yes');
+    if (result.found !== 'yes') throw new Error();
+    const { unit, serving, per100 } = result.food;
+    const inOne = (id: number) => Math.round((per100.get(id)! * serving!.amount) / 100);
+    return { unit, amount: serving!.amount, kcal: inOne(208), protein: inOne(203), sodium: inOne(307) };
+  };
+  assert.deepEqual(read('9664486401398594432'), { unit: 'g', amount: 249, kcal: 510, protein: 27, sodium: 839 });
+  assert.equal(read('83684472470871').kcal, 510, 'some of the made-up numbers are as short as a barcode');
+  assert.equal(read('0042100005264').kcal, 510, 'or could even be one');
+  // Anything else is what it says, and so is a page that someone changed since.
+  assert.equal(read('0042100005264', { product_name: 'Whopper Sandwich' }).kcal, 205);
+  assert.equal(read('9664486401398594432', { creator: 'macrofactor' }).kcal, 205);
+  assert.equal(read('9664486401398594432', { created_t: 1780000000, last_modified_t: 1780000000 }).kcal, 205);
+  assert.equal(read('9664486401398594432', { last_modified_t: 1780000000 }).kcal, 205);
+
+  // Without a known weight, the numbers are for the dish itself, though 108 g of it can't be in 100 g.
+  const inside = { proteins_100g: 16, carbohydrates_100g: 71, fat_100g: 21 };
+  const dish = (kcal: number) => ({
+    serving_size: '100g',
+    serving_quantity: 100,
+    nutriments: { ...inside, 'energy-kcal_100g': kcal },
+  });
+  assert.deepEqual(read('41022254100927184270028', dish(537)), {
+    unit: 'serving',
+    amount: 1,
+    kcal: 537,
+    protein: 16,
+    sodium: NaN,
+  });
+  const typo = readAnswer('41022254100927184270028', { product: { ...whopper, ...dish(38_000) } });
+  assert.equal(typo.found, 'incomplete');
+  const pack = readAnswer('0042100005264', { product: { ...whopper, ...dish(537), product_name: 'Whopper' } });
+  assert.equal(pack.found, 'incomplete', 'a pack does weigh 100 g');
 });
 
 test('food without a barcode is kept once, and only a real barcode is remembered as one', (t) => {
@@ -159,15 +187,44 @@ test('food without a barcode is kept once, and only a real barcode is remembered
   const { name, brand, barcode, sourceRef } = fries(300);
   assert.deepEqual([name, brand], ['French Fries, Medium', "McDonald's"]);
   assert.deepEqual([barcode, sourceRef], [null, '202277498898523310060']);
-  assert.ok(isBarcode('0042100005264') && isBarcode('96385074'));
-  assert.ok(!isBarcode('2000000159287') && !isBarcode('1234567'));
+  assert.deepEqual(['0042100005264', '96385074', '2000000159287', '83684472470871', '1234567'].map(barcodeOf), [
+    '0042100005264',
+    '96385074',
+    null,
+    null,
+    null,
+  ]);
 
-  const id = keepOnline(db, fries(300));
-  assert.equal(keepOnline(db, fries(320)), id, 'the same food again, also when its page has changed');
-  const corrected = replaceFood(db, id, { ...fries(330), kind: 'custom', source: 'user' }, '2026-12-30');
-  assert.equal(keepOnline(db, fries(300)), corrected, 'your own numbers win');
+  const day = '2026-12-30';
+  const id = keepOnline(db, fries(300), day);
+  assert.equal(keepOnline(db, fries(300), day), id, 'the same food again');
+  const changed = keepOnline(db, fries(320), day);
+  assert.notEqual(changed, id, 'its page has new numbers');
+  assert.equal(keepOnline(db, fries(320), day), changed);
+  const corrected = replaceFood(db, changed, { ...fries(330), kind: 'custom', source: 'user' }, day);
+  assert.equal(keepOnline(db, fries(300), day), corrected, 'your own numbers win');
   removeFood(db, corrected);
-  assert.notEqual(keepOnline(db, fries(300)), corrected, 'and it comes back after you took it off');
+  assert.notEqual(keepOnline(db, fries(300), day), corrected, 'and it comes back after you took it off');
+});
+
+test('a dish that someone added by hand takes the place of the one from the old menu', () => {
+  const dish = (code: string, product_name: string, kcal: number, more: object = {}) =>
+    hit({ code, product_name, brands: ['xx:Panda Express'], nutriments: { 'energy-kcal_100g': kcal }, ...more });
+  const old = { ...imported, created_t: 1740082300, last_modified_t: 1740082303, serving_quantity: 162 };
+  const matches = readMatches({
+    hits: [
+      dish('554458661375747', 'Panda Express, Orange Chicken', 147.5, old),
+      dish('88117022243686441825', 'Panda Express, Orange Chicken, Kids', 213.8, old),
+      dish('2000000150633', 'The Original Orange Chicken', 303, { serving_quantity: 162 }),
+    ],
+  });
+  assert.deepEqual(
+    matches.map(({ name, kcal }) => [name, Math.round(kcal!)]),
+    [
+      ['Orange Chicken, Kids', 561],
+      ['The Original Orange Chicken', 491],
+    ],
+  );
 });
 
 test('food from the US comes first there', async () => {
@@ -191,6 +248,8 @@ test('nicknames and stores become what the pack says', () => {
   assert.equal(asPacked('Costco glizzy'), 'kirkland hot dog');
   assert.equal(asPacked('Costco glizzy', true), 'costco hot dog', 'Open Food Facts knows the store');
   assert.equal(asPacked('hotdogs, Walmart'), 'hot dogs great value');
+  assert.equal(asPacked('Costco food court hot dog', true), 'costco hot dog');
+  assert.equal(asPacked('Baby food'), 'baby food');
 });
 
 const realFetch = globalThis.fetch;
@@ -214,6 +273,9 @@ test('looks for the brand when the name finds little, and stays within ten searc
   await search('Hot “dog”: [x] OR');
   assert.equal(asked[0]!.origin + asked[0]!.pathname, 'https://search.openfoodfacts.org/search');
   assert.deepEqual(queries(), ['hot dog x or'], 'nothing typed can be a command');
+  const fields = asked[0]!.searchParams.get('fields')!.split(',');
+  for (const field of ['serving_quantity', ...Object.keys(imported), 'last_modified_t'])
+    assert.ok(fields.includes(field));
   assert.deepEqual(await search('“…”'), { status: 'found', matches: [] });
 
   reply = (q) =>

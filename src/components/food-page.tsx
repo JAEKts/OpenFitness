@@ -11,7 +11,7 @@ import { findFoods } from '@/db/food-search';
 import { favoriteFoods, foodCount, type FoodResult, ownFoods, recentFoods, searchOwnFoods } from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
 import { showNumber } from '@/lib/numbers';
-import { isBarcode } from '@/lib/open-food-facts';
+import { barcodeOf } from '@/lib/open-food-facts';
 import { openPage } from '@/lib/open-page';
 import { useQuery } from '@/state/database';
 import { useLogFood } from '@/state/log-food';
@@ -156,7 +156,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
       // Someone added it without its calories, so they have to come from the label.
       say('Open Food Facts has no calories for it. Type them in once.');
       const { name, brand, code } = match;
-      const label = { name, brand: brand ?? '', ...(isBarcode(code) && { barcode: code }) };
+      const label = { name, brand: brand ?? '', barcode: barcodeOf(code) ?? '' };
       return openPage({ pathname: '/food-form', params: { ...label, ...into } });
     }
     // Food from a list is copied first, like any food that gets logged.

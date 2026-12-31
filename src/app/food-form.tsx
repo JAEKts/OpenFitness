@@ -242,7 +242,7 @@ export default function FoodForm() {
               onChange={(next) => setValues({ ...values, [line.code]: next })}
               style={styles.box}
             />
-            <Txt quiet style={styles.unit}>
+            <Txt aria-hidden quiet style={styles.unit}>
               {line.unit}
             </Txt>
           </Field>

@@ -1,7 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Big, type IconName, Txt } from '@/components/ui';
+import { Big, Icon, type IconName, Txt } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 type Props = {
@@ -19,7 +18,7 @@ export function SectionHead({ title, value, spoken, icon, action, onPress }: Pro
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="header" // screen readers jump from one to the next, and say that you can tap it
       accessibilityLabel={value ? `${title}, ${spoken ?? value}. ${action}` : action}
       onPress={onPress}
       style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
@@ -28,7 +27,7 @@ export function SectionHead({ title, value, spoken, icon, action, onPress }: Pro
       </Txt>
       {value && <Big size={18}>{value}</Big>}
       <View style={styles.action}>
-        <Ionicons name={icon} size={24} color={theme.ink} />
+        <Icon name={icon} size={24} color={theme.ink} />
       </View>
     </Pressable>
   );

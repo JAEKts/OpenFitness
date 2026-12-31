@@ -1,9 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Sheet } from '@/components/sheet';
-import { CheckRow, Txt } from '@/components/ui';
+import { CheckRow, Icon, Txt } from '@/components/ui';
 import { getMeals, later } from '@/db/meals';
 import { dayInText } from '@/lib/dates';
 import { useQuery } from '@/state/database';
@@ -35,7 +34,7 @@ export function MealButton() {
         <Txt numberOfLines={2} style={[styles.label, !isTall && styles.right]}>
           {label}
         </Txt>
-        <Ionicons name="chevron-down" size={18} color={theme.ink} />
+        <Icon name="chevron-down" size={18} color={theme.ink} />
       </Pressable>
       <Sheet open={isOpen} onClose={() => setOpen(false)} title="Which meal does it go in?">
         <View accessibilityRole="radiogroup">

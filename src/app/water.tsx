@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { Section } from '@/components/section';
-import { Big, Button, Choice, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
+import { Big, Button, Choice, Header, Icon, IconButton, Page, Rule, Txt } from '@/components/ui';
 import { getAbout, getWeightUnit } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
 import { addWater, getDrinks, removeWater, restoreWater } from '@/db/water';
@@ -44,7 +43,7 @@ export default function WaterPage() {
 
   return (
     <Page header={<Header back title={day === today() ? 'Water' : `Water, ${dayInText(day)}`} />}>
-      <View style={styles.total}>
+      <View accessible style={styles.total}>
         <Big size={44}>{showNumber(round(ml))}</Big>
         <Txt quiet>of {showWater(goal, unit)}</Txt>
       </View>
@@ -71,7 +70,7 @@ export default function WaterPage() {
             <View>
               {drinks.map((drink) => (
                 <View key={drink.id} style={styles.drink}>
-                  <Ionicons name="water-outline" size={20} color={theme.quiet} />
+                  <Icon name="water-outline" size={20} color={theme.quiet} />
                   <Txt style={styles.grow}>{showWater(drink.ml, unit)}</Txt>
                   {day === today() && <Txt quiet>{clockTime(drink.at)}</Txt>}
                   <IconButton
@@ -98,7 +97,9 @@ export default function WaterPage() {
             }}
             style={styles.box}
           />
-          <Txt quiet>{waterUnit(unit)}</Txt>
+          <Txt aria-hidden quiet>
+            {waterUnit(unit)}
+          </Txt>
         </View>
         {settings.waterGoal === null ? (
           <Txt quiet>

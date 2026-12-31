@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
 import { Pressable, type SectionListInstance, StyleSheet, TextInput, type TextInputInstance } from 'react-native';
 
-import { IconButton } from '@/components/ui';
+import { Icon, IconButton } from '@/components/ui';
 import { spoken } from '@/lib/spoken';
 import { useTheme } from '@/theme';
 
@@ -15,9 +14,10 @@ export function SearchBox({ label, value, onChange, autoFocus }: Props) {
     // All of it is the box, also the magnifying glass and the space around the words.
     <Pressable
       accessible={false}
+      focusable={false}
       onPress={() => box.current?.focus()}
       style={[styles.box, { backgroundColor: theme.field, borderColor: theme.edge }]}>
-      <Ionicons name="search" size={20} color={theme.quiet} />
+      <Icon name="search" size={20} color={theme.quiet} />
       <TextInput
         ref={box}
         {...spoken(label, value, '')}

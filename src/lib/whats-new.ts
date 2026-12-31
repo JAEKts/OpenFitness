@@ -18,6 +18,8 @@ export const versions: Version[] = [
       'Reminders, only for what isn’t logged yet',
       'A widget for your home screen with what’s left of today’s calories and macros',
       'What a portion would leave of today’s calories, while you pick it',
+      'A screen reader starts every page with its title, and goes on where you were when you go back',
+      'Fixed: in the options of an exercise, the first tap on the next box did nothing while the keyboard was up',
     ],
   },
   {

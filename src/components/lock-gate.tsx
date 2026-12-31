@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect } from 'react';
 import { AppState, BackHandler, Modal, StyleSheet, View } from 'react-native';
 
-import { Big, Button } from '@/components/ui';
+import { Big, Button, Icon } from '@/components/ui';
 import { useLock } from '@/state/lock';
 import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme';
@@ -45,7 +44,7 @@ function LockPage({ unlock }: { unlock: () => void }) {
 
   return (
     <View style={[styles.lock, { backgroundColor: theme.ground }]}>
-      <Ionicons name="lock-closed" size={40} color={theme.ink} />
+      <Icon name="lock-closed" size={40} color={theme.ink} />
       <Big size={28} accessibilityRole="header">
         OpenFitness
       </Big>

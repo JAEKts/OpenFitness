@@ -36,7 +36,7 @@ export default function ProgramPage() {
               {workout.name}
             </Txt>
             {workout.exercises.map((planned) => (
-              <View key={planned.exercise} style={styles.line}>
+              <View key={planned.exercise} accessible style={styles.line}>
                 <Txt style={styles.grow}>{planned.exercise}</Txt>
                 <Txt quiet style={styles.number}>
                   {plannedText(planned)}

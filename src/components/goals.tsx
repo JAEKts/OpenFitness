@@ -61,7 +61,7 @@ export function GoalBar({ totals, targets }: { totals: Totals; targets: Grams })
   });
   return (
     // The numbers below it say the same.
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.bar}>
+    <View aria-hidden style={styles.bar}>
       <Barbell plates={plates} width={Math.min(Math.floor(width) - 2 * gutter, 440)} />
     </View>
   );

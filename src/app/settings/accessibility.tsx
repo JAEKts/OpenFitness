@@ -33,7 +33,7 @@ export default function Accessibility() {
           checked={clearColors}
           onChange={(on) => change({ clearColors: on })}
         />
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.example}>
+        <View aria-hidden style={styles.example}>
           <GoalBar totals={example} targets={goals} />
           <MacroRow totals={example} targets={goals} net={false} />
         </View>

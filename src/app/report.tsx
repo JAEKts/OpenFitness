@@ -113,7 +113,7 @@ function Workouts({ report, units, period, isRunning }: PartProps) {
   const when = periodName(stepPeriod(period, -1)) + (isRunning ? ' by this day' : '');
   return (
     <Section title="Workouts">
-      <View>
+      <View accessible>
         <Big size={48}>{showNumber(training.workouts)}</Big>
         {before && <Txt quiet>{comparedText(training.workouts, before.workouts, when)}</Txt>}
       </View>
@@ -201,7 +201,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Fact({ label, value, more }: { label: string; value: string; more?: string | null }) {
   return (
-    <View>
+    <View accessible>
       <View style={styles.line}>
         <Txt style={styles.grow}>{label}</Txt>
         <Big size={20}>{value}</Big>

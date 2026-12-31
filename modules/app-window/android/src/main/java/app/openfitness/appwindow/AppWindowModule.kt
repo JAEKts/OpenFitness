@@ -3,6 +3,7 @@ package app.openfitness.appwindow
 import android.app.Activity
 import android.graphics.Color
 import android.os.Build
+import android.view.View
 import android.view.WindowManager
 import androidx.core.view.WindowInsetsControllerCompat
 import expo.modules.kotlin.functions.Queues
@@ -13,6 +14,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 class AppWindowModule : Module() {
   private var hidden = false
   private var dark: Boolean? = null
+  private val spots = ReaderSpots()
 
   override fun definition() = ModuleDefinition {
     Name("AppWindow")
@@ -25,6 +27,21 @@ class AppWindowModule : Module() {
     AsyncFunction("matchButtons") { isDark: Boolean ->
       dark = isDark
       appContext.currentActivity?.let(::matchButtons)
+    }.runOnQueue(Queues.MAIN)
+
+    // For a view, the TypeScript side gives its React tag
+    AsyncFunction("readFrom") { view: View ->
+      readFrom(view)
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("keepSpot") { page: String ->
+      appContext.currentActivity?.let { spots.keep(page, it.window.decorView) }
+      Unit
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("startPage") { page: String?, root: View, title: View? ->
+      val spot = page?.let(spots::take) ?: title
+      if (spot != null) readFrom(spot, root)
     }.runOnQueue(Queues.MAIN)
 
     // Android can start the app's window over, and a new one doesn't know about either yet.

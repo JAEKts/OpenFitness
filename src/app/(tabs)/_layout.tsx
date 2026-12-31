@@ -1,9 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { BottomTabBar, Tabs } from 'expo-router/js-tabs';
 import { type ColorValue, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { IconName } from '@/components/ui';
+import { Icon, type IconName } from '@/components/ui';
 import { WorkoutBar } from '@/components/workout-bar';
 import { useLogTarget } from '@/state/log-target';
 import { mostTabZoom, tabBarHeight, useTheme, useZoom } from '@/theme';
@@ -19,7 +18,7 @@ const tab = (title: string, icon: IconName) => ({
     );
   },
   tabBarIcon: function TabIcon({ color }: { color: ColorValue }) {
-    return <Ionicons name={icon} size={24} color={color as string} />;
+    return <Icon name={icon} size={24} color={color as string} />;
   },
 });
 

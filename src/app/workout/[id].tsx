@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -9,7 +8,7 @@ import { ExerciseBlocks } from '@/components/exercise-blocks';
 import { workoutTotals } from '@/components/history';
 import { RestBar } from '@/components/rest-bar';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
+import { Button, Header, Icon, IconButton, Page, Txt } from '@/components/ui';
 import { records, recordSets } from '@/db/history';
 import { getUsualRest, getUnits } from '@/db/profile';
 import { getExercises, lineUp, type LoggedExercise, tickSet } from '@/db/sets';
@@ -329,7 +328,7 @@ function Finished({ id }: { id: string }) {
         <Txt quiet>
           {dayLabel(summary.day)} at {clockTime(summary.startedAt)}
         </Txt>
-        <Ionicons name="create-outline" size={16} color={theme.quiet} />
+        <Icon name="create-outline" size={16} color={theme.quiet} />
       </Pressable>
       <Txt quiet>{workoutTotals(summary, beaten, units)}</Txt>
     </View>

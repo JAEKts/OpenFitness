@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -9,7 +8,7 @@ import { FoodNutrients } from '@/components/food-nutrients';
 import { MacroRow } from '@/components/macro-row';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
-import { Big, Button, Choice, Header, IconButton, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Big, Button, Choice, Header, Icon, IconButton, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
 import { Weekdays } from '@/components/weekdays';
 import {
   addTotals,
@@ -270,7 +269,7 @@ function Amount(params: Params & { foodId: string }) {
             icon="add"
             onPress={() => setQuantity(stepQuantity(quantity ?? 0, true, byWeight))}
           />
-          <View style={styles.energy}>
+          <View accessible style={styles.energy}>
             <Big size={30}>{macros.kcal === null ? '–' : showNumber(macros.kcal)}</Big>
             <Txt quiet>kcal</Txt>
           </View>
@@ -372,7 +371,7 @@ function Portions({
           aria-checked={id === chosen}
           onPress={() => onChoose(id)}
           style={({ pressed }) => [styles.portion, pressed && styles.pressed]}>
-          <Ionicons
+          <Icon
             name={id === chosen ? 'radio-button-on' : 'radio-button-off'}
             size={22}
             color={id === chosen ? theme.ink : theme.quiet}

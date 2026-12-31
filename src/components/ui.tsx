@@ -3,6 +3,7 @@ import {
   type ComponentProps,
   createContext,
   type ReactNode,
+  type Ref,
   type RefObject,
   useContext,
   useEffect,
@@ -20,6 +21,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInstance,
   type TextProps,
   View,
   type ViewInstance,
@@ -27,9 +29,18 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { goBack } from '@/lib/go-back';
+import { useReaderStart } from '@/lib/screen-reader';
 import { display, gutter, useTheme } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
+
+/**
+ * A picture beside words that say the same, or in a button with a name. Screen readers skip it unless it has a label:
+ * to the phone it's a letter, and they'd try to read that.
+ */
+export function Icon(props: ComponentProps<typeof Ionicons>) {
+  return <Ionicons aria-hidden={props.accessibilityLabel === undefined} {...props} />;
+}
 
 /** Body text in the phone's own typeface. `quiet` is for supporting details. */
 export function Txt({
@@ -55,7 +66,7 @@ export function Txt({
 }
 
 /** Numbers and titles, in the display typeface. */
-export function Big({ size, style, ...props }: TextProps & { size: number }) {
+export function Big({ size, style, ...props }: TextProps & { size: number; ref?: Ref<TextInstance> }) {
   const theme = useTheme();
   return (
     <Text
@@ -106,7 +117,7 @@ export function Button({ label, icon, look = 'filled', disabled, ...props }: But
         look === 'plain' && styles.plainButton,
         { opacity: disabled ? 0.35 : pressed ? 0.6 : 1 },
       ]}>
-      {icon && <Ionicons name={icon} size={20} color={colour} />}
+      {icon && <Icon name={icon} size={20} color={colour} />}
       <Text
         style={[
           look === 'plain' ? styles.plainLabel : styles.buttonLabel,
@@ -130,7 +141,7 @@ export function IconButton({ label, icon, color, disabled, ...props }: IconButto
       disabled={disabled}
       {...props}
       style={({ pressed }) => [styles.iconButton, { opacity: disabled ? 0.3 : pressed ? 0.5 : 1 }]}>
-      <Ionicons name={icon} size={24} color={color ?? theme.ink} />
+      <Icon name={icon} size={24} color={color ?? theme.ink} />
     </Pressable>
   );
 }
@@ -259,12 +270,12 @@ export function LinkRow({
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       onPress={onPress}
       style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-      {icon && <Ionicons name={icon} size={24} color={theme.ink} />}
+      {icon && <Icon name={icon} size={24} color={theme.ink} />}
       <View style={styles.title}>
         <Txt kind="section">{label}</Txt>
         {detail !== undefined && <Txt quiet>{detail}</Txt>}
       </View>
-      <Ionicons name={leaves ? 'open-outline' : 'chevron-forward'} size={22} color={theme.quiet} />
+      <Icon name={leaves ? 'open-outline' : 'chevron-forward'} size={22} color={theme.quiet} />
     </Pressable>
   );
 }
@@ -301,7 +312,7 @@ export function CheckRow({
       disabled={disabled}
       onPress={() => onChange(!checked)}
       style={({ pressed }) => [styles.check, { opacity: disabled ? 0.5 : pressed ? 0.6 : 1 }]}>
-      <Ionicons name={checked ? on : off} size={24} color={checked ? theme.ink : theme.quiet} />
+      <Icon name={checked ? on : off} size={24} color={checked ? theme.ink : theme.quiet} />
       <View style={styles.title}>
         <Txt>{label}</Txt>
         {detail !== undefined && (
@@ -323,13 +334,19 @@ type HeaderProps = {
   children?: ReactNode;
 };
 
+/** The view with all of a page in it. */
+const PageContext = createContext<RefObject<ViewInstance | null>>({ current: null });
+
 /** A page's top line: back button if there's somewhere to go back to, title, then its actions. */
 export function Header({ title, back = false, onTitle, titleHint, children }: HeaderProps) {
   const theme = useTheme();
+  const name = useRef<TextInstance>(null);
+  useReaderStart(useContext(PageContext), name, back);
   // A title that's a button leaves less room: "Wed, Dec 30, 2025" next to three more buttons, for one.
   const long = title.length > (onTitle ? 14 : 20);
   const words = (
     <Big
+      ref={name}
       size={long ? 20 : 26}
       accessibilityRole={onTitle ? undefined : 'header'}
       numberOfLines={long ? 2 : 1}
@@ -353,7 +370,7 @@ export function Header({ title, back = false, onTitle, titleHint, children }: He
           onPress={onTitle}
           style={({ pressed }) => [styles.title, styles.titleButton, { opacity: pressed ? 0.6 : 1 }]}>
           {words}
-          <Ionicons name="chevron-down" size={22} color={theme.ink} />
+          <Icon name="chevron-down" size={22} color={theme.ink} />
         </Pressable>
       ) : (
         words
@@ -437,14 +454,17 @@ export function Page({
   const insets = useSafeAreaInsets();
   const list = useRef<ScrollViewInstance>(null);
   const boxInSight = useBoxInSight(list);
+  const page = useRef<ViewInstance>(null);
   return (
     <KeyboardAvoidingView
       behavior="padding"
       // An iPhone's keyboard covers the line at the bottom of the screen, so the room kept free for that can go.
       keyboardVerticalOffset={Platform.OS === 'ios' ? -insets.bottom : 0}
       style={[styles.page, { backgroundColor: theme.ground }]}>
-      <View style={[styles.column, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.sides}>{header}</View>
+      <View ref={page} collapsable={false} style={[styles.column, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.sides}>
+          <PageContext value={page}>{header}</PageContext>
+        </View>
         {scroll ? (
           <ScrollView
             ref={list}

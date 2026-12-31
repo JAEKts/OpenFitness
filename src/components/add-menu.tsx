@@ -1,11 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FoodRow } from '@/components/food-row';
 import { Sheet } from '@/components/sheet';
-import { type IconName, Rule, Txt } from '@/components/ui';
+import { Icon, type IconName, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { addEntry, getEntries, lastDayWithFood, removeEntry } from '@/db/diary';
 import { type FoodResult, recentFoods, usualFoods } from '@/db/foods';
@@ -188,7 +187,7 @@ function Tile({ icon, label, onPress }: { icon: IconName; label: string; onPress
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [styles.tile, { backgroundColor: theme.ink }, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={30} color={theme.ground} />
+      <Icon name={icon} size={30} color={theme.ground} />
       <Txt style={[styles.tileLabel, { color: theme.ground }]}>{label}</Txt>
     </Pressable>
   );
@@ -204,7 +203,7 @@ function Line({ icon, label, detail, onPress }: LineProps) {
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       onPress={onPress}
       style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={24} color={theme.ink} />
+      <Icon name={icon} size={24} color={theme.ink} />
       <Txt style={styles.lineLabel}>{label}</Txt>
       <Txt quiet numberOfLines={1} style={styles.detail}>
         {detail}

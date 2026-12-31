@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import { Txt } from '@/components/ui';
 import { showClock } from '@/lib/numbers';
@@ -13,11 +14,11 @@ export function Elapsed({ since }: { since: string }) {
   const seconds = (now - Date.parse(since)) / 1000;
   const minutes = Math.floor(seconds / 60);
   return (
-    <Txt
-      quiet
-      accessibilityLabel={`Time so far, ${minutes === 1 ? '1 minute' : `${minutes} minutes`}`}
-      style={{ fontVariant: ['tabular-nums'] }}>
-      {showClock(seconds)}
-    </Txt>
+    // The ticking stays inside, or a screen reader would say every second.
+    <View accessible accessibilityLabel={`Time so far, ${minutes === 1 ? '1 minute' : `${minutes} minutes`}`}>
+      <Txt aria-hidden quiet style={{ fontVariant: ['tabular-nums'] }}>
+        {showClock(seconds)}
+      </Txt>
+    </View>
   );
 }

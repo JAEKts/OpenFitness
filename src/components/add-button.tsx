@@ -1,6 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { Icon } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 /** The plus that stays in the corner of a page while the rest scrolls. */
@@ -16,7 +16,7 @@ export function AddButton({ label, onPress }: { label: string; onPress: () => vo
         { backgroundColor: theme.ink, borderColor: theme.ground },
         pressed && styles.pressed,
       ]}>
-      <Ionicons name="add" size={32} color={theme.ground} />
+      <Icon name="add" size={32} color={theme.ground} />
     </Pressable>
   );
 }

@@ -58,7 +58,8 @@ const examples = {
 type Kind = keyof typeof examples;
 
 export default function Name() {
-  const { of, id = '' } = useLocalSearchParams<Params>();
+  const { of: asked, id = '' } = useLocalSearchParams<Params>();
+  const of = asked in words ? asked : 'new-template'; // a link from outside can say anything
   const save = useSave();
   const isNew = of.startsWith('new-');
   const kind: Kind = of.includes('template') ? 'template' : (of.replace('new-', '') as Kind);

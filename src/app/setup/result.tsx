@@ -78,7 +78,7 @@ export default function YourCalories() {
         )}
         <Rule />
       </View>
-      <View style={styles.total}>
+      <View accessible style={styles.total}>
         <Big size={48}>{showNumber(needs.kcal)}</Big>
         <Txt kind="section" quiet>
           kcal a day
@@ -122,7 +122,7 @@ type LineProps = { label: string; kcal: number; strong?: boolean; signed?: boole
 function Line({ label, kcal, strong = false, signed = false }: LineProps) {
   const sign = signed ? (kcal < 0 ? '−' : '+') : '';
   return (
-    <View style={styles.line}>
+    <View accessible style={styles.line}>
       <Txt style={[styles.label, strong && styles.strong]}>{label}</Txt>
       <Big size={20}>
         {sign}

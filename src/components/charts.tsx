@@ -551,11 +551,11 @@ export function ExerciseChart({ title, points, show }: ExerciseProps) {
 
 type Key = { look: 'line' | 'dashes' | 'band' | 'dot' | 'faintDot'; label: string };
 
-/** What each mark stands for. */
+/** What each mark stands for. Screen readers get the numbers instead. */
 function Keys({ keys }: { keys: Key[] }) {
   const theme = useTheme();
   return (
-    <View style={styles.keys}>
+    <View aria-hidden style={styles.keys}>
       {keys.map(({ look, label }) => (
         <View key={label} style={styles.key}>
           <Svg width={20} height={12}>

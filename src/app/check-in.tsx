@@ -44,12 +44,14 @@ export default function CheckIn() {
   return (
     <Page header={<Header back title="Four-week check" />}>
       <View style={styles.section}>
-        <Txt quiet>You burn about</Txt>
-        <View style={styles.total}>
-          <Big size={48}>{tens(estimate.burn)}</Big>
-          <Txt kind="section" quiet>
-            kcal a day
-          </Txt>
+        <View accessible>
+          <Txt quiet>You burn about</Txt>
+          <View style={styles.total}>
+            <Big size={48}>{tens(estimate.burn)}</Big>
+            <Txt kind="section" quiet>
+              kcal a day
+            </Txt>
+          </View>
         </View>
         <Txt>
           Two times out of three, the real number is between {tens(estimate.low)} and {tens(estimate.high)}.
@@ -113,7 +115,7 @@ export default function CheckIn() {
 function Fact({ label, value }: { label: string; value: string }) {
   const isTall = isLarge(useZoom());
   return (
-    <View style={isTall ? styles.tall : styles.fact}>
+    <View accessible style={isTall ? styles.tall : styles.fact}>
       <Txt style={!isTall && styles.grow}>{label}</Txt>
       <Big size={17}>{value}</Big>
     </View>
@@ -122,7 +124,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   section: { gap: 10, paddingVertical: 20 },
-  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: -6 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: 4 },
   facts: { paddingVertical: 10 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40, paddingVertical: 6 },
   tall: { paddingVertical: 8, gap: 2 },

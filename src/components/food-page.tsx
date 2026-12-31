@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
@@ -6,7 +5,7 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { FoodRow } from '@/components/food-row';
 import { MealButton } from '@/components/meal-button';
 import { SearchBox, useTopOfList } from '@/components/search-box';
-import { Button, Header, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Button, Header, Icon, Page, Rule, Segments, Txt } from '@/components/ui';
 import { findFoods } from '@/db/food-search';
 import { favoriteFoods, foodCount, type FoodResult, ownFoods, recentFoods, searchOwnFoods } from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
@@ -208,7 +207,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               accessibilityLabel="Scan a barcode"
               onPress={() => openPage({ pathname: '/scan', params: into })}
               style={({ pressed }) => [styles.scan, { backgroundColor: theme.ink }, pressed && styles.pressed]}>
-              <Ionicons name="barcode-outline" size={28} color={theme.ground} />
+              <Icon name="barcode-outline" size={28} color={theme.ground} />
             </Pressable>
           </View>
           {search === '' && <Segments options={kinds} value={kind} onChange={setKind} />}
@@ -284,7 +283,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               <Txt kind="small" heading={section.title !== ''} style={styles.source}>
                 {section.title}
               </Txt>
-              <Txt kind="small" quiet>
+              <Txt aria-hidden kind="small" quiet>
                 {section.unit}
               </Txt>
             </View>

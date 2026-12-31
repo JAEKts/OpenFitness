@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -15,18 +15,20 @@ import { useLogTarget } from '@/state/log-target';
 import { say } from '@/state/toast';
 
 /** Entries of the diary, with commas between their ids. They're copied, unless `move` says otherwise. */
-type Params = { ids: string; move?: 'yes' };
+type Params = { ids?: string; move?: 'yes' };
 
 /** Asks which day and meal the foods go to that were picked on Today. */
 export default function CopyFoods() {
   const { ids: joined, move } = useLocalSearchParams<Params>();
-  const ids = joined.split(',');
+  const ids = joined?.split(',') ?? [];
   const { openDay } = useLogTarget();
   const save = useSave();
   const meals = useQuery(({ db }) => getMeals(db), []);
   const [day, setDay] = useState(today());
   const [mealId, setMealId] = useState('same');
   const [isPicking, setPicking] = useState(false);
+  if (ids.length === 0) return <Redirect href="/" />;
+
   const foods = foodsText(ids.length);
   const verb = move ? 'Move' : 'Copy';
 

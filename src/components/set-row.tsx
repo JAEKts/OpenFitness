@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type TextInputInstance, View, type ViewInstance } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { PlateLine } from '@/components/plates';
-import { Big, Choice, IconButton, Notices, Txt, useShow } from '@/components/ui';
+import { Big, Choice, Icon, IconButton, Notices, Txt, useShow } from '@/components/ui';
 import { type Holder, type LoggedSet, type Range, saveSetValue, setEffort, tickSet } from '@/db/sets';
 import { effortChoices, showEffort, speakEffort } from '@/lib/effort';
 import { buzz } from '@/lib/feedback';
@@ -33,7 +32,7 @@ type Kind = {
   range: Range | null;
 };
 
-/** The words over each column of boxes. */
+/** The words over each column of boxes. Every box has its full name for screen readers, so they only stop at what's new. */
 export function SetHeadings({ holder, tracking, units, hasLast, range }: Kind) {
   const heading: Record<SetField, string> = {
     weight: tracking === 'bodyweight_reps' ? `Added ${units.weight}` : units.weight,
@@ -43,16 +42,25 @@ export function SetHeadings({ holder, tracking, units, hasLast, range }: Kind) {
   };
   return (
     <View style={[styles.row, styles.headings]}>
-      <Txt kind="small" quiet maxFontSizeMultiplier={mostHeadingZoom} style={styles.number}>
+      <Txt aria-hidden kind="small" quiet maxFontSizeMultiplier={mostHeadingZoom} style={styles.number}>
         Set
       </Txt>
       {hasLast && (
-        <Txt kind="small" quiet style={styles.last}>
+        <Txt aria-hidden kind="small" quiet style={styles.last}>
           Last
         </Txt>
       )}
       {setFields[tracking].map((field) => (
-        <Txt key={field} kind="small" quiet maxFontSizeMultiplier={mostHeadingZoom} style={styles.heading}>
+        <Txt
+          key={field}
+          aria-hidden={field !== 'reps' || range === null}
+          accessibilityLabel={
+            field === 'reps' && range ? `Aim for ${rangeText(range).replace('–', ' to ')} reps` : undefined
+          }
+          kind="small"
+          quiet
+          maxFontSizeMultiplier={mostHeadingZoom}
+          style={styles.heading}>
           {heading[field]}
         </Txt>
       ))}
@@ -168,7 +176,7 @@ export function SetRow(props: Props) {
           style={({ pressed }) => [styles.number, styles.options, pressed && styles.pressed]}>
           <View style={[styles.chip, { backgroundColor: theme.line }]}>
             {isRecord ? (
-              <Ionicons name="trophy" size={16} color={theme.ink} />
+              <Icon name="trophy" size={16} color={theme.ink} />
             ) : (
               <Txt maxFontSizeMultiplier={1.4} style={styles.digits}>
                 {label}
@@ -228,7 +236,7 @@ export function SetRow(props: Props) {
                 { borderColor: set.done ? theme.green : theme.edge },
                 set.done && { backgroundColor: theme.green },
               ]}>
-              <Ionicons name="checkmark" size={24} color={set.done ? theme.onPlate : theme.edge} />
+              <Icon name="checkmark" size={24} color={set.done ? theme.onPlate : theme.edge} />
             </View>
           </Pressable>
         )}

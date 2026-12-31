@@ -37,7 +37,7 @@ appId: io.github.jaekts.openfitness
     direction: UP
 - assertNotVisible: Just the bar
 - scrollUntilVisible:
-    element: Just the bar
+    element: Deadlift \(Barbell\) options
     direction: UP
 - tapOn: Set 1 options
 - assertVisible: 'Each side: .*'

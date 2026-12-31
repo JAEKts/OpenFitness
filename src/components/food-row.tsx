@@ -47,7 +47,7 @@ export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTa
         <IconButton
           label={onTakeOff ? `Added ${what}` : `Add ${what}`}
           accessibilityHint={onTakeOff && 'Takes it off again'}
-          accessibilityLiveRegion="polite" // says so when the plus turns into a tick
+          accessibilityLiveRegion={onTakeOff ? 'polite' : 'none'} // says so when the plus turns into a tick
           icon={onTakeOff ? 'checkmark-circle' : 'add'}
           color={onTakeOff && theme.green}
           onPress={onTakeOff ?? onAdd}

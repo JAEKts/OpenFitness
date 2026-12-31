@@ -1,9 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSegments } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Elapsed } from '@/components/elapsed';
-import { Big, Txt } from '@/components/ui';
+import { Big, Icon, Txt } from '@/components/ui';
 import { currentWorkout } from '@/db/workouts';
 import { showClock } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
@@ -36,7 +35,7 @@ export function WorkoutBar() {
         { backgroundColor: theme.field, borderColor: theme.line },
         pressed && styles.pressed,
       ]}>
-      <Ionicons name="barbell-outline" size={22} color={theme.ink} />
+      <Icon name="barbell-outline" size={22} color={theme.ink} />
       <Txt numberOfLines={1} style={styles.name}>
         {running.name}
       </Txt>
@@ -48,7 +47,7 @@ export function WorkoutBar() {
       ) : (
         <Elapsed since={running.startedAt} />
       )}
-      <Ionicons name="chevron-forward" size={22} color={theme.quiet} />
+      <Icon name="chevron-forward" size={22} color={theme.quiet} />
     </Pressable>
   );
 }

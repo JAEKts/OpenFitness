@@ -52,7 +52,9 @@ export default function WorkoutTime() {
         <View style={styles.line}>
           <Txt style={styles.grow}>Took</Txt>
           <NumberBox kind="whole" label="Length in minutes" value={minutes} onChange={setMinutes} style={styles.box} />
-          <Txt quiet>min</Txt>
+          <Txt aria-hidden quiet>
+            min
+          </Txt>
         </View>
         {(at === null || minutes === null) && (
           <Txt quiet>Fill in a time such as {isTwelveHour() ? '5:30' : '17:30'}, and how many minutes it took.</Txt>

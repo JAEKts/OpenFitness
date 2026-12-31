@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -7,7 +6,7 @@ import { RepRange } from '@/components/rep-range';
 import { RestTime } from '@/components/rest-time';
 import { SetHeadings, SetRow } from '@/components/set-row';
 import { Sheet } from '@/components/sheet';
-import { Button, Choice, IconButton, Rule, Txt } from '@/components/ui';
+import { Button, Choice, Icon, IconButton, Rule, Txt } from '@/components/ui';
 import { recordSets } from '@/db/history';
 import { getUsualRest } from '@/db/profile';
 import {
@@ -169,7 +168,7 @@ export function ExerciseSets(props: Props) {
     <View style={styles.exercise}>
       <View style={styles.head}>
         <Pressable
-          accessibilityRole="link"
+          accessibilityRole="header" // so a screen reader can jump to the next exercise
           accessibilityHint="Shows how to do it and your past sets"
           onPress={() => openPage({ pathname: '/exercise/[id]', params: { id: exercise.exerciseId } })}
           style={({ pressed }) => [styles.name, pressed && styles.pressed]}>
@@ -189,7 +188,7 @@ export function ExerciseSets(props: Props) {
           style={({ pressed }) => [styles.note, pressed && styles.pressed]}>
           {exercise.pinnedNote && (
             <View style={styles.pinned}>
-              <Ionicons name="pin-outline" size={16} color={theme.quiet} />
+              <Icon name="pin-outline" size={16} color={theme.quiet} />
               <Txt quiet style={styles.grow}>
                 {exercise.pinnedNote}
               </Txt>
@@ -208,7 +207,7 @@ export function ExerciseSets(props: Props) {
           accessibilityRole="button"
           onPress={() => save(({ db }) => raiseWeight(db, exercise.id, more, units.weight, range![0]))}
           style={({ pressed }) => [styles.pinned, styles.raise, pressed && styles.pressed]}>
-          <Ionicons name="trending-up" size={20} color={theme.ink} />
+          <Icon name="trending-up" size={20} color={theme.ink} />
           <Txt style={styles.grow}>
             {`You got every set to ${range![1]} last time. `}
             <Txt style={styles.raiseTo}>
@@ -237,7 +236,7 @@ export function ExerciseSets(props: Props) {
           accessibilityLabel={`Add set to ${exercise.name}`}
           onPress={() => save(({ db }) => addSet(db, holder, exercise.id))}
           style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-          <Ionicons name="add" size={20} color={theme.ink} />
+          <Icon name="add" size={20} color={theme.ink} />
           <Txt style={styles.addLabel}>Add set</Txt>
         </Pressable>
         {superset?.then && (

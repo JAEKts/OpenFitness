@@ -90,7 +90,7 @@ export default function TargetsPage() {
             autoFocus={saved === null}
             style={styles.energyBox}
           />
-          <Txt kind="section" quiet>
+          <Txt aria-hidden kind="section" quiet>
             kcal a day
           </Txt>
         </View>
@@ -141,10 +141,17 @@ export default function TargetsPage() {
                   onNext={i < macros.length - 1 ? () => boxes.current[macros[i + 1]!]?.focus() : undefined}
                   style={styles.box}
                 />
-                <Txt quiet style={styles.unit}>
+                <Txt aria-hidden quiet style={styles.unit}>
                   {by === 'grams' ? 'g' : '%'}
                 </Txt>
-                <Txt quiet style={styles.other}>
+                <Txt
+                  quiet
+                  accessibilityLabel={
+                    by === 'grams'
+                      ? `${Math.round(toPercent(grams, energy)[macro])}% of your calories`
+                      : `${showNumber(grams[macro])} grams`
+                  }
+                  style={styles.other}>
                   {by === 'grams' ? `${Math.round(toPercent(grams, energy)[macro])}%` : `${showNumber(grams[macro])} g`}
                 </Txt>
               </View>

@@ -47,7 +47,9 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
               onChange={(value) => onChange({ ...plan, extra: value ?? 0 })}
               style={styles.box}
             />
-            <Txt quiet>kcal</Txt>
+            <Txt aria-hidden quiet>
+              kcal
+            </Txt>
           </View>
           {weekdays.length === 0 || weekdays.length === 7 ? (
             <Txt>Pick at least one day to train and one to rest.</Txt>

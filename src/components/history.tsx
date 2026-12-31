@@ -1,9 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { Month } from '@/components/month';
-import { Big, Button, Rule, Txt } from '@/components/ui';
+import { Big, Button, Icon, Rule, Txt } from '@/components/ui';
 import { pastWorkouts, records } from '@/db/history';
 import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
@@ -147,7 +146,7 @@ function PastWorkout({ workout, beaten, units }: Props) {
             <Txt kind="small" style={styles.grow}>
               {sets.length} × {name}
             </Txt>
-            {record && <Ionicons name="trophy" size={13} color={theme.ink} accessibilityLabel="Record" />}
+            {record && <Icon name="trophy" size={13} color={theme.ink} accessibilityLabel="Record" />}
             <Txt kind="small" style={[styles.best, record && styles.record]}>
               {best ? showSet(tracking, best, units) : '–'}
             </Txt>

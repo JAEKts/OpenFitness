@@ -1,11 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PhotoImage } from '@/components/photo-image';
-import { Big, Button, Choice, Header, IconButton, Page, Txt } from '@/components/ui';
+import { Big, Button, Choice, Header, Icon, IconButton, Page, Txt } from '@/components/ui';
 import { addPhoto, getPhotos, nextPose, type Picture } from '@/db/photos';
 import { changeSettings } from '@/db/settings';
 import { pictureUri } from '@/lib/bytes';
@@ -184,7 +183,7 @@ export default function PhotoCameraPage() {
                   disabled={!isAiming}
                   onPress={() => save(({ db }) => changeSettings(db, { photoTimer: nextWait }))}
                   style={({ pressed }) => [styles.side, pressed && styles.pressed]}>
-                  <Ionicons name="timer-outline" size={26} color={theme.ink} />
+                  <Icon name="timer-outline" size={26} color={theme.ink} />
                   <Txt kind="small" maxFontSizeMultiplier={1.4}>
                     {wait === 0 ? 'Off' : `${wait} s`}
                   </Txt>

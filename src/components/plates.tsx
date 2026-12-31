@@ -51,7 +51,7 @@ export function PlatePicture(props: Props) {
   const heaviest = Math.max(...gymPlates[props.unit]);
   return (
     <View style={styles.all} onLayout={({ nativeEvent }) => setRoom(Math.floor(nativeEvent.layout.width))}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View aria-hidden>
         <Barbell
           width={room}
           plates={plates.side.map((plate, i) => {

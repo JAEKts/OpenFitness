@@ -1,0 +1,16 @@
+# Has TalkBack, Android's screen reader, write down everything it says. That's in its settings for developers.
+# scripts/one-day-aloud.sh opens those settings first.
+appId: com.google.android.marvin.talkback
+---
+- scrollUntilVisible:
+    element: Advanced settings
+- tapOn: Advanced settings
+- scrollUntilVisible:
+    element: Developer settings
+- tapOn: Developer settings
+- tapOn: Display speech output
+- scrollUntilVisible:
+    element: Log output level
+- tapOn: Log output level
+- tapOn: VERBOSE
+- tapOn: Yes, enable verbose logging

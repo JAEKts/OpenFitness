@@ -1,0 +1,12 @@
+# A month of data, and a workout from it that's going on again.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: month-of-data.yaml
+- tapOn: Workouts(, tab.*)?
+- tapOn: History
+- tapOn:
+    text: .*Deadlift \(Barbell\).*
+    index: 0
+- tapOn: Workout options
+- tapOn: Do it again
+- assertVisible: 'Each side: .*'

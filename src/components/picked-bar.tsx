@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { type IconName, Txt } from '@/components/ui';
+import { Icon, type IconName, Txt } from '@/components/ui';
 import { removeEntry, restoreEntry } from '@/db/diary';
 import { openPage } from '@/lib/open-page';
 import { foodsText } from '@/lib/portions';
@@ -78,7 +77,7 @@ function Action({ icon, label, spoken, onPress }: ActionProps) {
       accessibilityLabel={spoken}
       onPress={onPress}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-      <Ionicons name={icon} size={24} color={theme.ink} />
+      <Icon name={icon} size={24} color={theme.ink} />
       <Txt kind="small" numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.label}>
         {label}
       </Txt>

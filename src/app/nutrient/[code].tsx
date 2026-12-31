@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -43,7 +43,7 @@ export default function NutrientPage() {
     ({ db, ref }) => {
       const need = dayNeeds(db, day).get(code);
       return {
-        nutrient: allNutrients(db).find((one) => one.code === code)!,
+        nutrient: allNutrients(db).find((one) => one.code === code),
         total: nutrientsOn(db, [day]).get(code),
         need,
         sources: nutrientSources(db, day, code),
@@ -54,6 +54,8 @@ export default function NutrientPage() {
     },
     [code, day],
   );
+  if (!nutrient) return <Redirect href="/nutrients" />;
+
   const { name, unit } = nutrient;
   const known = sources.filter(({ amount }) => amount !== null && amount > 0);
   const unknown = sources.filter(({ amount }) => amount === null);
@@ -69,7 +71,7 @@ export default function NutrientPage() {
         <Section title="Where it’s from">
           <View>
             {shown.map((source) => (
-              <View key={source.id} style={styles.line}>
+              <View key={source.id} accessible style={styles.line}>
                 <Txt style={styles.grow}>{source.name}</Txt>
                 <Txt style={styles.number}>
                   {showNutrient(source.amount!, unit)}

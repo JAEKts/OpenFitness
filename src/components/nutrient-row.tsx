@@ -48,13 +48,9 @@ export function NutrientRow({ nutrient, total, need, onPress }: Props) {
   const share = target ? Math.min(1, amount / target) : 0;
   const colour = state === 'over' ? theme.problem : state === 'enough' ? theme.green : theme.ink;
 
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityLabel={`${name}, ${words.join(', ')}`}
-      disabled={!onPress}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+  const label = `${name}, ${words.join(', ')}`;
+  const line = (
+    <>
       <View style={styles.line}>
         <Txt style={styles.name}>{name}</Txt>
         <Txt style={[styles.amount, state === 'over' && { color: theme.problem }]}>
@@ -69,7 +65,20 @@ export function NutrientRow({ nutrient, total, need, onPress }: Props) {
           <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: colour }]} />
         </View>
       )}
+    </>
+  );
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      {line}
     </Pressable>
+  ) : (
+    <View accessible accessibilityLabel={label} style={styles.row}>
+      {line}
+    </View>
   );
 }
 

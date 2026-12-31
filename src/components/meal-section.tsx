@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { actionWidth, SectionHead } from '@/components/section-head';
-import { Button, Rule, Txt } from '@/components/ui';
+import { Button, Icon, Rule, Txt } from '@/components/ui';
 import { addTotals, type Entry } from '@/db/diary';
 import { later, type Meal, mealInText } from '@/db/meals';
 import { showTime } from '@/lib/clock';
@@ -102,17 +101,13 @@ function EntryRow({ entry, isPicked, onToggle }: { entry: Entry; isPicked: boole
           <Txt kind="small" quiet style={styles.shrink}>
             {detail}
           </Txt>
-          {repeats === 1 && <Ionicons name="repeat" size={15} color={theme.quiet} />}
+          {repeats === 1 && <Icon name="repeat" size={15} color={theme.quiet} />}
         </View>
       </View>
       <Txt style={styles.number}>{kcal === null ? '–' : showNumber(kcal)}</Txt>
       <View style={styles.action}>
         {isPicked !== null && (
-          <Ionicons
-            name={isPicked ? 'checkbox' : 'square-outline'}
-            size={24}
-            color={isPicked ? theme.ink : theme.quiet}
-          />
+          <Icon name={isPicked ? 'checkbox' : 'square-outline'} size={24} color={isPicked ? theme.ink : theme.quiet} />
         )}
       </View>
     </Pressable>

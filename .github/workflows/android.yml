@@ -15,7 +15,7 @@ on:
       - LICENSE
       - docs/**
       - .maestro/**
-      - scripts/one-day*.sh
+      - scripts/one-day*
       - .github/workflows/virtual-*.yml
       - .github/workflows/health-records.yml
   pull_request:

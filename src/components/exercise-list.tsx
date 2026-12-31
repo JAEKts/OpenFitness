@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { SearchBox, useTopOfList } from '@/components/search-box';
 import { Sheet } from '@/components/sheet';
-import { Button, CheckRow, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, Icon, Rule, Txt } from '@/components/ui';
 import type { Exercise } from '@/db/exercises';
 import { allExercises } from '@/db/exercises';
 import { changeSettings } from '@/db/settings';
@@ -165,7 +164,7 @@ function Chip({ label, on, opens = false, onPress }: ChipProps) {
       <Text maxFontSizeMultiplier={1.4} style={[styles.chipLabel, { color: colour }]}>
         {label}
       </Text>
-      {opens && <Ionicons name="chevron-down" size={16} color={colour} />}
+      {opens && <Icon name="chevron-down" size={16} color={colour} />}
     </Pressable>
   );
 }
@@ -196,7 +195,7 @@ function ExerciseRow({ exercise, chosen, onPress }: RowProps) {
         </Txt>
       )}
       {chosen !== undefined && (
-        <Ionicons
+        <Icon
           name={chosen ? 'checkmark-circle' : 'add-circle-outline'}
           size={26}
           color={chosen ? theme.ink : theme.quiet}

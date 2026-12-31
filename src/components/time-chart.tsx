@@ -151,7 +151,7 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
         onResponderRelease={end}
         onResponderTerminate={stop}>
         {/* The children let touches through, so positions are always counted from this view. */}
-        <View style={styles.untouched}>
+        <View aria-hidden style={styles.untouched}>
           {rows.map((row) => (
             <ChartRow
               key={row.title}

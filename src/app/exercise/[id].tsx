@@ -108,12 +108,12 @@ export default function ExercisePage() {
 
       {best && (
         <View style={styles.section}>
-          <View style={styles.line}>
+          <View accessible style={styles.line}>
             <Txt style={styles.grow}>{tracking === 'duration' ? 'Longest' : 'Best set'}</Txt>
             <Big size={20}>{showSet(tracking, best, units)}</Big>
           </View>
           {strongest > 0 && (
-            <View style={styles.line}>
+            <View accessible style={styles.line}>
               <Txt style={styles.grow}>Estimated one-rep max</Txt>
               <Big size={20}>
                 {showNumber(strongest)} {units.weight}
@@ -150,7 +150,7 @@ export default function ExercisePage() {
             Your best by reps
           </Txt>
           {byReps.map(({ from, reps, weight, day }) => (
-            <View key={reps} style={styles.record}>
+            <View key={reps} accessible style={styles.record}>
               <Txt style={{ minWidth: 82 * zoom }}>
                 {from === reps ? (reps === 1 ? '1 rep' : `${reps} reps`) : `${from}–${reps} reps`}
               </Txt>
@@ -198,7 +198,7 @@ export default function ExercisePage() {
             How to do it
           </Txt>
           {instructions.split('\n').map((step, i) => (
-            <View key={i} style={styles.step}>
+            <View key={i} accessible style={styles.step}>
               <Txt quiet style={styles.number}>
                 {i + 1}
               </Txt>

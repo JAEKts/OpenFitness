@@ -37,14 +37,14 @@ export function NeedForm({ nutrient, need, usual, day }: Props) {
       <View style={styles.line}>
         <Txt style={styles.grow}>At least</Txt>
         <NumberBox label={`At least, in ${unit}`} value={min} onChange={setMin} style={styles.box} />
-        <Txt quiet style={styles.unit}>
+        <Txt aria-hidden quiet style={styles.unit}>
           {unit}
         </Txt>
       </View>
       <View style={styles.line}>
         <Txt style={styles.grow}>At most</Txt>
         <NumberBox label={`At most, in ${unit}`} value={max} onChange={setMax} style={styles.box} />
-        <Txt quiet style={styles.unit}>
+        <Txt aria-hidden quiet style={styles.unit}>
           {unit}
         </Txt>
       </View>

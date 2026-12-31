@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { actionWidth } from '@/components/section-head';
-import { Rule, Txt } from '@/components/ui';
+import { Icon, Rule, Txt } from '@/components/ui';
 import { getAbout, getWeightUnit } from '@/db/profile';
 import { addWater, removeWater, waterOn } from '@/db/water';
 import type { Day } from '@/lib/dates';
@@ -64,7 +63,7 @@ export function TodaysWater({ day }: { day: Day }) {
           hitSlop={{ left: 12, right: 12 }}
           onPress={add}
           style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-          <Ionicons name="add" size={24} color={theme.ink} />
+          <Icon name="add" size={24} color={theme.ink} />
         </Pressable>
       </View>
       <Rule />

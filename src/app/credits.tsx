@@ -1,7 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Header, Icon, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { foodCount } from '@/db/foods';
 import { showNumber } from '@/lib/numbers';
 import { openFoodFacts } from '@/lib/open-food-facts';
@@ -56,9 +55,9 @@ export default function Credits() {
         </Txt>
         <Txt kind="small" quiet>
           This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief Institute, Inc.
-          and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under the
-          license at http://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute,
-          Inc. UCUM is copyright © Regenstrief Institute, Inc. and available under the license at
+          and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under
+          the license at http://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief
+          Institute, Inc. UCUM is copyright © Regenstrief Institute, Inc. and available under the license at
           https://ucum.org/license.
         </Txt>
       </View>
@@ -85,7 +84,7 @@ export default function Credits() {
                   {license}
                 </Txt>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={theme.quiet} />
+              <Icon name="chevron-forward" size={20} color={theme.quiet} />
             </Pressable>
           </View>
         );

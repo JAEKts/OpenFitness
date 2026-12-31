@@ -141,7 +141,7 @@ export default function AboutYou() {
           onNext={() => heightBox.current?.focus()}
           style={styles.box}
         />
-        <Txt quiet style={styles.unit}>
+        <Txt aria-hidden quiet style={styles.unit}>
           years
         </Txt>
       </Field>
@@ -170,7 +170,7 @@ export default function AboutYou() {
           onChange={setWeight}
           style={styles.box}
         />
-        <Txt quiet style={styles.unit}>
+        <Txt aria-hidden quiet style={styles.unit}>
           {unit}
         </Txt>
       </Field>
@@ -205,7 +205,7 @@ function HeightBoxes({ unit, cm, onChange, first, onNext }: HeightProps) {
           onNext={onNext}
           style={styles.box}
         />
-        <Txt quiet style={styles.unit}>
+        <Txt aria-hidden quiet style={styles.unit}>
           cm
         </Txt>
       </>
@@ -227,7 +227,9 @@ function HeightBoxes({ unit, cm, onChange, first, onNext }: HeightProps) {
         onNext={() => inchesBox.current?.focus()}
         style={styles.small}
       />
-      <Txt quiet>ft</Txt>
+      <Txt aria-hidden quiet>
+        ft
+      </Txt>
       <NumberBox
         ref={inchesBox}
         kind="whole"
@@ -237,7 +239,7 @@ function HeightBoxes({ unit, cm, onChange, first, onNext }: HeightProps) {
         onNext={onNext}
         style={styles.small}
       />
-      <Txt quiet style={styles.unit}>
+      <Txt aria-hidden quiet style={styles.unit}>
         in
       </Txt>
     </>

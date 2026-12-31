@@ -29,7 +29,9 @@ export function RepRange({ range, onChange }: Props) {
         onChange={(value) => change([value, to])}
         style={styles.box}
       />
-      <Txt quiet>to</Txt>
+      <Txt aria-hidden quiet>
+        to
+      </Txt>
       <NumberBox
         kind="whole"
         label="Most reps to aim for"

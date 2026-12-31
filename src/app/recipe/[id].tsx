@@ -60,7 +60,7 @@ export default function RecipePage() {
         </Txt>
       ) : (
         <>
-          <View style={styles.energy}>
+          <View accessible style={styles.energy}>
             <Big size={40}>
               {macros.kcal === null ? '–' : showNumber(macros.kcal)}
               {totals.kcal.atLeast && '+'}
@@ -140,7 +140,7 @@ export default function RecipePage() {
                 onLeftEmpty={() => save(({ db }) => setCookedWeight(db, id, null, today()))}
                 style={styles.box}
               />
-              <Txt quiet style={styles.unit}>
+              <Txt aria-hidden quiet style={styles.unit}>
                 g
               </Txt>
             </View>

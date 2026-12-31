@@ -78,7 +78,9 @@ Pushing to `main` starts [the build](../.github/workflows/android.yml). GitHub r
 
 ### Try a change first
 
-In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](../.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports files from Strong and Hevy](../.maestro/bring-your-data.yaml) and restores a saved copy, [finds food by its name](../.maestro/food-search.yaml), [scans a barcode, types in a label and makes a recipe](../.maestro/packaged-food.yaml), [goes through a month of charts](../.maestro/progress.yaml) and [exports it](../.maestro/export.yaml), [sets up training days, meals and a superset](../.maestro/your-own-way.yaml), [adds food with the plus button and takes things back](../.maestro/quick-add.yaml), and [closes the app during a rest](../.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts three virtual Android phones with no Google services and uses the app on them, which takes about 25 minutes. Every file in [`.maestro`](../.maestro) is one test, and starts with a line about what it does. [One of them](../.maestro/rest-timer.yaml) closes the app during a rest, to check that the phone still ends it. The phones save a picture of every step, at the bottom of the run's page. Use the branch menu there to try a branch before you merge it.
+
+"Listen to it with a screen reader" goes through the app with TalkBack, Android's own, and shows what it says on every page. Run it after you make a page or change what's on one, and read whether you'd find your way without the picture. It fails when a button has no name, a page doesn't start with its title, or going back leaves you somewhere else on it.
 
 "Check the health records", in the same place, runs HL7's own validator on [the FHIR files](fhir.md). Run it after you change them.
 
@@ -106,12 +108,17 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 | `src/db` | The database design and every query |
 | `src/lib` | Plain functions with no screens or database: dates, units, barcodes, search, wording |
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
-| `modules/rest-timer` | The phone's side of the rest timer, in Kotlin. The phone keeps the countdown going while the app sleeps |
-| `modules/app-window` | The app's picture in the list of recent apps, and the color of the phone's own buttons below the app |
-| `modules/barcode-camera` | The camera that reads barcodes, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader. It never saves a picture |
+| `modules/rest-timer` | The phone's side of the rest timer, in Kotlin like the other modules. The phone keeps the countdown going while the app sleeps |
+| `modules/reminders` | Shows the reminders, also when the app isn't running |
+| `modules/home-widget` | The widget for the home screen |
+| `modules/health-connect` | Shares with other health apps on the phone |
+| `modules/shared-text` | Takes in what other apps share, such as a workout from Strong or a link to a recipe |
+| `modules/app-window` | The app's picture in the list of recent apps, the color of the phone's own buttons below the app, and where a screen reader goes on when you come back to a page |
+| `modules/barcode-camera` | The camera that reads barcodes. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader. It never saves a picture |
+| `modules/photo-camera` | The camera for photos of yourself, with a timer. They stay in the app |
 | `docs` | This guide, how the numbers are worked out, every file format, and the README's pictures |
 | `data` | The everyday foods, each tied to an entry of USDA's. The exercise lists: the public one as it comes, and the common ones it lacks. Also the credits that are kept by hand |
-| `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the virtual phone test |
+| `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the tests on virtual phones |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database. `node tests/demo-data.ts` makes a month of made-up data to restore in the app, for trying the charts |
 | `.maestro` | What the virtual phone does with the app |
 

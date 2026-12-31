@@ -145,6 +145,11 @@ Take it with you whenever you like, for any days you pick and with a password if
   <img src="docs/pictures/summary-2.png" width="380" alt="Page two: training, other nutrients, and the foods with the most calories">
 </p>
 
+## Accessible
+
+- Large text, high contrast, and colors that are easier to tell apart
+- Every page tried with a screen reader
+
 ## Install
 
 Get the `.apk` from the [latest release](https://github.com/JAEKts/OpenFitness/releases/latest) and open it on your phone. You need Android 7 or newer, but no Google services.

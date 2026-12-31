@@ -34,7 +34,7 @@ export default function WeighIn() {
             autoFocus
             style={styles.box}
           />
-          <Txt kind="section" quiet>
+          <Txt aria-hidden kind="section" quiet>
             {unit}
           </Txt>
         </View>

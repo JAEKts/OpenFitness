@@ -22,7 +22,7 @@ export function BodyMap({ muscles, width }: Props) {
     return part === 0 ? resting : mix(resting, theme.green, 0.25 + 0.75 * part);
   };
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.both}>
+    <View aria-hidden style={styles.both}>
       {(Object.keys(views) as Side[]).map((side) => {
         const half = (
           <>

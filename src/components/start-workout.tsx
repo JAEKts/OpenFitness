@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Elapsed } from '@/components/elapsed';
 import { Sheet } from '@/components/sheet';
-import { Button, IconButton, LinkRow, Rule, Txt } from '@/components/ui';
+import { Button, Icon, IconButton, LinkRow, Rule, Txt } from '@/components/ui';
 import { getFolders, moveFolder, openFolder, removeFolder } from '@/db/folders';
 import { getUnits } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
@@ -110,7 +109,7 @@ export function StartWorkout() {
                   accessibilityLabel={`${folder.name}, ${count(inside.length)}`}
                   onPress={() => save(({ db }) => openFolder(db, folder.id, !folder.isOpen))}
                   style={({ pressed }) => [styles.folder, pressed && styles.pressed]}>
-                  <Ionicons name={folder.isOpen ? 'chevron-down' : 'chevron-forward'} size={20} color={theme.quiet} />
+                  <Icon name={folder.isOpen ? 'chevron-down' : 'chevron-forward'} size={20} color={theme.quiet} />
                   <Txt kind="section" style={styles.shrink}>
                     {folder.name}
                   </Txt>

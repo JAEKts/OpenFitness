@@ -1,8 +1,9 @@
-import { type ReactNode, useCallback, useEffect, useId, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, type TextInstance, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Big, IconButton, Txt } from '@/components/ui';
+import { readFrom } from '@/lib/screen-reader';
 import { gutter, useTheme } from '@/theme';
 
 /** The sheet that's on the screen, until it's completely gone. */
@@ -65,6 +66,11 @@ export function Sheet({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { isMine, pass } = useTurn(open);
+  const name = useRef<TextInstance>(null);
+  /** By itself, a screen reader starts with the X. The wait is until the sheet is in place. */
+  const startAtTitle = () => {
+    setTimeout(() => readFrom(name.current), 300);
+  };
   useEffect(() => {
     if (open) Keyboard.dismiss(); // it would stay in front of the sheet
   }, [open]);
@@ -80,6 +86,7 @@ export function Sheet({
       visible={open && (isMine || Platform.OS !== 'ios')}
       transparent
       animationType="fade"
+      onShow={startAtTitle}
       onRequestClose={onClose}
       onDismiss={pass}>
       <View style={styles.page}>
@@ -87,14 +94,14 @@ export function Sheet({
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={styles.shade} />
         <View style={[styles.sheet, { backgroundColor: theme.ground, paddingBottom: insets.bottom + 20 }]}>
           <View style={styles.head}>
-            <Big size={20} accessibilityRole="header" style={styles.title}>
+            <Big ref={name} size={20} accessibilityRole="header" style={styles.title}>
               {shown.title}
             </Big>
             <View style={styles.close}>
               <IconButton label="Close" icon="close" onPress={onClose} />
             </View>
           </View>
-          <ScrollView bounces={false} contentContainerStyle={styles.content}>
+          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             {shown.text !== undefined && <Txt quiet>{shown.text}</Txt>}
             <View style={styles.actions}>{shown.children}</View>
           </ScrollView>

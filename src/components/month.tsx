@@ -40,7 +40,7 @@ export function Month({ month, onChangeMonth, done, doneMeans, canChoose, chosen
           />
         </View>
       </View>
-      <View style={styles.week} importantForAccessibility="no-hide-descendants" aria-hidden>
+      <View aria-hidden style={styles.week}>
         {weekFrom(firstWeekday).map((weekday) => (
           <Txt key={weekday} kind="small" quiet style={styles.weekday}>
             {weekdayName(weekday, 'narrow')}

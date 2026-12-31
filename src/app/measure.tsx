@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
@@ -38,6 +38,8 @@ export default function MeasurePage() {
   const save = useSave();
   const { all, units } = useQuery(({ db }) => ({ all: getMeasurements(db, kind), units: getUnits(db) }), [kind]);
   const [changing, setChanging] = useState<Measurement | null>(null);
+  if (!(kind in measures)) return <Redirect href="/measurements" />;
+
   const length = lengthUnit(units.weight, units.height);
   const { name, sort, how } = measures[kind];
   const isPressure = sort === 'pressure';
@@ -163,7 +165,7 @@ function Entry({ kind, length, how, start, onSave }: EntryProps) {
         />
         {isPressure && (
           <>
-            <Txt kind="section" quiet>
+            <Txt aria-hidden kind="section" quiet>
               /
             </Txt>
             <NumberBox
@@ -180,7 +182,7 @@ function Entry({ kind, length, how, start, onSave }: EntryProps) {
             />
           </>
         )}
-        <Txt kind="section" quiet>
+        <Txt aria-hidden kind="section" quiet>
           {unit}
         </Txt>
       </View>

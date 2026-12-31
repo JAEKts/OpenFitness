@@ -136,7 +136,7 @@ A better name for an exercise goes in `scripts/exercise-names.ts`, and a missing
 
 Run `npm run credits` afterwards. It bundles the app, looks at what's in there, and lists each package with its license on the app's Credits page. The tests fail if you forget. What doesn't come from npm, such as Android's own libraries, is in `data/credits.json`.
 
-That page is also the place to look when `npm audit` reports something. A package that isn't on it isn't in the app, only in the tools that build it.
+That page is also the place to look when `npm audit` reports something. A package that isn't on it isn't in the app, only in the tools that build it, or in a part of another package that the app doesn't use.
 
 Expo Router asks for three animation libraries that this app doesn't use. `package.json` keeps them out of the phone builds, under `expo.autolinking.exclude`.
 

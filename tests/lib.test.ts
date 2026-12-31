@@ -9,8 +9,9 @@ import { editNumber, placeDigits, readClock, readNumber, showClock, showNumber }
 import { fromClock, fromTime, toClock, toTime } from '../src/lib/clock.ts';
 import { todayParts } from '../src/lib/parts.ts';
 import { glassOf, goalOf, showWater, toMl } from '../src/lib/water.ts';
-import { amountText, oneOf, stepQuantity, usualPortion } from '../src/lib/portions.ts';
-import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
+import { eaten, leftOf } from '../src/lib/left.ts';
+import { amountText, oneOf, shortAmount, stepQuantity, usualPortion } from '../src/lib/portions.ts';
+import { bestSet, oneRepMax, showSet } from '../src/lib/set-summary.ts';
 import { groups, isIn } from '../src/lib/muscles.ts';
 import { plain, singular, stem } from '../src/lib/text.ts';
 import { missingFrom, type Tracking } from '../src/lib/tracking.ts';
@@ -231,23 +232,58 @@ test('plus and minus step sensibly', () => {
   assert.deepEqual([up(100, true), up(114, true), down(114, true), down(10, true)], [110, 120, 110, 1]);
 });
 
-test('each kind of exercise sums up in one line', () => {
-  const base = { weight: null, weightUnit: null, reps: null, distance_m: null, duration_s: null, done: true };
-  const line = (tracking: Tracking, sets: object[], unit: 'kg' | 'lb' = 'kg') =>
-    summarise({ tracking, sets: sets.map((s) => ({ ...base, ...s })) }, unitsFor(unit));
+test('the best set is the heaviest with the most reps, or the longest', () => {
+  const base = { weight: null, weightUnit: null, reps: null, distance_m: null, duration_s: null };
+  const best = (tracking: Tracking, sets: object[], unit: 'kg' | 'lb' = 'kg') =>
+    showSet(
+      tracking,
+      bestSet(
+        tracking,
+        sets.map((set) => ({ ...base, ...set })),
+      )!,
+      unitsFor(unit),
+    );
   const kg = (weight: number, reps: number) => ({ weight, weightUnit: 'kg', reps });
-  assert.equal(line('weight_reps', [kg(100, 5), kg(100, 6), kg(90, 10)]), '3 sets, best 100 kg × 6');
-  assert.equal(line('weight_reps', [kg(100, 5)], 'lb'), '1 set, best 220.5 lb × 5');
-  assert.equal(
-    line('weight_reps', [kg(80, 5), { weight: 225, weightUnit: 'lb', reps: 3 }]),
-    '2 sets, best 102.1 kg × 3',
-  );
-  assert.equal(line('bodyweight_reps', [{ reps: 8 }, { reps: 10 }]), '2 sets, best 10 reps');
-  assert.equal(line('bodyweight_reps', [{ reps: 12 }, kg(10, 5)]), '2 sets, best +10 kg × 5');
-  assert.equal(line('duration', [{ duration_s: 60 }, { duration_s: 90 }]), '2 sets, longest 1:30');
-  assert.equal(line('distance_duration', [{ distance_m: 5000, duration_s: 1500 }]), '5 km in 25:00');
-  assert.equal(line('distance_duration', [{ duration_s: 1500 }]), '25:00');
-  assert.equal(line('weight_reps', [{ ...kg(100, 5), done: false }]), 'No sets ticked yet');
+  assert.equal(best('weight_reps', [kg(100, 5), kg(100, 6), kg(90, 10)]), '100 kg × 6');
+  assert.equal(best('weight_reps', [kg(100, 5)], 'lb'), '220.5 lb × 5');
+  assert.equal(best('weight_reps', [kg(80, 5), { weight: 225, weightUnit: 'lb', reps: 3 }]), '102.1 kg × 3');
+  assert.equal(best('bodyweight_reps', [{ reps: 8 }, { reps: 10 }]), '10 reps');
+  assert.equal(best('bodyweight_reps', [{ reps: 12 }, kg(10, 5)]), '+10 kg × 5');
+  assert.equal(best('duration', [{ duration_s: 60 }, { duration_s: 90 }]), '1:30');
+  assert.equal(best('distance_duration', [{ distance_m: 5000, duration_s: 1500 }]), '5 km in 25:00');
+});
+
+test('what’s left of a target, or how far over it you are', () => {
+  const words = (target: number, amount: number, atLeast = false) => {
+    const { number, word } = leftOf(target, { amount, atLeast });
+    return `${number} g ${word}`;
+  };
+  assert.equal(words(150, 40.4), '110 g left');
+  assert.equal(words(150, 150.3), '0 g left');
+  assert.equal(words(150, 188), '38 g over');
+  assert.equal(words(150, 40, true), '<110 g left', 'a food that doesn’t say how much it has can only make it less');
+  assert.equal(words(150, 188, true), '38+ g over');
+  assert.equal(words(150, 150, true), '0 g left');
+  assert.equal(leftOf(3400, { amount: 40, atLeast: true }).spoken, 'less than 3,360');
+  assert.deepEqual(eaten({ amount: 1234.5, atLeast: true }), { number: '1,234+', word: '', spoken: 'at least 1,234' });
+});
+
+test('beside a food’s name, its amount is a word or two', () => {
+  const amount = (
+    food: string,
+    portion: string | null,
+    quantity: number,
+    grams: number,
+    unit: 'g' | 'ml' | 'serving' = 'g',
+  ) => shortAmount(food, { portion, quantity, amount: grams, unit });
+  assert.equal(amount('Oatmeal, dry', null, 80, 80), '80 g');
+  assert.equal(amount('Whole milk', '1 cup', 1, 244), '1 cup');
+  assert.equal(amount('Apple', '1 medium', 2, 400), '2 medium');
+  assert.equal(amount('Banana', '1 banana', 1, 126), '1', 'its name is there already');
+  assert.equal(amount('Eggs, scrambled', '1 egg', 3, 150), '3');
+  assert.equal(amount('Grapes', 'Typical amount', 1, 126), '126 g');
+  assert.equal(amount('Cola', '1 can', 1.5, 532, 'ml'), '1.5 cans');
+  assert.equal(amount('Burger', null, 2, 2, 'serving'), '2 servings');
 });
 
 test('a set shows with its unit, or without one where a heading gives it', () => {

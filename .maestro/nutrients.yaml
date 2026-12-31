@@ -3,10 +3,7 @@
 appId: io.github.jaekts.openfitness
 ---
 - runFlow: steps/month-of-data.yaml
-- scrollUntilVisible:
-    element: All nutrients
-    centerElement: true
-- tapOn: All nutrients
+- tapOn: .* calories (left|over)
 - assertVisible: Fiber, .* of 38 grams.*
 - takeScreenshot: 101-nutrients
 
@@ -53,7 +50,7 @@ appId: io.github.jaekts.openfitness
     visible: Fiber, .* of 45 grams.*
     timeout: 20000
 - takeScreenshot: 106-on-today
-- tapOn: All nutrients
+- tapOn: .* calories (left|over)
 - scrollUntilVisible:
     element: Vitamin C, .*
     centerElement: true

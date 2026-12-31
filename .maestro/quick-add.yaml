@@ -1,5 +1,5 @@
-# The plus button on Today and its menu: the usual food in two taps, other food by its name, which is sorted
-# into meals later and taken back when it was a slip, a note and a weigh-in. Then another day from the
+# The plus button between the tabs and its menu: the usual food in two taps, other food by its name, which can be
+# sorted into meals later and taken back when it was a slip, a note and a weigh-in. Then another day from the
 # calendar, a workout you get back to from any page, and changes that would otherwise be lost.
 appId: io.github.jaekts.openfitness
 ---
@@ -18,10 +18,13 @@ appId: io.github.jaekts.openfitness
 - assertNotVisible: Added .* of .*
 
 # Anything else, with the keyboard up already. One tap logs what you had last time.
+# It goes to the meal that fits the time, unless you'd rather see about that later.
 - tapOn: Search foods
-- assertVisible: 'Meal: No meal yet'
+- assertVisible: 'Meal: (Breakfast|Lunch|Dinner|Snacks)'
 - takeScreenshot: 61c-search
-- runFlow: steps/close-keyboard.yaml
+- tapOn: 'Meal: .*'
+- tapOn: No meal yet, .* # and the keyboard is away again
+- assertVisible: 'Meal: No meal yet'
 - tapOn: Add .* of Trail mix
 - assertVisible: 'Added to today: Trail mix'
 - tapOn: Undo
@@ -120,6 +123,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Back
 - tapOn: Progress(, tab.*)?
 - assertVisible: Continue .*
+- assertVisible: Add to today # the plus is there on every tab
 - takeScreenshot: 68-way-back
 - tapOn: Continue .*
 - assertVisible: Set 1 options

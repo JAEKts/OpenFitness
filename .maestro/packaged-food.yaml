@@ -14,7 +14,10 @@ appId: io.github.jaekts.openfitness
 - scrollUntilVisible:
     element: Skip for now
 - tapOn: Skip for now
-- tapOn: Add food to lunch
+- tapOn: Add to today
+- tapOn: Search foods
+- tapOn: 'Meal: .*'
+- tapOn: Lunch
 
 # A can of cola, by its barcode. It's on the built-in list, so this works offline.
 - tapOn: Scan a barcode

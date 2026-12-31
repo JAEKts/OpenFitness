@@ -11,6 +11,8 @@ export const versions: Version[] = [
     name: '0.9',
     day: '2026-12-31',
     changes: [
+      'A calmer Today: what’s left of the day at the top, below it only what you logged, and every number once',
+      'The plus is between the tabs, so you can log from all four of them',
       'Your food, weight and measurements from Cronometer',
       'Recipes from a web page, or from a list of ingredients that you paste',
       'Workouts, food, weight and water for the other health apps on your phone, through Health Connect',

@@ -4,7 +4,7 @@ appId: io.github.jaekts.openfitness
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: .*of 2,850 kcal.*
+    visible: .* calories (left|over)
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: today
@@ -20,7 +20,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Back
 
 - tapOn: Add to today
-- assertVisible: Usual for dinner
+- assertVisible: For dinner
 - tapOn:
     text: Add .* of .*
     index: 0

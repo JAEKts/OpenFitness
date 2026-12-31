@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Icon } from '@/components/ui';
 import { useTheme } from '@/theme';
 
-/** The plus that stays in the corner of a page while the rest scrolls. */
+/** The plus between the tabs, for everything you can log. */
 export function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -11,18 +11,13 @@ export function AddButton({ label, onPress }: { label: string; onPress: () => vo
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: theme.ink, borderColor: theme.ground },
-        pressed && styles.pressed,
-      ]}>
-      <Icon name="add" size={32} color={theme.ground} />
+      style={({ pressed }) => [styles.button, { backgroundColor: theme.ink }, pressed && styles.pressed]}>
+      <Icon name="add" size={28} color={theme.ground} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // The border keeps it apart from what passes behind it.
-  button: { width: 56, height: 56, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  button: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.94 }] },
 });

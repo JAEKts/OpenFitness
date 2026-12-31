@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { goBack } from '@/lib/go-back';
 import { useReaderStart } from '@/lib/screen-reader';
-import { display, gutter, useTheme } from '@/theme';
+import { display, gutter, mostBigZoom, useTheme } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -70,7 +70,7 @@ export function Big({ size, style, ...props }: TextProps & { size: number; ref?:
   const theme = useTheme();
   return (
     <Text
-      maxFontSizeMultiplier={1.4}
+      maxFontSizeMultiplier={mostBigZoom}
       {...props}
       style={[styles.big, { fontSize: size, lineHeight: size * 1.2, color: theme.ink }, style]}
     />
@@ -439,13 +439,10 @@ export function Page({
   header,
   children,
   footer,
-  float,
   scroll = true,
 }: {
   header: ReactNode;
   children: ReactNode;
-  /** Stays in the bottom right corner, over the content. */
-  float?: ReactNode;
   /** Stays at the bottom, above the keyboard. */
   footer?: ReactNode;
   scroll?: boolean;
@@ -471,18 +468,13 @@ export function Page({
             {...boxInSight}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            contentContainerStyle={[styles.sides, { paddingBottom: insets.bottom + (float ? 96 : 32) }]}>
+            contentContainerStyle={[styles.sides, { paddingBottom: insets.bottom + 32 }]}>
             <ShowContext value={(view) => showOn(list.current, view)}>{children}</ShowContext>
           </ScrollView>
         ) : (
           children
         )}
         {footer}
-        {float && (
-          <View pointerEvents="box-none" style={styles.float}>
-            {float}
-          </View>
-        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -535,7 +527,6 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   titleButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 },
   shrink: { flexShrink: 1 },
-  float: { position: 'absolute', right: gutter, bottom: 16 },
   page: { flex: 1 },
   column: { flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' },
   sides: { paddingHorizontal: gutter },

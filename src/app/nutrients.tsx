@@ -98,6 +98,7 @@ export default function Nutrients() {
                   onPress={() => openPage({ pathname: '/nutrient/[code]', params: { code: String(code), day } })}
                 />
               ))}
+              {i === 0 && <LinkRow label="Your daily targets" onPress={() => openPage('/targets')} />}
             </View>
           </Section>
         </Fragment>

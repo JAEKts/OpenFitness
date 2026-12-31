@@ -14,7 +14,7 @@ import { gutter, tabBarHeight, useTheme, useZoom } from '@/theme';
 /** How long a line stays. Anyone who needs more time can set that in Android, under Accessibility. */
 const stays = { withUndo: 8000, onlyText: 4000 };
 
-/** Out of the way of what's at the bottom of each page: the tabs, the rest timer, Today's plus button. */
+/** Out of the way of what's at the bottom of each page: the tabs and the rest timer. */
 function usePlace() {
   const segments: string[] = useSegments();
   const { bottom } = useSafeAreaInsets();
@@ -31,7 +31,7 @@ function usePlace() {
       : 0;
   // The keyboard covers all of that.
   const above = useIsTyping() ? 0 : bottom + taken;
-  return { marginBottom: above + 16, paddingRight: gutter + (isToday ? 56 + 12 : 0) };
+  return { marginBottom: above + 16 };
 }
 
 /** What just happened, in a line at the bottom of the page. */
@@ -85,7 +85,7 @@ export function ToastBar() {
 
 const styles = StyleSheet.create({
   page: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'flex-end' },
-  place: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingLeft: gutter },
+  place: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: gutter },
   // The border keeps it apart from the dark buttons and numbers behind it.
   bar: {
     flexDirection: 'row',

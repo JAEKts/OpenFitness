@@ -41,23 +41,6 @@ export function bestSet<T extends Numbers>(tracking: Tracking, sets: T[]): T | u
   }, undefined);
 }
 
-/** One line for an exercise you've done: "3 sets, best 100 kg × 5". */
-export function summarise(
-  { tracking, sets }: { tracking: Tracking; sets: (Numbers & { done: boolean })[] },
-  units: Units,
-): string {
-  const done = sets.filter((set) => set.done);
-  if (done.length === 0) return 'No sets ticked yet';
-
-  if (tracking === 'distance_duration') {
-    const total = (field: 'distance_m' | 'duration_s') => done.reduce((sum, set) => sum + (set[field] ?? 0), 0);
-    return showSet(tracking, { ...done[0]!, distance_m: total('distance_m'), duration_s: total('duration_s') }, units);
-  }
-  const count = done.length === 1 ? '1 set' : `${done.length} sets`;
-  const best = showSet(tracking, bestSet(tracking, done)!, units);
-  return `${count}, ${tracking === 'duration' ? 'longest' : 'best'} ${best}`;
-}
-
 /** The most you could probably lift once, from the Epley formula. Past 12 reps it isn't reliable. */
 export function oneRepMax(weight: number, reps: number): number | null {
   if (weight <= 0 || reps < 1 || reps > 12) return null;

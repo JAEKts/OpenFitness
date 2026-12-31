@@ -41,5 +41,5 @@ appId: io.github.jaekts.openfitness
     commands:
       - launchApp
 - extendedWaitUntil:
-    visible: Breakfast.*
+    visible: .* calories (left|over)
     timeout: 30000

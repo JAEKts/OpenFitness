@@ -77,7 +77,7 @@ export default function Meals() {
           </>
         )}
       </Sheet>
-      <Txt quiet>Today shows them in this order.</Txt>
+      <Txt quiet>Today shows the ones with food in them, in this order.</Txt>
     </Page>
   );
 }

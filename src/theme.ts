@@ -12,6 +12,9 @@ export const useTheme = (): Theme => useContext(ThemeContext);
 /** Numbers and titles are set in Archivo Black, close to the lettering cast into plates. */
 export const display = 'ArchivoBlack';
 
+/** Those are large to begin with, so they grow less than other text. */
+export const mostBigZoom = 1.4;
+
 /** Space at the sides of every page. The loaded bar deliberately runs through it. */
 export const gutter = 20;
 

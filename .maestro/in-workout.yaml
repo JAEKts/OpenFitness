@@ -95,10 +95,8 @@ appId: io.github.jaekts.openfitness
 
 # A plank that wasn't logged yesterday
 - tapOn: Day before
-- scrollUntilVisible:
-    element: Log a workout
-    centerElement: true
-- tapOn: Log a workout
+- tapOn: Add to yesterday
+- tapOn: Workout
 - takeScreenshot: 117-past-workout
 - tapOn: Empty workout
 - tapOn: Add exercises

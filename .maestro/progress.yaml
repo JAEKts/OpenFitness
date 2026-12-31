@@ -16,9 +16,14 @@ appId: io.github.jaekts.openfitness
 - scrollUntilVisible:
     element: Use .* kcal a day
 - tapOn: Use .* kcal a day
-- assertVisible: Breakfast.*
+- assertVisible: .* calories (left|over)
 - assertNotVisible: Your four-week check is ready
-- assertNotVisible: .*of 3,400 kcal.*
+# What's behind the numbers, with the new target
+- tapOn: .* calories (left|over)
+- assertVisible: Calories, .*, of 3,[0-9]{3} calories.*
+- assertNotVisible: Calories, .*, of 3,400 calories.*
+- assertVisible: Your daily targets
+- tapOn: Back
 
 # Hold and drag along the timeline, and go back to the latest
 - tapOn: Progress(, tab.*)?

@@ -11,7 +11,7 @@ appId: io.github.jaekts.openfitness
 - longPressOn: Trail mix, .*
 - assertVisible: 1 food
 - takeScreenshot: 131-picking
-- tapOn: Lunch, .*
+- tapOn: (.*\. )?Pick all of lunch
 - assertVisible: '[2-9] foods'
 - tapOn: Copy to another day or meal
 - tapOn: Dinner
@@ -24,7 +24,7 @@ appId: io.github.jaekts.openfitness
 
 # Save the same foods, to log them together
 - scrollUntilVisible:
-    element: Breakfast, .*
+    element: (.*\. )?Add food to breakfast
     direction: UP
     centerElement: true
 - longPressOn:

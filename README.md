@@ -19,7 +19,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/today-dark.png">
-    <img src="docs/pictures/today.png" width="264" alt="Today: calories, protein, carbs and fat so far, then the meals">
+    <img src="docs/pictures/today.png" width="264" alt="Today: the calories, protein, carbs and fat that are left, then the meals">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/workout-dark.png">

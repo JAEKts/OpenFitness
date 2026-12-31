@@ -39,7 +39,7 @@ Some nutrients have a limit. Most of those are from the same tables. Vitamin E, 
 
 You can set your own for each of them. It counts from that day on.
 
-A number with a plus means there's more: one of the foods doesn't say how much it has. USDA lists about 65 nutrients for most everyday foods, but a US label only has 15. An average leaves out today and the days that look wrong, the way the burn estimate does.
+A number with a plus means there's more: one of the foods doesn't say how much it has. What's left of a target is then less than it says, as in "<300 left". USDA lists about 65 nutrients for most everyday foods, but a US label only has 15. An average leaves out today and the days that look wrong, the way the burn estimate does.
 
 "Foods with a lot of it" are the everyday foods with the most of a nutrient for their calories, in a portion of about 100 g.
 

@@ -8,12 +8,13 @@ type Props = {
   value?: string | null;
   /** The value with its unit, for screen readers. */
   spoken?: string;
-  icon: IconName;
+  icon?: IconName;
+  /** What a tap does, for screen readers. */
   action: string;
   onPress: () => void;
 };
 
-/** The first line of a part of Today. The whole line is the button, so it's easy to hit. */
+/** The first line of a part of Today. All of it is a button. */
 export function SectionHead({ title, value, spoken, icon, action, onPress }: Props) {
   const theme = useTheme();
   return (
@@ -26,14 +27,16 @@ export function SectionHead({ title, value, spoken, icon, action, onPress }: Pro
         {title}
       </Txt>
       {value && <Big size={18}>{value}</Big>}
-      <View style={styles.action}>
-        <Icon name={icon} size={24} color={theme.ink} />
-      </View>
+      {icon && (
+        <View style={styles.action}>
+          <Icon name={icon} size={24} color={theme.ink} />
+        </View>
+      )}
     </Pressable>
   );
 }
 
-/** Empty on lines without a button, so every number on the page lines up in one column. */
+/** The column on the right for something to tap, on the lines that have it. */
 export const actionWidth = 28;
 
 const styles = StyleSheet.create({

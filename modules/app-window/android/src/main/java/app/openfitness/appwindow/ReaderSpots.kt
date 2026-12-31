@@ -7,6 +7,10 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import java.lang.ref.WeakReference
 
+/** Whether a screen reader is on. */
+private fun isReading(context: Context): Boolean =
+  (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager).isTouchExplorationEnabled
+
 /** Has a screen reader go on from this view, which it then says. False when it can't. */
 fun readFrom(view: View): Boolean =
   view.isShown && view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
@@ -16,6 +20,7 @@ fun readFrom(view: View): Boolean =
  * new one by itself. This waits for that, or it would be undone.
  */
 fun readFrom(view: View, page: View, tries: Int = 30) {
+  if (!isReading(page.context)) return
   if (findSpot(page) != null || tries == 0) {
     readFrom(view)
   } else {
@@ -40,8 +45,7 @@ class ReaderSpots {
   private val spots = ArrayDeque<Pair<String, WeakReference<View>?>>()
 
   fun keep(page: String, window: View) {
-    val phone = window.context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-    if (phone.isTouchExplorationEnabled) spots.addLast(page to findSpot(window)?.let { WeakReference(it) })
+    if (isReading(window.context)) spots.addLast(page to findSpot(window)?.let { WeakReference(it) })
   }
 
   fun take(page: String): View? {

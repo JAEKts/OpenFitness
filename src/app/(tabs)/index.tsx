@@ -1,11 +1,9 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
-import { AddButton } from '@/components/add-button';
-import { AddMenu } from '@/components/add-menu';
 import { Goals } from '@/components/goals';
-import { MacroRow } from '@/components/macro-row';
+import { workoutTotals } from '@/components/history';
 import { MealSection } from '@/components/meal-section';
 import { PickDay } from '@/components/pick-day';
 import { PickedBar } from '@/components/picked-bar';
@@ -13,22 +11,20 @@ import { SectionHead } from '@/components/section-head';
 import { Sheet } from '@/components/sheet';
 import { TodaysNutrients } from '@/components/todays-nutrients';
 import { TodaysWater } from '@/components/todays-water';
-import { Big, Button, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { checkIsReady } from '@/db/burn';
 import { addTotals, getEntries, lastDayWithFood } from '@/db/diary';
+import { records } from '@/db/history';
 import { getMeals } from '@/db/meals';
 import { getNote } from '@/db/notes';
 import { getNetCarbs, getUnits, needsSetup } from '@/db/profile';
-import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getDayTargets, setTrains } from '@/db/training-plan';
-import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
-import { addDays, type Day, dayInText, dayLabel, duration, today } from '@/lib/dates';
+import { hasWorkouts, type WorkoutSummary, workoutsOn } from '@/db/workouts';
+import { addDays, dayLabel, today } from '@/lib/dates';
 import { buzz } from '@/lib/feedback';
-import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { foodsText } from '@/lib/portions';
-import { summarise } from '@/lib/set-summary';
 import { type TodayPart, todayParts } from '@/lib/parts';
 import { showWeight, type Units } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
@@ -39,23 +35,25 @@ export default function Today() {
   const { day, isToday, setDay, openDay, opened } = useLogTarget();
   const save = useSave();
   const settings = useSettings();
-  const { isNew, meals, entries, workouts, weighIn, note, units, targets, trains, net, checkReady, canCopy } = useQuery(
+  const { isNew, meals, entries, workouts, weighIn, note, units, targets, trains, net, checkReady, hasMore } = useQuery(
     ({ db }) => ({
       isNew: needsSetup(db),
       meals: getMeals(db, day),
       entries: getEntries(db, day),
-      workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, 'workout', workout.id) })),
+      workouts: workoutsOn(db, day).map((workout) => ({
+        ...workout,
+        beaten: records(db, workout.id).get(workout.id)?.size ?? 0,
+      })),
       weighIn: getWeighIn(db, day),
       note: getNote(db, day),
       units: getUnits(db),
       ...getDayTargets(db, day),
       net: getNetCarbs(db),
       checkReady: isToday && checkIsReady(db, day),
-      canCopy: lastDayWithFood(db, day) !== null,
+      hasMore: lastDayWithFood(db, day) !== null || hasWorkouts(db),
     }),
     [day],
   );
-  const [isAdding, setAdding] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const [isPicking, setPicking] = useState(false);
   /** The foods that are picked to copy, move or remove together. Null while nobody is picking. */
@@ -76,40 +74,30 @@ export default function Today() {
     setChosen(ids.length > 0 ? ids : null);
   }
   const totals = addTotals(entries, net);
+  const isFirst = !hasMore && entries.length === 0 && weighIn === null && note === null;
 
   if (isNew) return <Redirect href="/setup" />;
 
   const parts: Record<TodayPart, ReactNode> = {
     nutrients: <TodaysNutrients day={day} />,
     water: <TodaysWater day={day} />,
-    meals: (
-      <>
-        {meals.map((meal) => (
-          <MealSection
-            key={meal.id}
-            meal={meal}
-            entries={entries.filter((entry) => entry.mealId === meal.id)}
-            picked={picked}
-            onPick={pick}
-          />
-        ))}
-        {entries.length === 0 && canCopy && (
-          <>
-            <LinkRow label="Copy from another day" onPress={() => openPage('/pick-foods')} />
-            <Rule />
-          </>
-        )}
-      </>
+    meals: meals.map((meal) => {
+      const foods = entries.filter((entry) => entry.mealId === meal.id);
+      return (
+        foods.length > 0 && <MealSection key={meal.id} meal={meal} entries={foods} picked={picked} onPick={pick} />
+      );
+    }),
+    // One that's still going on is in the bar at the bottom.
+    workout: workouts.map(
+      (workout) => workout.finishedAt !== null && <DoneWorkout key={workout.id} workout={workout} units={units} />,
     ),
-    workout: <WorkoutSection workouts={workouts} units={units} day={day} isToday={isToday} />,
-    weight: (
+    weight: weighIn && (
       <>
         <View style={styles.section}>
           <SectionHead
             title="Body weight"
-            value={weighIn && showWeight(weighIn.value, weighIn.unit, units.weight)}
-            icon={weighIn ? 'create-outline' : 'add'}
-            action={weighIn ? 'Change body weight' : 'Weigh in'}
+            value={showWeight(weighIn.value, weighIn.unit, units.weight)}
+            action="Change body weight"
             onPress={() => openPage('/weigh-in')}
           />
         </View>
@@ -119,7 +107,7 @@ export default function Today() {
     note: note !== null && (
       <>
         <View style={styles.section}>
-          <SectionHead title="Note" icon="create-outline" action="Change your note" onPress={() => openPage('/note')} />
+          <SectionHead title="Note" action="Change your note" onPress={() => openPage('/note')} />
           <Txt style={styles.note}>{note}</Txt>
         </View>
         <Rule />
@@ -145,40 +133,25 @@ export default function Today() {
             <IconButton label="Settings" icon="settings-outline" onPress={() => openPage('/settings')} />
           </Header>
         )
-      }
-      float={!picked && <AddButton label={`Add to ${dayInText(day)}`} onPress={() => setAdding(true)} />}>
+      }>
       {!isToday && <Button look="plain" label="Go to today" onPress={() => openDay(today())} />}
-      {targets ? (
-        <>
-          <Goals totals={totals} targets={targets} net={net} />
-          {trains !== null && (
-            <Button
-              look="plain"
-              icon={trains ? 'barbell-outline' : 'cafe-outline'}
-              label={trains ? 'Training day' : 'Rest day'}
-              onPress={() => setAsking(true)}
-            />
-          )}
-        </>
+      <Goals day={day} totals={totals} targets={targets} net={net} />
+      {targets === null ? (
+        <Button
+          look="plain"
+          icon="calculator-outline"
+          label="Work out your calories"
+          onPress={() => openPage('/setup')}
+        />
       ) : (
-        <>
-          <View style={styles.energy}>
-            <Big size={52}>
-              {showNumber(totals.kcal.amount)}
-              {totals.kcal.atLeast && '+'}
-            </Big>
-            <Txt kind="section" quiet>
-              kcal
-            </Txt>
-          </View>
-          <MacroRow totals={totals} net={net} />
+        trains !== null && (
           <Button
             look="plain"
-            icon="calculator-outline"
-            label="Work out your calories"
-            onPress={() => openPage('/setup')}
+            icon={trains ? 'barbell-outline' : 'cafe-outline'}
+            label={trains ? 'Training day' : 'Rest day'}
+            onPress={() => setAsking(true)}
           />
-        </>
+        )
       )}
 
       <View style={styles.sections}>
@@ -191,8 +164,12 @@ export default function Today() {
         {todayParts.shown(settings.todayParts).map((part) => (
           <Fragment key={part}>{parts[part]}</Fragment>
         ))}
+        {isFirst && (
+          <Txt quiet style={styles.first}>
+            Nothing here yet. The plus adds food, workouts, your weight and more.
+          </Txt>
+        )}
       </View>
-      <AddMenu open={isAdding} onClose={() => setAdding(false)} />
       <PickDay
         open={isPicking}
         onClose={() => setPicking(false)}
@@ -227,74 +204,28 @@ export default function Today() {
   );
 }
 
-type Props = {
-  workouts: (WorkoutSummary & { done: LoggedExercise[] })[];
-  units: Units;
-  day: Day;
-  isToday: boolean;
-};
+type DoneProps = { workout: WorkoutSummary & { beaten: number }; units: Units };
 
-function WorkoutSection({ workouts, units, day, isToday }: Props) {
-  const running = workouts.some((workout) => workout.finishedAt === null);
+function DoneWorkout({ workout, units }: DoneProps) {
   return (
     <>
-      <View style={styles.section}>
-        {!running && (
-          <SectionHead
-            title="Workout"
-            icon="add"
-            action={isToday ? 'Start workout' : 'Log a workout'}
-            onPress={() =>
-              isToday
-                ? router.navigate({ pathname: '/workouts', params: { view: 'start' } })
-                : openPage({ pathname: '/past-workout', params: { day } })
-            }
-          />
-        )}
-        {workouts.map((workout) => (
-          <Pressable
-            key={workout.id}
-            accessibilityRole="button"
-            onPress={() => openPage({ pathname: '/workout/[id]', params: { id: workout.id } })}
-            style={({ pressed }) => [styles.workout, pressed && styles.pressed]}>
-            <View style={styles.line}>
-              <Txt kind="section" style={styles.grow}>
-                {workout.name}
-              </Txt>
-              <Txt quiet>
-                {workout.finishedAt === null ? 'In progress' : duration(workout.startedAt, workout.finishedAt)}
-              </Txt>
-            </View>
-            {workout.done.map((exercise) => (
-              <View key={exercise.id}>
-                <Txt>{exercise.name}</Txt>
-                <Txt kind="small" quiet>
-                  {summarise(exercise, units)}
-                </Txt>
-              </View>
-            ))}
-          </Pressable>
-        ))}
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => openPage({ pathname: '/workout/[id]', params: { id: workout.id } })}
+        style={({ pressed }) => [styles.workout, pressed && styles.pressed]}>
+        <Txt kind="section">{workout.name}</Txt>
+        <Txt quiet>{workoutTotals(workout, workout.beaten, units)}</Txt>
+      </Pressable>
       <Rule />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  energy: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    columnGap: 8,
-    marginTop: 4,
-    marginBottom: 10,
-  },
   sections: { marginTop: 10 },
   section: { paddingVertical: 4 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  grow: { flex: 1 },
-  workout: { gap: 8, paddingVertical: 10 },
+  workout: { gap: 2, paddingVertical: 12 },
+  first: { paddingTop: 8 },
   note: { paddingBottom: 10 },
   pressed: { opacity: 0.6 },
 });

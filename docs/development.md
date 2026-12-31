@@ -125,7 +125,7 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 Three rules keep the data trustworthy:
 
 - **Never edit a migration that has shipped.** Add a new step to the end of `src/db/schema.ts`.
-- **No value means unknown, not zero.** Totals then show a plus sign, as in "120+ g".
+- **No value means unknown, not zero.** Totals then show a plus sign, as in "120+ g", and what's left of a target says "<30 g".
 - **Foods are copied, not linked.** The first time you log one, it moves into your own database, so a new food list never changes old days. Changing a food makes a new version of it, for the same reason.
 
 ## Fix a food or exercise

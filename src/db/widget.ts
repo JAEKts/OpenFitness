@@ -1,7 +1,7 @@
 import { barbellEnd, halfBar, type Shape } from '../lib/barbell-art.ts';
 import { addDays, type Day } from '../lib/dates.ts';
+import { eaten, leftOf } from '../lib/left.ts';
 import { macroColour, macroName, macros } from '../lib/macros.ts';
-import { showNumber } from '../lib/numbers.ts';
 import { shades, type Theme } from '../lib/palette.ts';
 import { addTotals, getEntries } from './diary.ts';
 import { getNetCarbs } from './profile.ts';
@@ -42,8 +42,7 @@ export function widgetData(db: Db, today: Day, looks: Looks): WidgetData {
     const day = addDays(today, i);
     const totals = addTotals(getEntries(db, day), net);
     const { targets } = getDayTargets(db, day);
-    const over = (left: number) => `${showNumber(Math.abs(left))} ${left < 0 ? 'g over' : 'g left'}`;
-    const kcalLeft = targets && Math.round(targets.kcal) - Math.round(totals.kcal.amount);
+    const kcal = targets ? leftOf(targets.kcal, totals.kcal) : eaten(totals.kcal);
     const barFor = (theme: Theme) =>
       place(
         barbellEnd(
@@ -58,14 +57,12 @@ export function widgetData(db: Db, today: Day, looks: Looks): WidgetData {
       );
     return {
       day,
-      kcal: showNumber(Math.abs(kcalLeft ?? totals.kcal.amount)),
-      text: kcalLeft === null ? 'kcal today' : kcalLeft < 0 ? 'kcal over' : 'kcal left',
-      macros: macros.map((macro) => ({
-        name: macroName(macro, net),
-        left: targets
-          ? over(Math.round(targets[macro]) - Math.round(totals[macro].amount))
-          : `${showNumber(totals[macro].amount)} g`,
-      })),
+      kcal: kcal.number,
+      text: `kcal ${kcal.word || 'today'}`,
+      macros: macros.map((macro) => {
+        const { number, word } = targets ? leftOf(targets[macro], totals[macro]) : eaten(totals[macro]);
+        return { name: macroName(macro, net), left: `${number} g ${word}`.trim() };
+      }),
       bar: { light: barFor(looks.light), dark: barFor(looks.dark) },
     };
   });

@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { NutrientRow } from '@/components/nutrient-row';
-import { LinkRow, Rule } from '@/components/ui';
+import { Rule } from '@/components/ui';
 import { allNutrients, dayNeeds, nutrientsOn } from '@/db/nutrients';
 import type { Day } from '@/lib/dates';
 import { placeOf } from '@/lib/nutrient-names';
@@ -10,7 +10,7 @@ import { pinned } from '@/lib/settings';
 import { useQuery } from '@/state/database';
 import { useSettings } from '@/state/settings';
 
-/** The nutrients that someone wants to see on Today, and the way to all of them. */
+/** The nutrients that someone wants to see on Today. All of them are behind the numbers above. */
 export function TodaysNutrients({ day }: { day: Day }) {
   const { onToday } = useSettings();
   const codes = pinned(onToday).sort((a, b) => placeOf(a) - placeOf(b));
@@ -27,22 +27,20 @@ export function TodaysNutrients({ day }: { day: Day }) {
     [day, onToday],
   );
 
+  if (shown.length === 0) return null;
   return (
     <>
-      {shown.length > 0 && (
-        <View>
-          {shown.map((nutrient) => (
-            <NutrientRow
-              key={nutrient.code}
-              nutrient={nutrient}
-              total={totals?.get(nutrient.code)}
-              need={needs?.get(nutrient.code)}
-              onPress={() => openPage({ pathname: '/nutrient/[code]', params: { code: String(nutrient.code), day } })}
-            />
-          ))}
-        </View>
-      )}
-      <LinkRow label="All nutrients" onPress={() => openPage({ pathname: '/nutrients', params: { day } })} />
+      <View>
+        {shown.map((nutrient) => (
+          <NutrientRow
+            key={nutrient.code}
+            nutrient={nutrient}
+            total={totals?.get(nutrient.code)}
+            need={needs?.get(nutrient.code)}
+            onPress={() => openPage({ pathname: '/nutrient/[code]', params: { code: String(nutrient.code), day } })}
+          />
+        ))}
+      </View>
       <Rule />
     </>
   );

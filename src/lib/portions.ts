@@ -54,11 +54,32 @@ export function usualPortion<T extends { name: string; amount: number }>(portion
 /** What a food is measured in. One with no known weight, such as a restaurant's burger, goes by the serving. */
 export type FoodUnit = 'g' | 'ml' | 'serving';
 
-/** What the diary shows under a food: "2 large (100 g)", "1 can (355 ml)", "2 servings", or just "150 g". */
+const weightText = (amount: number, unit: FoodUnit) => `${showNumber(amount, amount < 10 ? 1 : 0)} ${unit}`;
+
+/** How much of a food it is: "2 large (100 g)", "1 can (355 ml)", "2 servings", or just "150 g". */
 export function amountText(portion: string | null, quantity: number, amount: number, unit: FoodUnit): string {
   if (unit === 'serving') return portionText(portion ?? '1 serving', quantity);
-  const weight = `${showNumber(amount, amount < 10 ? 1 : 0)} ${unit}`;
+  const weight = weightText(amount, unit);
   return portion === null ? weight : `${portionText(portion, quantity)} (${weight})`;
+}
+
+/** The same in a word or two, beside the name of the food: "2 large", "150 g", and for one banana just "1". */
+export function shortAmount(
+  food: string,
+  { portion, quantity, amount, unit }: { portion: string | null; quantity: number; amount: number; unit: FoodUnit },
+): string {
+  if (unit !== 'serving' && (portion === null || portion === typicalAmount)) return weightText(amount, unit);
+  const thing = /^1 ([a-z]+)$/i.exec(portion ?? '')?.[1]?.toLowerCase();
+  if (
+    thing &&
+    food
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .map(singular)
+      .includes(thing)
+  )
+    return showNumber(quantity, 2);
+  return portionText(portion ?? '1 serving', quantity);
 }
 
 /** One press of plus or minus. Portions go by quarters below one and whole numbers above it. */

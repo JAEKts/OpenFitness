@@ -13,7 +13,7 @@ appId: io.github.jaekts.openfitness
 - scrollUntilVisible:
     element: Skip for now
 - tapOn: Skip for now
-- assertVisible: Breakfast
+- assertVisible: Nothing here yet.*
 
 - tapOn: Workouts
 - tapOn: Import from Strong or Hevy
@@ -145,7 +145,7 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 29-new-phone
 - tapOn: Restore it
 - extendedWaitUntil:
-    visible: Breakfast
+    visible: Add to today
     timeout: 20000
 - tapOn: Workouts
 - tapOn: History

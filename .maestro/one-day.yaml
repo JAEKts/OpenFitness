@@ -51,7 +51,7 @@ appId: io.github.jaekts.openfitness
 - scrollUntilVisible:
     element: Use 3,090 kcal a day
 - tapOn: Use 3,090 kcal a day
-- assertVisible: .*of 3,090 kcal.*
+- assertVisible: 3,090 calories left
 
 # The weight from the setup is today's weigh-in. The next one replaces it.
 - scrollUntilVisible:
@@ -82,10 +82,13 @@ appId: io.github.jaekts.openfitness
     element: Save targets
 - tapOn: Save targets
 - tapOn: Back
-- assertVisible: .*of 2,987 kcal.*
+- assertVisible: 2,987 calories left
 
 # Breakfast, from the real food list
-- tapOn: Add food to breakfast
+- tapOn: Add to today
+- tapOn: Search foods
+- tapOn: 'Meal: .*'
+- tapOn: Breakfast
 - tapOn: Search foods
 - inputText: egg
 - extendedWaitUntil:
@@ -99,7 +102,8 @@ appId: io.github.jaekts.openfitness
 - tapOn: Add to breakfast
 # It says so, and goes back to where you came from
 - assertVisible: 'Added to breakfast: Egg'
-- assertVisible: .*of 2,987 kcal.*
+- assertVisible: 2,[0-9]{3} calories left
+- assertNotVisible: 2,987 calories left
 - assertVisible: Egg, .*
 - extendedWaitUntil: # the message would be in front of the lines further down
     notVisible: Undo
@@ -165,20 +169,20 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 16-update-template
 - tapOn: Update template
 - scrollUntilVisible:
-    element: .*Bench Press \(Barbell\).*
+    element: Push, .*lifted.*
 - takeScreenshot: 17-workout-finished
 
 # Everything has to survive a restart
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: .*of 2,987 kcal.*
+    visible: 2,[0-9]{3} calories left
     timeout: 60000
 - assertVisible: Egg, .*
 - takeScreenshot: 18-after-restart
 - scrollUntilVisible:
     element: .*181 lb.*
-- assertVisible: .*Bench Press \(Barbell\).*
+- assertVisible: Push, .*lifted.*
 - tapOn: Workouts(, tab.*)?
 - tapOn: History
 - assertVisible: .*3 × Bench Press \(Barbell\).*

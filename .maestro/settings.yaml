@@ -80,7 +80,7 @@ appId: io.github.jaekts.openfitness
 # All of it is still there after a restart
 - launchApp
 - extendedWaitUntil:
-    visible: Breakfast.*
+    visible: .* calories (left|over)
     timeout: 60000
 - takeScreenshot: 98-restarted
 - tapOn: Settings

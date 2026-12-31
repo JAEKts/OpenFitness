@@ -9,7 +9,7 @@ import { todayNames, todayParts } from '@/lib/parts';
 import { useQuery, useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 
-/** What Today shows under the calories, and in what order. */
+/** What Today shows of what you logged, and in what order. */
 export default function TodaySettings() {
   const save = useSave();
   const { todayParts: setting, onToday } = useSettings();
@@ -24,12 +24,15 @@ export default function TodaySettings() {
 
   return (
     <Page header={<Header back title="Today" />}>
-      <Txt quiet>Your calories and macros are always at the top. Pick what comes below them, and in what order.</Txt>
+      <Txt quiet>
+        What’s left of your calories and macros is always at the top. Below that comes what you logged. Pick what you
+        want to see of it, and in what order.
+      </Txt>
       <PartsList
         names={todayNames}
         listed={todayParts.listed(setting)}
         shown={shown}
-        detail={{ note: 'On days that have one' }}
+        detail={{ nutrients: 'The ones you pick below' }}
         onChange={(parts) => save(({ db }) => changeSettings(db, { todayParts: todayParts.toSetting(parts) }))}
       />
       <Rule />

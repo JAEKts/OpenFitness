@@ -8,7 +8,7 @@ import { Icon, type IconName, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { addEntry, getEntries, lastDayWithFood, removeEntry } from '@/db/diary';
 import { type FoodResult, recentFoods, usualFoods } from '@/db/foods';
-import { getMeals, later, mealAt, mealInText } from '@/db/meals';
+import { getMeals, mealAt, mealInText } from '@/db/meals';
 import { getNote } from '@/db/notes';
 import { getWeightUnit } from '@/db/profile';
 import { currentWorkout } from '@/db/workouts';
@@ -24,7 +24,7 @@ import { useTheme } from '@/theme';
 
 type Props = { open: boolean; onClose: () => void };
 
-/** What Today's plus opens: the shortest way to everything you can log, without leaving the page. */
+/** What the plus opens: the shortest way to everything you can log, without leaving the page. */
 export function AddMenu({ open, onClose }: Props) {
   const { day } = useLogTarget();
   return (
@@ -45,22 +45,21 @@ function Choices({ onClose }: { onClose: () => void }) {
     ({ db }) => {
       const entries = getEntries(db, day);
       const meals = getMeals(db);
-      // By the clock today. On another day, it's most likely for a meal that's still empty.
-      const likely = isToday
-        ? mealAt(meals, new Date().getHours())
-        : meals.find(({ id }) => !entries.some(({ mealId }) => mealId === id))?.id;
-      const meal = meals.find(({ id }) => id === likely) ?? later;
+      // Food goes to the meal that fits the clock. On another day, that's the first one that's still empty.
+      const now = mealAt(meals, new Date().getHours());
+      const meal = isToday
+        ? meals.find(({ id }) => id === now)!
+        : (meals.find(({ id }) => !entries.some(({ mealId }) => mealId === id)) ?? meals.at(-1)!);
       const usual = usualFoods(db, day, meal.id, atOnce);
       const isThere = ({ id }: FoodResult) => entries.some(({ foodId }) => foodId === id);
       return {
-        ...(usual.length > 0
-          ? { meal, foods: usual }
-          : {
-              meal: later,
-              foods: recentFoods(db)
+        meal,
+        foods:
+          usual.length > 0
+            ? usual
+            : recentFoods(db)
                 .filter((food) => !isThere(food))
                 .slice(0, atOnce),
-            }),
         weighIn: getWeighIn(db, day),
         unit: getWeightUnit(db),
         running: isToday ? currentWorkout(db) : null,
@@ -99,7 +98,7 @@ function Choices({ onClose }: { onClose: () => void }) {
           icon="search"
           label="Search foods"
           onPress={() => {
-            setMealId(later.id);
+            setMealId(meal.id);
             go(() => openPage({ pathname: '/add-food', params: { typing: 'yes' } }));
           }}
         />
@@ -107,7 +106,7 @@ function Choices({ onClose }: { onClose: () => void }) {
           icon="barcode-outline"
           label="Scan barcode"
           onPress={() => {
-            setMealId(later.id);
+            setMealId(meal.id);
             go(() => openPage('/scan'));
           }}
         />
@@ -116,7 +115,7 @@ function Choices({ onClose }: { onClose: () => void }) {
       {foods.length > 0 && (
         <View>
           <Txt kind="small" quiet heading style={styles.heading}>
-            {meal.id === later.id ? 'Had lately' : `Usual for ${mealInText(meal.name)}`}
+            For {mealInText(meal.name)}
           </Txt>
           {foods.map((food, i) => (
             <View key={food.id}>
@@ -143,20 +142,18 @@ function Choices({ onClose }: { onClose: () => void }) {
           detail={weighIn && showWeight(weighIn.value, weighIn.unit, unit)}
           onPress={() => go(() => openPage('/weigh-in'))}
         />
-        {isToday && (
-          <Line
-            icon="barbell-outline"
-            label="Workout"
-            detail={running && `${running.name}, in progress`}
-            onPress={() =>
-              go(() =>
-                running
-                  ? openPage({ pathname: '/workout/[id]', params: { id: running.id } })
-                  : router.navigate({ pathname: '/workouts', params: { view: 'start' } }),
-              )
-            }
-          />
-        )}
+        <Line
+          icon="barbell-outline"
+          label="Workout"
+          detail={running && `${running.name}, in progress`}
+          onPress={() =>
+            go(() => {
+              if (running) openPage({ pathname: '/workout/[id]', params: { id: running.id } });
+              else if (isToday) router.navigate({ pathname: '/workouts', params: { view: 'start' } });
+              else openPage({ pathname: '/past-workout', params: { day } });
+            })
+          }
+        />
         {drinks && (
           <Line
             icon="water-outline"

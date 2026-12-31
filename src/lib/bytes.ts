@@ -22,6 +22,24 @@ export function pictureUri(jpeg: Uint8Array): string {
 export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 /**
+ * The text that modules/shared-text packed up as letters and digits, to fit in an address. Empty for anything that
+ * it didn't make.
+ */
+export function unpackText(data: string): string {
+  try {
+    const bytes = atob(
+      data
+        .replaceAll('-', '+')
+        .replaceAll('_', '/')
+        .padEnd(Math.ceil(data.length / 4) * 4, '='),
+    );
+    return decodeURIComponent(bytes.replace(/[^]/g, (byte) => `%${byte.charCodeAt(0).toString(16).padStart(2, '0')}`));
+  } catch {
+    return '';
+  }
+}
+
+/**
  * What a password can have in it: letters, digits and signs that are the same on every keyboard, and that every
  * program turns into the same bytes. With an accent or a curly quote, a file could end up locked for good.
  */

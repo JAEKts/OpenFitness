@@ -7,7 +7,7 @@ import type { WeightUnit } from './units.ts';
 /** One number from another app's file. Body weight has a place of its own in this app. */
 export type ReadMeasurement =
   | { day: Day; kind: 'weight'; value: number; unit: WeightUnit }
-  | { day: Day; kind: MeasureKind; value: number; unit: MeasureUnit };
+  | { day: Day; kind: MeasureKind; value: number; unit: MeasureUnit; second?: number };
 
 type Column = { kind: 'weight'; unit: WeightUnit } | { kind: MeasureKind; unit: MeasureUnit };
 
@@ -36,6 +36,8 @@ function columnOf(name: string): Column | 'abdomen' | null {
     return { kind: 'weight', unit: has(/\b(lbs?|pounds)\b/) ? 'lb' : 'kg' };
   }
   if (has(/\bfat\b/) && !has(/\b(kg|lbs?)\b/)) return { kind: 'body_fat', unit: '%' };
+  if (has(/^blood pressure\b/)) return { kind: 'blood_pressure', unit: 'mmHg' };
+  if (has(/^resting (heart rate|pulse)\b/)) return { kind: 'heart_rate', unit: 'bpm' };
   // A length with no unit is in centimeters, as in Hevy.
   const unit = has(/\b(in|inch|inches)\b/) ? 'in' : 'cm';
   const place = places.find(([word]) => word.test(words))?.[1];
@@ -55,12 +57,39 @@ function readDay(text: string): Day | null {
   return readWrittenDate(/\d:\d\d/.test(text) ? text : `${text}, 12:00`)?.day ?? null;
 }
 
+type Read = { found: ReadMeasurement[]; skipped: string[] };
+
+/** Cronometer's file has a row for each measurement, with its name and unit beside it. */
+function readRows(header: string[], rows: string[][]): Read {
+  const at = (name: string) => header.findIndex((heading) => heading.trim().toLowerCase() === name);
+  const [dayAt, metricAt, unitAt, amountAt] = [at('day'), at('metric'), at('unit'), at('amount')];
+  const found: ReadMeasurement[] = [];
+  const skipped = new Set<string>();
+  for (const row of rows) {
+    const [metric = '', unit = '', amount = ''] = [row[metricAt], row[unitAt], row[amountAt]];
+    const day = readDay((row[dayAt] ?? '').trim());
+    if (day === null) throw new Error(`The date “${row[dayAt] ?? ''}” can’t be read.`);
+    const column = columnOf(`${metric} ${unit}`);
+    const [value, second] = amount.split('/').map(readNumber);
+    if (column === null || column === 'abdomen' || !value || value <= 0) {
+      skipped.add(metric);
+      continue;
+    }
+    if (column.kind === 'weight') found.push({ day, value, ...column });
+    else if (isLikely(column.kind, { value, second: second ?? null, unit: column.unit })) {
+      found.push({ day, value, ...column, ...(second ? { second } : {}) });
+    }
+  }
+  return { found, skipped: [...skipped] };
+}
+
 /**
- * Reads a file with a date and a column for each measurement, such as the one from Hevy. `skipped` are the columns
- * this app has no place for.
+ * Reads a file with a date and a column for each measurement, such as the one from Hevy, or with a row for each,
+ * such as the one from Cronometer. `skipped` is what this app has no place for.
  */
-export function readMeasurements(text: string): { found: ReadMeasurement[]; skipped: string[] } {
+export function readMeasurements(text: string): Read {
   const [header = [], ...rows] = readCsv(text.replace(/^\uFEFF/, '').trimStart());
+  if (header.some((name) => name.trim().toLowerCase() === 'metric')) return readRows(header, rows);
   const dateAt = header.findIndex((name) => /^(date|day)\b/i.test(name.trim()));
   if (dateAt < 0) throw new Error('This file has no dates in it. Is it the one with the measurements?');
   const columns = header.map((name, i) => (i === dateAt ? null : columnOf(name)));

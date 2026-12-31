@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, PermissionsAndroid, Platform, Vibration } from 'react-native';
+import { AppState, Platform, Vibration } from 'react-native';
 
+import { askToNotify, mayNotify } from '@/lib/notify';
 import type { RestPlan } from '@/lib/rest';
 import { settings } from '@/state/settings';
 import { type Rest, restTimer as phone } from '../../modules/rest-timer';
@@ -53,7 +54,7 @@ export function startRest({ seconds, title, text }: RestPlan) {
     const { restBuzz, restSound } = settings();
     phone.start(seconds, title, text, restBuzz, restSound);
     change(phone.current());
-    askToNotify();
+    askOnce();
   } else {
     const startedAt = Date.now();
     change({ startedAt, endsAt: startedAt + seconds * 1000, title, text });
@@ -76,14 +77,11 @@ export function stopRest() {
 
 /** The phone asks once whether the app may show notifications. Without them, Android still vibrates. */
 let asked = false;
-async function askToNotify() {
+async function askOnce() {
   if (asked) return;
   asked = true;
   if (Platform.OS === 'ios') return phone?.askToNotify?.();
-  if (Platform.OS !== 'android' || Platform.Version < 33) return;
-  const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
-  if (await PermissionsAndroid.check(permission)) return;
-  if ((await PermissionsAndroid.request(permission)) === 'granted') phone?.add(0); // shows the one that's running
+  if (!(await mayNotify()) && (await askToNotify())) phone?.add(0); // shows the one that's running
 }
 
 let barHeight = 0;

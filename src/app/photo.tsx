@@ -7,7 +7,7 @@ import { PickDay } from '@/components/pick-day';
 import { Sheet } from '@/components/sheet';
 import { Button, Choice, Header, Notices, Page, Txt } from '@/components/ui';
 import { changePhoto, deletePhoto, getPhoto, getPicture } from '@/db/photos';
-import { dayLabel } from '@/lib/dates';
+import { dayInText, dayLabel } from '@/lib/dates';
 import { saveFile } from '@/lib/files';
 import { goBack } from '@/lib/go-back';
 import { allPoses, poses } from '@/lib/poses';
@@ -38,7 +38,7 @@ export default function PhotoPage() {
   return (
     <Page header={<Header back title={dayLabel(day)} />}>
       <View style={styles.content}>
-        <PhotoImage id={id} size="image" whole label={`${poses[pose]}, ${dayLabel(day)}`} />
+        <PhotoImage id={id} size="image" whole label={`${poses[pose]}, ${dayInText(day)}`} />
         <Choice
           options={allPoses.map((value) => ({ value, label: poses[value] }))}
           value={pose}

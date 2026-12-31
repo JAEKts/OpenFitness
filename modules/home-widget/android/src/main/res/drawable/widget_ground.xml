@@ -1,0 +1,5 @@
+<!-- White, so that any other color can go over it. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="#FFFFFFFF" />
+  <corners android:radius="@dimen/widget_corner" />
+</shape>

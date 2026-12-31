@@ -7,7 +7,7 @@ import { latestMeasurements } from '@/db/measurements';
 import { getPhotos } from '@/db/photos';
 import { getUnits } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
-import { dayInText, dayLabel } from '@/lib/dates';
+import { dayInText } from '@/lib/dates';
 import { allMeasures, chosenMeasures, lengthUnit, type MeasureKind, measures, showMeasure } from '@/lib/measures';
 import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
@@ -39,7 +39,7 @@ export default function Measurements() {
           <View key={kind}>
             <LinkRow
               label={measures[kind].name}
-              detail={last ? `${showMeasure(last, length)}, ${dayLabel(last.day)}` : 'Not measured yet'}
+              detail={last ? `${showMeasure(last, length)}, ${dayInText(last.day)}` : 'Not measured yet'}
               onPress={() => openPage({ pathname: '/measure', params: { kind } })}
             />
             <Rule />

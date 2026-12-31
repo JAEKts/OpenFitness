@@ -9,7 +9,7 @@
 
 <p align="center">
   It works out what you really burn from what you eat and how your weight moves.<br>
-  No account, no ads. Your data stays on your phone.
+  No account, no ads. <a href="docs/privacy.md">Your data stays on your phone</a>.
 </p>
 
 <p align="center">
@@ -36,10 +36,12 @@
 - 13,000 foods and 433,000 US products offline, by name or barcode
 - Restaurant food and other barcodes from [Open Food Facts](https://world.openfoodfacts.org), which you can switch off
 - Your usual foods in one tap
-- Your own foods and recipes
+- Your own foods, and recipes that you put together or get from a web page
 - Calorie and macro targets for training and rest days
 - Vitamins, minerals and fats against what you need
 - Copied meals, foods that repeat, and water
+- Import from Cronometer
+- A widget with what's left of today, and reminders for what isn't logged yet
 
 <p align="center">
   <picture>
@@ -53,6 +55,13 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/nutrients-dark.png">
     <img src="docs/pictures/nutrients.png" width="264" alt="Vitamins a day over a week, each against what you need">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/widget-dark.png">
+    <img src="docs/pictures/widget.png" width="320" alt="The widget: the calories left, and the bar with a plate each for protein, carbs and fat">
   </picture>
 </p>
 
@@ -128,6 +137,7 @@ Take it with you whenever you like, for any days you pick and with a password if
 - CSV files for a spreadsheet or an AI
 - Workouts for Hevy and other apps
 - FHIR, the standard for health records
+- Health Connect, for the other health apps on your phone
 - A full copy for a new phone
 
 <p align="center">

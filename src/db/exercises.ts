@@ -62,6 +62,10 @@ export function setKeyLift(db: Db, id: string, on: boolean) {
   db.runSync('UPDATE exercise SET is_key_lift = ? WHERE id = ?', on ? 1 : 0, id);
 }
 
+/** Whether there's anything to pick key lifts from. */
+export const hasPossibleKeyLifts = (db: Db): boolean =>
+  db.getFirstSync('SELECT 1 FROM v_set WHERE e1rm_kg IS NOT NULL LIMIT 1') !== null;
+
 /** What you've lifted heavy enough to tell your strength by, the ones you do most first. */
 export function possibleKeyLifts(db: Db): { id: string; name: string; isKeyLift: number; times: number }[] {
   return db.getAllSync(

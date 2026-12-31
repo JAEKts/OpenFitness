@@ -8,6 +8,18 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.9',
+    day: '2026-12-31',
+    changes: [
+      'Your food, weight and measurements from Cronometer',
+      'Recipes from a web page, or from a list of ingredients that you paste',
+      'Workouts, food, weight and water for the other health apps on your phone, through Health Connect',
+      'Your weight and body fat from a smart scale’s app, the same way',
+      'Reminders, only for what isn’t logged yet',
+      'A widget for your home screen with what’s left of today’s calories and macros',
+    ],
+  },
+  {
     name: '0.8',
     day: '2026-12-31',
     changes: [

@@ -1,0 +1,161 @@
+# Food from Cronometer, sharing with other health apps through Health Connect, reminders, and the widget on the
+# home screen. Android's own pages are on the way, so this only goes for Android 14 and newer.
+# Needs cronometer.csv from tests/fixtures in the phone's Download folder, which scripts/one-day.sh puts there.
+appId: io.github.jaekts.openfitness
+---
+
+# A reminder that comes, since nothing is logged yet
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 90000
+- scrollUntilVisible:
+    element: Skip for now
+- tapOn: Skip for now
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Reminders, .*
+    centerElement: true
+- tapOn: Reminders, .*
+- tapOn: Snacks
+- evalScript: "${var soon = new Date(Date.now() + 100000); output.time = String((soon.getHours() % 12 || 12) * 100 + soon.getMinutes()); output.half = soon.getHours() < 12 ? 'AM' : 'PM'}"
+- scrollUntilVisible:
+    element: Snacks, time.*
+    centerElement: true
+- tapOn: Snacks, time.*
+- eraseText
+- inputText: ${output.time}
+- runFlow: steps/close-keyboard.yaml
+- tapOn:
+    text: ${output.half}
+    below: Snacks, time.*
+- takeScreenshot: 178-reminders
+- pressKey: Home
+- swipe:
+    start: 50%, 0%
+    end: 50%, 70%
+- extendedWaitUntil:
+    visible: What did you have for snacks\?
+    timeout: 200000
+- takeScreenshot: 179-reminder
+- tapOn: What did you have for snacks\?
+- extendedWaitUntil:
+    visible: Add food
+    timeout: 30000
+- takeScreenshot: 179-from-reminder
+- assertVisible: .*[Ss]nacks.*
+
+# The rest with a month of data
+- runFlow: steps/month-of-data.yaml
+
+# Food from Cronometer
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
+- tapOn: Your data, .*
+- scrollUntilVisible:
+    element: Import from Cronometer, .*
+    centerElement: true
+- tapOn: Import from Cronometer, .*
+- tapOn: Choose a file
+- extendedWaitUntil:
+    visible: cronometer\.csv
+    timeout: 30000
+- tapOn: cronometer\.csv
+- extendedWaitUntil:
+    visible: Found 8 foods from .*
+    timeout: 20000
+- scrollUntilVisible:
+    element: Import 8 foods
+- takeScreenshot: 180-cronometer
+- tapOn: Import 8 foods
+- extendedWaitUntil:
+    visible: 8 foods imported
+    timeout: 20000
+- tapOn: Back
+
+# A recipe that another app shared, as text: two cups of flour, three eggs, a bunch of kale, and salt to taste
+- openLink: openfitness:///shared?data=MiBjdXBzIGZsb3VyCjMgbGFyZ2UgZWdncwoxIGJ1bmNoIGthbGUKU2FsdCB0byB0YXN0ZQ
+- assertVisible: Recipe from the web
+- tapOn: Find the foods
+- extendedWaitUntil:
+    visible: Flour, 2 cups \(250 g\), 2 cups flour
+    timeout: 20000
+- takeScreenshot: 181-ingredients
+- tapOn: Kale, .*
+- takeScreenshot: 182-ingredient
+- tapOn: Done
+- tapOn: Name of the recipe
+- inputText: Kale pancakes
+- tapOn: Servings it makes
+- inputText: '4'
+- runFlow: steps/close-keyboard.yaml
+- scrollUntilVisible:
+    element: Save the recipe
+- tapOn: Save the recipe
+- extendedWaitUntil:
+    visible: kcal in a serving .*
+    timeout: 20000
+- takeScreenshot: 183-recipe
+- tapOn: Back
+
+# Health Connect
+- scrollUntilVisible:
+    element: Health Connect, .*
+    centerElement: true
+- tapOn: Health Connect, .*
+- takeScreenshot: 184-health
+- tapOn: Weight and body fat
+- extendedWaitUntil:
+    visible:
+      text: Weight and body fat
+      checked: true
+    timeout: 60000
+- tapOn: Workouts
+- extendedWaitUntil:
+    visible:
+      text: Workouts
+      checked: true
+    timeout: 60000
+- tapOn: Food
+- extendedWaitUntil:
+    visible:
+      text: Food
+      checked: true
+    timeout: 120000
+- takeScreenshot: 185-shared
+- scrollUntilVisible:
+    element: Open Health Connect, .*
+    centerElement: true
+- tapOn: Open Health Connect, .*
+- waitForAnimationToEnd
+- takeScreenshot: 186-android
+- launchApp:
+    stopApp: false
+- tapOn: Back
+
+# The widget
+- scrollUntilVisible:
+    element: Today, .*
+    centerElement: true
+    direction: UP
+- tapOn: Today, .*
+- scrollUntilVisible:
+    element: Put it on your home screen, .*
+    centerElement: true
+- tapOn: Put it on your home screen, .*
+- waitForAnimationToEnd
+- takeScreenshot: 188-pin
+- tapOn: Add to home screen|Add automatically|Add
+- pressKey: Home
+- extendedWaitUntil:
+    visible: kcal (left|over)
+    timeout: 30000
+- takeScreenshot: 189-widget
+- tapOn: Add food
+- extendedWaitUntil:
+    visible: Search foods
+    timeout: 30000
+- takeScreenshot: 190-from-widget

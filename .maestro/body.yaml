@@ -41,7 +41,7 @@ appId: io.github.jaekts.openfitness
 - assertVisible: Saved 34.5 in
 - takeScreenshot: 165-waist
 - tapOn: Back
-- assertVisible: Waist, 34.5 in, Today
+- assertVisible: Waist, 34.5 in, today
 - tapOn: Choose what to measure
 - tapOn: Neck
 - tapOn: Close

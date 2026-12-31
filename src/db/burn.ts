@@ -5,17 +5,17 @@ import { aimFor, type Needs, workOut } from '../lib/needs.ts';
 import { average } from '../lib/scale.ts';
 import { weeklyChange } from '../lib/trend.ts';
 import { getGoal } from './goals.ts';
-import { loggedDays } from './logged-days.ts';
+import { type LoggedDay, loggedDays } from './logged-days.ts';
 import { getAbout } from './profile.ts';
 import { weighIns } from './progress.ts';
 import { getTargets, hasOwnTargets, setTargets } from './targets.ts';
 import { newId, now, type Db } from './types.ts';
 
 /** Every day up to `until` with a weigh-in, with food that counts, or both. */
-function getLog(db: Db, until: Day): LogDay[] {
+function getLog(db: Db, until: Day, logged: LoggedDay[]): LogDay[] {
   const log = new Map<Day, LogDay>();
   for (const { day, value } of weighIns(db)) if (day <= until) log.set(day, { day, kcal: null, weightKg: value });
-  for (const { day, kcal, counts } of loggedDays(db, until)) {
+  for (const { day, kcal, counts } of logged) {
     if (counts) log.set(day, { day, kcal, weightKg: log.get(day)?.weightKg ?? null });
   }
   return [...log.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
@@ -54,9 +54,9 @@ export type Burn = {
   check: Check;
 };
 
-/** Everything about your burn up to a day. */
-export function getBurn(db: Db, until: Day = today()): Burn {
-  const log = getLog(db, until);
+/** Everything about your burn up to a day. `logged` saves reading those days again, for who has them already. */
+export function getBurn(db: Db, until: Day = today(), logged = loggedDays(db, until)): Burn {
+  const log = getLog(db, until, logged);
   const first = log.find(({ weightKg }) => weightKg !== null);
   const equation = first ? fromEquation(db, first.weightKg!) : null;
   const estimates = equation ? estimateBurn(log, equation, until, newDirections(db)) : [];
@@ -103,12 +103,13 @@ export type Finding = {
 };
 
 export function getFinding(db: Db, on: Day = today()): Finding | null {
-  const { estimates, equation, check } = getBurn(db, on);
+  const logged = loggedDays(db, on);
+  const { estimates, equation, check } = getBurn(db, on, logged);
   const estimate = estimates.at(-1);
   const { sex, age, heightCm } = getAbout(db);
   if (!estimate || equation === null || age === null || heightCm === null) return null;
 
-  const recent = getLog(db, on).filter(({ day }) => day > addDays(on, -checkDays));
+  const recent = getLog(db, on, logged).filter(({ day }) => day > addDays(on, -checkDays));
   const eaten = average(recent.flatMap(({ kcal }) => kcal ?? []));
   if (eaten === null) return null;
   const weights = recent.flatMap(({ day, weightKg }) => (weightKg === null ? [] : { day, value: weightKg }));

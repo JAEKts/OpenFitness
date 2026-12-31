@@ -34,6 +34,8 @@ export type Recipe = {
   cookedWeight: number | null;
   /** What goes in, added up, with a milliliter as a gram. Null when some of it has no known weight. */
   rawWeight: number | null;
+  /** The page that says how it's made, when it came from one. */
+  address: string | null;
   ingredients: Ingredient[];
 };
 
@@ -55,7 +57,7 @@ export function createRecipe(db: Db, name: string): string {
 export function getRecipe(db: Db, id: string): Recipe | null {
   const newest = newestVersion(db, id);
   const recipe = db.getFirstSync<Omit<Recipe, 'rawWeight' | 'ingredients' | 'isApart'> & { apart: number }>(
-    `SELECT f.id, f.name, r.servings, r.is_apart AS apart, r.cooked_weight AS cookedWeight
+    `SELECT f.id, f.name, r.servings, r.is_apart AS apart, r.cooked_weight AS cookedWeight, r.instructions AS address
      FROM recipe r JOIN food f ON f.id = r.food_id WHERE f.id = ? AND f.deleted_at IS NULL`,
     newest,
   );

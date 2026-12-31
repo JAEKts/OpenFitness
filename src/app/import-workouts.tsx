@@ -5,7 +5,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { Button, CheckRow, Choice, Header, Notices, Page, Rule, Txt } from '@/components/ui';
 import { importWorkouts, planImport } from '@/db/import';
 import { getWeightUnit } from '@/db/profile';
-import { dayLabel } from '@/lib/dates';
+import { dayInText } from '@/lib/dates';
 import { pickText } from '@/lib/files';
 import { readWorkouts } from '@/lib/read-workouts';
 import type { WeightUnit } from '@/lib/units';
@@ -14,11 +14,17 @@ import { useTheme } from '@/theme';
 
 const plural = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`;
 
-/** Brings workouts over from Strong or Hevy: an exported file, or workouts that Strong shared as text. */
-export default function ImportWorkouts() {
+/**
+ * Brings workouts over from Strong or Hevy: an exported file, or workouts that Strong shared as text. `shared` is what
+ * came straight from another app: see shared.tsx.
+ */
+export default function ImportWorkouts({ shared }: { shared?: string }) {
   const theme = useTheme();
   const save = useSave();
-  const [source, setSource] = useState<{ kind: 'file' | 'text'; text: string }>({ kind: 'text', text: '' });
+  const [source, setSource] = useState<{ kind: 'file' | 'text'; text: string }>({
+    kind: 'text',
+    text: shared ?? '',
+  });
   const [problem, setProblem] = useState<string | null>(null);
   const [unit, setUnit] = useState<WeightUnit | null>(null);
   /** Templates ticked or unticked by hand. The rest go by how recent they are. */
@@ -108,8 +114,8 @@ export default function ImportWorkouts() {
             <Txt>
               {plural(plan.sets, 'set')} of {plural(plan.matches.length, 'exercise')},{' '}
               {plan.firstDay === plan.lastDay
-                ? `from ${dayLabel(plan.lastDay)}`
-                : `from ${dayLabel(plan.firstDay)} to ${dayLabel(plan.lastDay)}`}
+                ? `from ${dayInText(plan.lastDay)}`
+                : `from ${dayInText(plan.firstDay)} to ${dayInText(plan.lastDay)}`}
               .
               {plan.known > 0 &&
                 ` ${plan.known === 1 ? 'One is' : `${plan.known} are`} already here and won’t be added twice.`}
@@ -146,7 +152,7 @@ export default function ImportWorkouts() {
                   <CheckRow
                     key={template.name}
                     label={template.name}
-                    detail={template.exists ? 'You already have this one' : `Last done ${dayLabel(template.lastDay)}`}
+                    detail={template.exists ? 'You already have this one' : `Last done ${dayInText(template.lastDay)}`}
                     checked={isTicked(template)}
                     disabled={template.exists}
                     onChange={(checked) => setTicks({ ...ticks, [template.name]: checked })}

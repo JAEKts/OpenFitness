@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { MacroRow } from '@/components/macro-row';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
-import { Big, Button, CheckRow, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
+import { Big, Button, CheckRow, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { addTotals } from '@/db/diary';
 import { getFood, scaleMacros } from '@/db/foods';
 import { removeFood } from '@/db/own-foods';
@@ -41,7 +41,7 @@ export default function RecipePage() {
     );
   }
 
-  const { ingredients, servings, cookedWeight, rawWeight, isApart } = recipe;
+  const { ingredients, servings, cookedWeight, rawWeight, isApart, address } = recipe;
   const serving = food.portions[0]!;
   const macros = scaleMacros(food.per100, serving.amount);
   const totals = addTotals([macros], net);
@@ -87,6 +87,16 @@ export default function RecipePage() {
         />
       </View>
 
+      {address && (
+        <>
+          <Rule />
+          <LinkRow
+            label="How it’s made"
+            detail={/^https:\/\/(?:www\.)?([^/?#]+)/.exec(address)?.[1]}
+            onPress={() => Linking.openURL(address)}
+          />
+        </>
+      )}
       <Rule />
       <CheckRow
         label="Log each food by itself"

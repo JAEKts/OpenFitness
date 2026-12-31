@@ -16,7 +16,7 @@ import {
   saveMeasurement,
 } from '@/db/measurements';
 import { getUnits } from '@/db/profile';
-import { type Day, dayLabel, today } from '@/lib/dates';
+import { type Day, dayInText, dayLabel, today } from '@/lib/dates';
 import {
   inUnit,
   isLikely,
@@ -99,7 +99,7 @@ export default function MeasurePage() {
       <Sheet
         open={changing !== null}
         onClose={() => setChanging(null)}
-        title={changing ? `${name}, ${dayLabel(changing.day)}` : ''}>
+        title={changing ? `${name}, ${dayInText(changing.day)}` : ''}>
         {changing && (
           <Entry
             kind={kind}

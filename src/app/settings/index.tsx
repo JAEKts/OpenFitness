@@ -2,20 +2,24 @@ import type { Href } from 'expo-router';
 import { View } from 'react-native';
 
 import { Header, type IconName, LinkRow, Page, Rule } from '@/components/ui';
-import { getMeals } from '@/db/meals';
+import { getMeals, type Meal, mealInText } from '@/db/meals';
 import { getAbout, getUnits, getUsualRest } from '@/db/profile';
 import { getTargets } from '@/db/targets';
 import { appVersion } from '@/lib/about-app';
 import { dayInText, today } from '@/lib/dates';
+import { shares, sharesOf } from '@/lib/health-shares';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { progressNames, progressParts, todayNames, todayParts } from '@/lib/parts';
 import { showRest } from '@/lib/rest';
+import { readReminders } from '@/lib/reminders';
 import { type Settings, themeNames } from '@/lib/settings';
 import { capital, withAnd } from '@/lib/text';
 import { showHeight, type Units } from '@/lib/units';
 import { useQuery } from '@/state/database';
 import { useSettings } from '@/state/settings';
+
+import { healthConnect } from '../../../modules/health-connect';
 
 /** Everything that can be set, by page, with what it's set to now. */
 export default function SettingsPage() {
@@ -85,6 +89,12 @@ export default function SettingsPage() {
             ) || 'Only what stands out',
       to: '/settings/progress',
     },
+    {
+      icon: 'notifications-outline',
+      label: 'Reminders',
+      detail: describeReminders(own, meals),
+      to: '/settings/reminders',
+    },
     { icon: 'contrast-outline', label: 'Appearance', detail: themeNames[own.theme], to: '/settings/appearance' },
     {
       icon: 'accessibility-outline',
@@ -100,6 +110,16 @@ export default function SettingsPage() {
       detail: own.lastCopy === null ? 'Copies, export and import' : `Last copy ${dayInText(own.lastCopy)}`,
       to: '/settings/data',
     },
+    ...(healthConnect
+      ? [
+          {
+            icon: 'heart-outline',
+            label: 'Health Connect',
+            detail: describeHealth(own),
+            to: '/settings/health',
+          } as const,
+        ]
+      : []),
     { icon: 'information-circle-outline', label: 'About', detail: `Version ${appVersion}`, to: '/settings/about' },
   ];
 
@@ -126,6 +146,22 @@ const describeUnits = ({ weight, distance, height }: Units): string =>
     distance === 'mi' ? 'miles' : 'kilometers',
     height === 'ft' ? 'feet' : 'centimeters',
   ].join(', ');
+
+function describeReminders({ reminders }: Settings, meals: Meal[]): string {
+  const list = readReminders(reminders).map(({ about }) => about);
+  const names = [
+    list.includes('weight') && 'weigh-in',
+    list.includes('workout') && 'workout',
+    ...meals.map(({ id, name }) => list.includes(`meal:${id}`) && mealInText(name)),
+  ];
+  return capital(withAnd(names.filter(Boolean).join(', '))) || 'For what isn’t logged yet';
+}
+
+function describeHealth({ healthShares, healthTakes }: Settings): string {
+  const chosen = sharesOf(healthShares).map((share) => shares[share].label.toLowerCase());
+  if (chosen.length === 0) return healthTakes ? 'Takes over your weight' : 'Share with other health apps';
+  return `Shares your ${withAnd(chosen.join(', '))}`;
+}
 
 const describePrivacy = ({ lockAfter, hideInRecents }: Settings): string =>
   lockAfter !== null ? 'Locked when you’re away' : hideInRecents ? 'Hidden in recent apps' : 'Not locked';

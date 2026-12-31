@@ -306,6 +306,32 @@ test('measurements from Hevy', () => {
   assert.equal(getMeasurements(db, 'arm_right')[0]?.value, 36.5);
 });
 
+test('measurements from Cronometer, which has a row for each', () => {
+  const { found, skipped } = readMeasurements(
+    [
+      'Day,Time,Group,Metric,Unit,Amount',
+      '2026-03-02,7:30 AM,Uncategorized,Weight,lbs,199.40',
+      '2026-03-02,,Uncategorized,Body Fat,%,18.20',
+      '2026-03-02,,Uncategorized,Waist Size,inches,34.50',
+      '2026-03-03,,Uncategorized,Blood Pressure,mmHg,118/76',
+      '2026-03-03,,Uncategorized,Mood,,4.00',
+    ].join('\r\n'),
+  );
+  assert.deepEqual(
+    found.map((one) => `${one.day} ${one.kind} ${one.value} ${one.unit}`),
+    [
+      '2026-03-02 weight 199.4 lb',
+      '2026-03-02 body_fat 18.2 %',
+      '2026-03-02 waist 34.5 in',
+      '2026-03-03 blood_pressure 118 mmHg',
+    ],
+  );
+  assert.deepEqual(skipped, ['Mood']);
+  const { db } = phone();
+  assert.equal(importMeasurements(db, found), 4);
+  assert.equal(getMeasurements(db, 'blood_pressure')[0]?.second, 76);
+});
+
 test('measurements from any other list', () => {
   const read = (text: string) =>
     readMeasurements(text).found.map(({ day, kind, value, unit }) => `${day} ${kind} ${value} ${unit}`);

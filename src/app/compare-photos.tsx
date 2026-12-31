@@ -6,7 +6,7 @@ import { Choice, Header, IconButton, Page, Txt } from '@/components/ui';
 import { comparable, getPhotos, type Photo } from '@/db/photos';
 import { getWeightUnit } from '@/db/profile';
 import { weighIns } from '@/db/progress';
-import { type Day, dayLabel, dayNumber } from '@/lib/dates';
+import { type Day, dayInText, dayLabel, dayNumber } from '@/lib/dates';
 import { apartText } from '@/lib/compare';
 import { type Pose, poses } from '@/lib/poses';
 import { smooth } from '@/lib/trend';
@@ -39,7 +39,7 @@ export default function ComparePhotos() {
     const weight = weightOn(photo.day);
     return (
       <View style={styles.side}>
-        <PhotoImage id={photo.id} size="image" label={`${poses[photo.pose]}, ${dayLabel(photo.day)}`} />
+        <PhotoImage id={photo.id} size="image" label={`${poses[photo.pose]}, ${dayInText(photo.day)}`} />
         <View style={styles.arrows}>
           <IconButton label="Earlier" icon="chevron-back" disabled={place <= from} onPress={() => go(place - 1)} />
           <IconButton label="Later" icon="chevron-forward" disabled={place >= to} onPress={() => go(place + 1)} />

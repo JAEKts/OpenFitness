@@ -1,0 +1,14 @@
+<!-- Four cells by two to start with. DayWidget.kt draws it anew when something changes, so there's no need for a clock. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/widget_about"
+  android:initialLayout="@layout/day_widget"
+  android:minWidth="250dp"
+  android:minHeight="110dp"
+  android:minResizeWidth="110dp"
+  android:minResizeHeight="40dp"
+  android:previewImage="@drawable/widget_preview"
+  android:resizeMode="horizontal|vertical"
+  android:targetCellWidth="4"
+  android:targetCellHeight="2"
+  android:updatePeriodMillis="0"
+  android:widgetCategory="home_screen" />

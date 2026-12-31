@@ -3,14 +3,27 @@ import { dayNumber, fromDayNumber } from './dates.ts';
 
 export type Point = { day: Day; value: number };
 
-/** A straight line fitted to points, each with a weight: its height at `at`, and its slope a day. */
-function fit(points: { x: number; y: number; w: number }[], at: number): { height: number; slope: number } {
-  const total = points.reduce((sum, { w }) => sum + w, 0);
-  const x = points.reduce((sum, p) => sum + p.w * p.x, 0) / total;
-  const y = points.reduce((sum, p) => sum + p.w * p.y, 0) / total;
-  const spread = points.reduce((sum, p) => sum + p.w * (p.x - x) ** 2, 0);
-  const slope = spread > 0 ? points.reduce((sum, p) => sum + p.w * (p.x - x) * (p.y - y), 0) / spread : 0;
-  return { height: y + slope * (at - x), slope };
+type Spot = { x: number; y: number };
+
+/**
+ * A straight line fitted to the points from one place in the list up to another: its height at `at`, and its slope a
+ * day. `weigh` says how much a point counts, by how far away it is.
+ */
+function fit(points: Spot[], from: number, end: number, at: number, weigh = (_away: number) => 1) {
+  let [w, wx, wy, wxx, wxy] = [0, 0, 0, 0, 0];
+  for (let i = from; i < end; i++) {
+    const x = points[i]!.x - at;
+    const y = points[i]!.y;
+    const weight = weigh(Math.abs(x));
+    w += weight;
+    wx += weight * x;
+    wy += weight * y;
+    wxx += weight * x * x;
+    wxy += weight * x * y;
+  }
+  const spread = wxx - (wx * wx) / w;
+  const slope = spread > 1e-9 ? (wxy - (wx * wy) / w) / spread : 0;
+  return { height: (wy - slope * wx) / w, slope };
 }
 
 /**
@@ -36,8 +49,8 @@ export function smooth(points: Point[], reach = 11): Point[] {
     while (away(before) < width) before--;
     while (away(after) < width) after++;
 
-    const near = all.slice(before + 1, after).map((p) => ({ ...p, w: (1 - (Math.abs(p.x - at) / width) ** 3) ** 3 }));
-    line.push({ day: fromDayNumber(at), value: fit(near, at).height });
+    const { height } = fit(all, before + 1, after, at, (away) => (1 - (away / width) ** 3) ** 3);
+    line.push({ day: fromDayNumber(at), value: height });
   }
   return line;
 }
@@ -45,7 +58,7 @@ export function smooth(points: Point[], reach = 11): Point[] {
 /** How much a week it goes up, from a straight line through all the points. Null with too few to tell. */
 export function weeklyChange(points: Point[], atLeast = 8): number | null {
   if (points.length < atLeast) return null;
-  const all = points.map(({ day, value }) => ({ x: dayNumber(day), y: value, w: 1 }));
+  const all = points.map(({ day, value }) => ({ x: dayNumber(day), y: value }));
   if (all.at(-1)!.x - all[0]!.x < 13) return null;
-  return fit(all, 0).slope * 7;
+  return fit(all, 0, all.length, all[0]!.x).slope * 7;
 }

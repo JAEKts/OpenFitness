@@ -1,5 +1,6 @@
-import { type Ref, useImperativeHandle, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
+  Keyboard,
   Platform,
   Pressable,
   StyleSheet,
@@ -64,6 +65,24 @@ export function NumberBox({
   const saved = show(value);
   const box = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => box.current!);
+
+  // Android leaves the cursor in the box when the keyboard goes away, and a swipe that starts there would bring it
+  // back up. The wait is for a new page, whose first box gets the cursor while the last page's keyboard is leaving.
+  const isTyping = draft !== null;
+  useEffect(() => {
+    if (!isTyping || Platform.OS !== 'android') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const listener = Keyboard.addListener('keyboardDidHide', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!Keyboard.isVisible()) box.current?.blur();
+      }, 1000);
+    });
+    return () => {
+      listener.remove();
+      clearTimeout(timer);
+    };
+  }, [isTyping]);
 
   function start() {
     setDraft(saved);
@@ -132,7 +151,7 @@ export function NumberBox({
     <Pressable
       accessible={false}
       focusable={false}
-      pointerEvents={draft === null ? 'box-only' : 'box-none'}
+      pointerEvents={isTyping ? 'box-none' : 'box-only'}
       onPress={() => box.current?.focus()}
       style={style}>
       {input}

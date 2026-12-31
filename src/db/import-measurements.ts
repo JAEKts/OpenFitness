@@ -25,9 +25,9 @@ export function newMeasurements(db: Db, found: ReadMeasurement[]): ReadMeasureme
 /** Adds the ones that aren't here yet, and says how many that were. */
 export function importMeasurements(db: Db, found: ReadMeasurement[]): number {
   const fresh = newMeasurements(db, found);
-  for (const { day, kind, value, unit } of fresh) {
-    if (kind === 'weight') saveWeighIn(db, day, value, unit);
-    else saveMeasurement(db, kind, day, { value, second: null, unit });
+  for (const one of fresh) {
+    if (one.kind === 'weight') saveWeighIn(db, one.day, one.value, one.unit);
+    else saveMeasurement(db, one.kind, one.day, { value: one.value, second: one.second ?? null, unit: one.unit });
   }
   return fresh.length;
 }

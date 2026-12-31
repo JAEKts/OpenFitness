@@ -33,6 +33,12 @@ export default function DataSettings() {
       <LinkRow label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
       <Rule />
       <LinkRow
+        label="Import from Cronometer"
+        detail="Your food, weight and measurements"
+        onPress={() => openPage('/import-food')}
+      />
+      <Rule />
+      <LinkRow
         label="Import measurements"
         detail="From Hevy, or any list with a date and a number"
         onPress={() => openPage('/import-measurements')}

@@ -1,3 +1,4 @@
+import { homeWidget } from '../../../modules/home-widget';
 import { PartsList } from '@/components/parts-list';
 import { Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { allNutrients } from '@/db/nutrients';
@@ -41,6 +42,16 @@ export default function TodaySettings() {
         <>
           <Rule />
           <LinkRow label="Water" detail="Your goal, and how much a glass is" onPress={() => openPage('/water')} />
+        </>
+      )}
+      {homeWidget?.canPin() && (
+        <>
+          <Rule />
+          <LinkRow
+            label="Put it on your home screen"
+            detail="A widget with what’s left of today’s calories and macros"
+            onPress={() => homeWidget?.pin()}
+          />
         </>
       )}
     </Page>

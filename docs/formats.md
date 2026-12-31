@@ -9,6 +9,7 @@ What you log is yours. Whatever goes into this app can come out again, in a form
 | [A spreadsheet or an AI](#csv-files) | `.zip` with CSV files | The same page |
 | [Another workout app](#workouts-for-another-app) | `.csv` | The same page |
 | [Health records](fhir.md) | `.json` or `.phr` | The same page |
+| [Other health apps on the phone](#health-connect) | None, Android passes it on | Settings > Health Connect |
 
 ## What the app reads
 
@@ -18,10 +19,20 @@ What you log is yours. Whatever goes into this app can come out again, in a form
 | Strong | The text of a workout you share | Pasted, one or several at a time |
 | Hevy | `.csv` | Hevy's Settings > Export & Import Data > Export Data > Export Workouts |
 | Hevy | `.csv` with your measurements | The same place > Export Measurements |
+| Cronometer | `.csv` with your food | Its website, in your account's settings > Export Data > Export Servings |
+| Cronometer | `.csv` with your weight and measurements | The same place > Export Biometrics |
+| A web page | Any page that describes its recipe with [schema.org/Recipe](https://schema.org/Recipe) | A link that you paste, or share from your browser |
+| A recipe | Its ingredients as text, each on a line of its own | Pasted or shared |
 | Anything else | `.csv` with a column for the date and one for each measurement, such as `waist (in)` | A spreadsheet of your own |
 | OpenFitness | A full copy, or either of its own workout files | Settings > Your data |
 
-Reading the same file twice adds nothing the second time, and neither does reading a workout from Strong that Hevy had taken over. Exercises are matched by name with the ones the app knows, and one that it doesn't know becomes your own. For measurements, a day that has one already keeps its own. The code is in [`src/lib/strong.ts`](../src/lib/strong.ts), [`src/lib/hevy.ts`](../src/lib/hevy.ts), [`src/lib/exercise-names.ts`](../src/lib/exercise-names.ts) and [`src/lib/read-measurements.ts`](../src/lib/read-measurements.ts).
+Reading the same file twice adds nothing the second time, and neither does reading a workout from Strong that Hevy had taken over. Exercises are matched by name with the ones the app knows, and one that it doesn't know becomes your own. For measurements, a day that has one already keeps its own.
+
+Each food from Cronometer becomes one of your own, with everything that's known about it, so your days keep the totals they had. Plain water goes with the water. A day that you've already logged food on here stays the way it is.
+
+An ingredient such as "1 (14.5 ounce) can diced tomatoes, drained" is matched with a food in the app's list and gets a weight: the one it says itself, or the one that the list has for a cup, a clove or a large one. What's a guess is at the top, to look at before you save. The page's own numbers aren't used, and its instructions stay where they are, behind a link.
+
+The code is in [`src/lib/strong.ts`](../src/lib/strong.ts), [`src/lib/hevy.ts`](../src/lib/hevy.ts), [`src/lib/exercise-names.ts`](../src/lib/exercise-names.ts), [`src/lib/cronometer.ts`](../src/lib/cronometer.ts), [`src/lib/read-measurements.ts`](../src/lib/read-measurements.ts), [`src/lib/recipe-page.ts`](../src/lib/recipe-page.ts) and [`src/lib/ingredient.ts`](../src/lib/ingredient.ts).
 
 ## A full copy
 
@@ -95,3 +106,18 @@ A password locks a file with AES-256. The app doesn't keep it, so nobody can ope
 - **The others** go in a zip file with WinZip's AE-2 encryption. [7-Zip](https://www.7-zip.org) opens it on Windows and Linux, and [Keka](https://www.keka.io) on a Mac. The names of the files in it stay readable. A locked `.phr` ends in `.sphr`.
 
 A password can only have letters, digits and signs without accents, since programs disagree on how to read the others. The key is made from random numbers that SQLite's generator gives, which starts from the phone's own. The code is in [`src/lib/pdf-lock.ts`](../src/lib/pdf-lock.ts) and [`src/lib/zip.ts`](../src/lib/zip.ts), on top of [noble's](https://paulmillr.com/noble/) ciphers.
+
+## Health Connect
+
+The part of Android 14 and newer where health apps share with each other, on the phone itself. Nothing goes in until you tick it, and Android asks you as well. Once it's ticked, everything you've logged goes in, and every change follows within seconds. Untick it, and the app takes it all out again.
+
+| What you tick | What it becomes there | What's in it |
+| --- | --- | --- |
+| Workouts | Exercise session, as strength training | Name, start and end, and your note with all working sets below it |
+| Food | Nutrition, one for each food | Name, meal, calories, and up to 33 nutrients. One that isn't known stays out |
+| Weight and body fat | Weight, body fat | The number and when you typed it in |
+| Water | Hydration | How much |
+
+The other way around, the app can take over weight and body fat that another app put there, such as the one of a smart scale. It takes the first of each day, from the last 30 days, on days without a number of your own. Those don't go back in.
+
+The code is in [`src/db/health.ts`](../src/db/health.ts) and [`modules/health-connect`](../modules/health-connect).

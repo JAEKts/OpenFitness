@@ -100,3 +100,27 @@ appId: io.github.jaekts.openfitness
 - waitForAnimationToEnd
 - takeScreenshot: recipe
 - tapOn: Back
+
+# The widget. It only has to get on the home screen once, and goes from light to dark along with the phone
+- pressKey: Home
+- runFlow:
+    when:
+      notVisible:
+        id: .*:id/widget
+    commands:
+      - openLink: openfitness:///settings/today
+      - scrollUntilVisible:
+          element: Put it on your home screen, .*
+          centerElement: true
+      - tapOn: Put it on your home screen, .*
+      - tapOn: Add to home screen|Add automatically|Add
+      - pressKey: Home
+- extendedWaitUntil:
+    visible:
+      id: .*:id/widget
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot:
+    path: widget
+    cropOn:
+      id: .*:id/widget

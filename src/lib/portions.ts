@@ -4,9 +4,9 @@ import { singular } from './text.ts';
 /** Portion words that take a plural. Sizes such as "large" and short forms such as "oz" don't. */
 const counted = new Set(
   (
-    'bagel ball bar biscuit bottle bowl bowlful breast burger can chip container cookie cracker cup drumstick egg ' +
+    'bagel ball bar biscuit bottle bowl bowlful breast burger can chip clove container cookie cracker cup drumstick egg ' +
     'fillet glass handful leg link muffin mug nugget pancake packet package piece pint pouch roll sandwich scoop ' +
-    'serving slice spear stalk steak stick strip tablespoon taco teaspoon thigh tortilla wedge wing wrap'
+    'serving slice spear sprig stalk steak stick strip tablespoon taco teaspoon thigh tortilla wedge wing wrap'
   ).split(' '),
 );
 

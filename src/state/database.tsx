@@ -7,10 +7,11 @@ import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { endSetup, needsSetup } from '@/db/profile';
 import { setUpPhotos } from '@/db/photos';
-import { getSettings } from '@/db/settings';
+import { changeSettings, getSettings } from '@/db/settings';
 import { setUp, startEmpty } from '@/db/setup';
 import type { Db } from '@/db/types';
 import { listFolder, photoFolder, removeLeftovers } from '@/lib/files';
+import { clearAll } from '@/lib/health-link';
 import { unitForRegion } from '@/lib/units';
 import { makeCopy, putBack } from '@/state/backup';
 import { refreshSettings } from '@/state/settings';
@@ -118,10 +119,13 @@ function watch(watcher: () => void) {
   return () => watchers.delete(watcher);
 }
 
+/** A number that goes up whenever something is saved. */
+export const useChange = (): number => useSyncExternalStore(watch, () => changes);
+
 /** Reads from the database, and reads again after anything is saved or `inputs` change. */
 export function useQuery<T>(read: (data: Databases) => T, inputs: readonly unknown[]): T {
   const data = useDatabases();
-  const change = useSyncExternalStore(watch, () => changes);
+  const change = useChange();
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   return useMemo(() => read(data), [data, change, ...inputs]);
 }
@@ -132,7 +136,7 @@ export function useQuery<T>(read: (data: Databases) => T, inputs: readonly unkno
  */
 export function useListQuery<T>(read: (data: Databases) => T, inputs: readonly unknown[]): T {
   const data = useDatabases();
-  const change = useSyncExternalStore(watch, () => changes);
+  const change = useChange();
   const focused = useIsFocused();
   const [seen, setSeen] = useState(change);
   if (focused && seen !== change) setSeen(change);
@@ -168,6 +172,8 @@ export function useBackup() {
       await putBack(data, copy);
       prepare(data); // the copy can be from an older version of the app
       if (needsSetup(data.db)) endSetup(data.db); // whoever made it has started already
+      changeSettings(data.db, { healthUpTo: null }); // Health Connect gets everything anew, if it's shared
+      await clearAll();
       refresh(data);
     },
     /** Starts over, as on a new phone. */
@@ -175,6 +181,7 @@ export function useBackup() {
       const blank = await openDatabaseAsync(':memory:', { useNewConnection: true });
       startEmpty(blank);
       await putBack(data, blank).finally(() => blank.closeAsync());
+      await clearAll();
       prepare(data);
       refresh(data);
       // What was there would otherwise stay in the file until something is written over it.

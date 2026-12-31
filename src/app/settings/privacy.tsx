@@ -22,7 +22,7 @@ export default function Privacy() {
   const save = useSave();
   const backup = useBackup();
   const online = useQuery(({ db }) => getOnlineLookup(db), []);
-  const { lockAfter, hideInRecents } = useSettings();
+  const { lockAfter, hideInRecents, healthShares } = useSettings();
   const [hasLock, setHasLock] = useState(true);
   const [isAsking, setIsAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -85,8 +85,9 @@ export default function Privacy() {
       <Rule />
       <Section title="What leaves the phone">
         <Txt>
-          Nothing you log. The app goes online for one thing: food that isn’t in its own lists.{' '}
-          {online ? 'Open Food Facts then sees what you searched for or scanned.' : 'You’ve turned that off.'}
+          Nothing you log. The app goes online for food that isn’t in its own lists, and for the page of a recipe when
+          you give it a link.{' '}
+          {online ? 'Open Food Facts sees what you search for or scan.' : 'You’ve turned the first one off.'}
         </Txt>
         <Txt quiet>
           If your phone makes backups of its own, they can include what you log. Copies and exports go where you save
@@ -97,7 +98,8 @@ export default function Privacy() {
       <Rule />
       <Section title="Delete everything">
         <Txt quiet>
-          All you logged and every setting, from this phone. Files that you saved somewhere else stay there.
+          All you logged and every setting, from this phone{healthShares && ' and from its Health Connect'}. Files that
+          you saved somewhere else stay there.
         </Txt>
         <Notices>
           {problem !== null && <Txt style={{ color: theme.problem }}>Nothing was deleted. {problem}</Txt>}

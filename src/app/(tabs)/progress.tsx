@@ -13,7 +13,7 @@ import {
 } from '@/components/charts';
 import { Button, Header, IconButton, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
 import { type Burn, getBurn } from '@/db/burn';
-import { possibleKeyLifts } from '@/db/exercises';
+import { hasPossibleKeyLifts } from '@/db/exercises';
 import { getGoalWithStart } from '@/db/goals';
 import { type LoggedDay, loggedDays } from '@/db/logged-days';
 import { latestMeasurements } from '@/db/measurements';
@@ -81,10 +81,10 @@ export default function Progress() {
         barTargets: step === 'day' ? targetsByDay(db, span.from, to) : targetHistory(db),
         weights,
         trend: smooth(weights),
-        burn: getBurn(db, to),
+        burn: getBurn(db, to, logged),
         goal: getGoalWithStart(db),
         lifts: keyLiftBests(db),
-        hasLifts: possibleKeyLifts(db).length > 0,
+        hasLifts: hasPossibleKeyLifts(db),
         training: trainingDays(db, startOf(span.from, 'month', 0), to),
         muscles: setsByMuscle(db, span.from, to),
         report: { period, workouts: trainingIn(db, spanOf(period)).workouts, isRunning: spanOf(period).to >= to },

@@ -43,6 +43,8 @@ export const choices = {
   photoTimer: [10, 3, 0],
   /** Whether copies have the photos in them. */
   copyPhotos: [true, false],
+  /** Takes over weigh-ins that other apps put in Health Connect. */
+  healthTakes: [false, true],
 } as const;
 
 type Choices = { [K in keyof typeof choices]: (typeof choices)[K][number] };
@@ -65,6 +67,11 @@ export type Settings = Choices & {
   equipment: string | null;
   /** The measurements someone keeps track of: see src/lib/measures.ts. Null for the usual ones. */
   measures: string | null;
+  /** What goes to Health Connect, such as "food,weight", and the moment up to which it has everything. */
+  healthShares: string | null;
+  healthUpTo: string | null;
+  /** What to remind someone of, and when: see src/lib/reminders.ts. */
+  reminders: string | null;
 };
 
 export const themeNames: Record<Settings['theme'], string> = {
@@ -87,6 +94,9 @@ export const defaults: Settings = {
   waterGlass: null,
   equipment: null,
   measures: null,
+  healthShares: null,
+  healthUpTo: null,
+  reminders: null,
 };
 
 /** Reads what was saved, leaving out what this version of the app doesn't know. */

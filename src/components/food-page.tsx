@@ -14,7 +14,7 @@ import { isRow } from '@/lib/is-row';
 import { showNumber } from '@/lib/numbers';
 import { barcodeOf } from '@/lib/open-food-facts';
 import { openPage } from '@/lib/open-page';
-import { useQuery } from '@/state/database';
+import { useListQuery } from '@/state/database';
 import { useLogFood } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
 import { useKeepOnline, useKeepProduct, useOnlineSearch, useProductSearch } from '@/state/products';
@@ -92,7 +92,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   const into = recipe === undefined ? {} : { recipe };
   const list = useTopOfList(search || kind);
 
-  const { count, all, found } = useQuery(
+  const { count, all, found } = useListQuery(
     ({ db, ref }) => {
       // A dish can't be an ingredient of itself.
       const fits = ({ id }: FoodResult) => recipe === undefined || canGoIn(db, id, recipe);
@@ -253,12 +253,24 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               </Txt>
             )
           ) : (
-            <Button
-              look="plain"
-              icon="add"
-              label={kind === 'recipe' ? 'New recipe' : 'Type in a label'}
-              onPress={kind === 'recipe' ? () => openPage({ pathname: '/name', params: { of: 'new-recipe' } }) : typeIn}
-            />
+            <View>
+              <Button
+                look="plain"
+                icon="add"
+                label={kind === 'recipe' ? 'New recipe' : 'Type in a label'}
+                onPress={
+                  kind === 'recipe' ? () => openPage({ pathname: '/name', params: { of: 'new-recipe' } }) : typeIn
+                }
+              />
+              {kind === 'recipe' && (
+                <Button
+                  look="plain"
+                  icon="globe-outline"
+                  label="Recipe from the web"
+                  onPress={() => openPage('/import-recipe')}
+                />
+              )}
+            </View>
           )
         }
         renderSectionHeader={({ section }) =>

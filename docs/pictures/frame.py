@@ -16,14 +16,14 @@ folder = Path(sys.argv[1])
 edges = {'light': '#D3D7D9', 'dark': '#3F454A'}
 
 # What's used of the virtual Pixel 7's screen: the app without the phone's own lines above and below it,
-# and in rest-card.png only the card. Then how round the corners are, and how much empty room it has on
-# both sides, so that pictures next to each other don't touch.
+# in rest-card.png only the card, and all of widget.png, which has nothing else on it. Then how round the
+# corners are, and how much empty room it has on both sides, so that pictures next to each other don't touch.
 page = ((0, 138, 1080, 2337), 80, 24)
-card = ((42, 619, 1038, 944), 74, 0)
+others = {'rest-card': ((42, 619, 1038, 944), 74, 0), 'widget': (None, 74, 0)}
 
 for mode, edge in edges.items():
     for picture in sorted((folder / 'raw' / mode).glob('*.png')):
-        box, corner, side = card if picture.stem == 'rest-card' else page
+        box, corner, side = others.get(picture.stem, page)
         image = Image.open(picture).convert('RGB').crop(box)
         # Drawn four times as big first, or the corners would have steps in them.
         big = (image.width * 4, image.height * 4)

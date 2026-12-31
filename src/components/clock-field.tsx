@@ -17,36 +17,31 @@ type Props = {
 export function ClockField({ label, spoken, value, onChange }: Props) {
   return (
     <View style={styles.field}>
-      <View style={styles.line}>
-        <Txt style={styles.grow}>{label}</Txt>
-        <NumberBox
-          kind="clock"
-          label={spoken}
-          value={value.typed}
-          onChange={(typed) => onChange({ ...value, typed })}
-          style={styles.box}
-        />
-      </View>
+      <Txt style={styles.label}>{label}</Txt>
+      <NumberBox
+        kind="clock"
+        label={spoken}
+        value={value.typed}
+        onChange={(typed) => onChange({ ...value, typed })}
+        style={styles.box}
+      />
       {isTwelveHour() && (
-        <View style={styles.half}>
-          <Choice
-            options={[
-              { value: 'am', label: 'AM' },
-              { value: 'pm', label: 'PM' },
-            ]}
-            value={value.half}
-            onChange={(half) => onChange({ ...value, half })}
-          />
-        </View>
+        <Choice
+          options={[
+            { value: 'am', label: 'AM' },
+            { value: 'pm', label: 'PM' },
+          ]}
+          value={value.half}
+          onChange={(half) => onChange({ ...value, half })}
+        />
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 10 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
-  grow: { flex: 1 },
+  // With large letters, AM and PM go below the box.
+  field: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
+  label: { flexGrow: 1 },
   box: { width: 104 },
-  half: { alignSelf: 'flex-end' },
 });

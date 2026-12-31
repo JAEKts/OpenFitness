@@ -1,0 +1,7 @@
+<resources>
+  <string name="widget_name">Today</string>
+  <string name="widget_about">The calories, protein, carbs and fat you have left today</string>
+  <string name="widget_add">Add food</string>
+  <string name="widget_first">Open the app first</string>
+  <dimen name="widget_corner">16dp</dimen>
+</resources>

@@ -13,8 +13,11 @@ import { ToastBar } from '@/components/toast';
 import { themeFor } from '@/lib/palette';
 import { AutoCopies } from '@/state/copies';
 import { DatabaseProvider } from '@/state/database';
+import { HealthSync } from '@/state/health';
 import { LogTargetProvider } from '@/state/log-target';
+import { ReminderSync } from '@/state/reminders';
 import { useSettings } from '@/state/settings';
+import { WidgetSync } from '@/state/widget';
 import { display, ThemeContext } from '@/theme';
 
 import { appWindow } from '../../modules/app-window';
@@ -68,6 +71,9 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.ground } }} />
               <ToastBar />
               <AutoCopies />
+              <HealthSync />
+              <ReminderSync />
+              <WidgetSync />
             </LogTargetProvider>
           </LockGate>
         </DatabaseProvider>

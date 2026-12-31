@@ -8,8 +8,9 @@ import { getExercises } from '../src/db/sets.ts';
 import { getTemplates } from '../src/db/templates.ts';
 import type { Db } from '../src/db/types.ts';
 import { removeWorkout } from '../src/db/workouts.ts';
+import { readCsv } from '../src/lib/csv.ts';
 import { showSet } from '../src/lib/set-summary.ts';
-import { readCsv, readStrong } from '../src/lib/strong.ts';
+import { readStrong } from '../src/lib/strong.ts';
 import { fixture, freshPhone } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
@@ -303,7 +304,7 @@ test('templates come from the latest workout of each name', () => {
 });
 
 test('anything else is turned away with a reason', () => {
-  assert.throws(() => readStrong('Date,Food Name,Amount\n2026-01-01,Egg,1', 'kg'), /isn’t a Strong export/);
+  assert.throws(() => readStrong('Date,Food Name,Amount\n2026-01-01,Egg,1', 'kg'), /isn’t an export of workouts/);
   assert.deepEqual(readStrong('hello there', 'kg').workouts, []);
   assert.deepEqual(readStrong('', 'kg').workouts, []);
 });

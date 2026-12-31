@@ -1,7 +1,8 @@
-# Brings workouts over from a Strong file, saves a copy of everything, deletes a workout and gets it
-# back from the copy. Then it starts over, as if on a new phone, and gets everything back from that copy.
+# Brings workouts over from a Strong file and a Hevy file, saves a copy of everything, deletes a workout and
+# gets it back from the copy. Then it starts over, as if on a new phone, and gets everything back from that copy.
 # All of it goes through the phone's own file screens.
-# Needs tests/fixtures/strong.csv in the phone's Download folder, which scripts/one-day.sh puts there.
+# Needs strong.csv and hevy.csv from tests/fixtures in the phone's Download folder, which scripts/one-day.sh
+# puts there.
 appId: io.github.jaekts.openfitness
 ---
 - launchApp:
@@ -15,7 +16,7 @@ appId: io.github.jaekts.openfitness
 - assertVisible: Breakfast
 
 - tapOn: Workouts
-- tapOn: Import from Strong
+- tapOn: Import from Strong or Hevy
 - tapOn: Choose the file
 - extendedWaitUntil:
     visible: Show roots
@@ -37,6 +38,28 @@ appId: io.github.jaekts.openfitness
     visible: Leg Day
     timeout: 20000
 - takeScreenshot: 23-history
+
+# The same from Hevy, which the file picker shows next to the other one
+- tapOn: Today
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Import from Strong or Hevy
+- tapOn: Import from Strong or Hevy
+- tapOn: Choose the file
+- extendedWaitUntil:
+    visible: hevy\.csv
+    timeout: 30000
+- tapOn: hevy\.csv
+- extendedWaitUntil:
+    visible: Found 3 workouts
+    timeout: 20000
+- scrollUntilVisible:
+    element: Import 3 workouts
+- takeScreenshot: 23b-found-hevy
+- tapOn: Import 3 workouts
+- extendedWaitUntil:
+    visible: 6 workouts
+    timeout: 20000
 
 # A copy of everything, in the phone's Documents folder
 - tapOn: Today
@@ -63,7 +86,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Workout options
 - tapOn: Delete workout
 - tapOn: Delete workout
-- assertVisible: 2 workouts
+- assertVisible: 5 workouts
 
 # And get it back
 - tapOn: Today
@@ -81,12 +104,12 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 27-ask
 - tapOn: Replace everything
 - extendedWaitUntil:
-    visible: Restored 3 workouts.*
+    visible: Restored 6 workouts.*
     timeout: 20000
 - tapOn: Back
 - tapOn: Workouts
 - tapOn: History
-- assertVisible: 3 workouts
+- assertVisible: 6 workouts
 - takeScreenshot: 28-restored
 
 # A new phone
@@ -112,5 +135,5 @@ appId: io.github.jaekts.openfitness
     timeout: 20000
 - tapOn: Workouts
 - tapOn: History
-- assertVisible: 3 workouts
+- assertVisible: 6 workouts
 - takeScreenshot: 30-new-phone-restored

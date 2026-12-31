@@ -1,0 +1,100 @@
+# Makes a file of every kind that Settings > Export can, from a month of made-up data, and saves it in the phone's
+# Documents folder. scripts/one-day.sh copies them from there to the pictures. Then it reads its own workouts
+# back in, and they have to be known already.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Export, .*
+- tapOn: Export, .*
+- assertVisible: Who or what is it for\?
+- takeScreenshot: 81-export
+
+# The summary, for the time and in the way it's set at first
+- scrollUntilVisible:
+    element: Save the file
+    centerElement: true
+- takeScreenshot: 82-export-bottom
+- tapOn: Save the file
+- extendedWaitUntil:
+    visible: Use this folder
+    timeout: 60000
+- tapOn: Use this folder
+- tapOn: Allow
+- extendedWaitUntil:
+    visible: Saved openfitness-.*\.pdf\.
+    timeout: 60000
+
+# Tables, for days picked by hand and with a password
+- scrollUntilVisible:
+    element: A spreadsheet or an AI, .*
+    direction: UP
+- tapOn: A spreadsheet or an AI, .*
+- scrollUntilVisible:
+    element: Pick the days
+- tapOn: Pick the days
+- tapOn: From, .*
+- assertVisible: From which day\?
+- takeScreenshot: 83-from
+- tapOn: '.* 15(, \d{4})?(, food logged)?' # the month of the first day always has that one
+- assertVisible: 'From, .* 15(, \d{4})?'
+- scrollUntilVisible:
+    element: Password.*
+    centerElement: true
+- tapOn: Password.*
+- inputText: four random words
+- takeScreenshot: 84-password
+- hideKeyboard
+- runFlow: steps/save-file.yaml
+- extendedWaitUntil:
+    visible: Saved openfitness-.*\.zip\.
+    timeout: 60000
+
+# FHIR with the same password, in both ways
+- scrollUntilVisible:
+    element: Health records, .*
+    direction: UP
+- tapOn: Health records, .*
+- takeScreenshot: 85-health-records
+- runFlow: steps/save-file.yaml
+- extendedWaitUntil:
+    visible: Saved openfitness-fhir-.*\.zip\.
+    timeout: 60000
+- scrollUntilVisible:
+    element: \.phr file
+    direction: UP
+- tapOn: \.phr file
+- runFlow: steps/save-file.yaml
+- extendedWaitUntil:
+    visible: Saved openfitness-.*\.sphr\.
+    timeout: 60000
+
+# Workouts for another app, which never get a password
+- scrollUntilVisible:
+    element: Another workout app, .*
+    direction: UP
+- tapOn: Another workout app, .*
+- assertNotVisible: Password.*
+- runFlow: steps/save-file.yaml
+- extendedWaitUntil:
+    visible: Saved openfitness-workouts-.*\.csv\.
+    timeout: 60000
+
+# And back in
+- tapOn: Back
+- scrollUntilVisible:
+    element: Import from Strong or Hevy
+- tapOn: Import from Strong or Hevy
+- tapOn: Choose the file
+- extendedWaitUntil:
+    visible: Files in Documents
+    timeout: 30000
+- scrollUntilVisible:
+    element: openfitness-workouts-.* # the last of six files
+    centerElement: true
+- tapOn: openfitness-workouts-.*
+- extendedWaitUntil:
+    visible: .*already here and won’t be added twice\.
+    timeout: 20000
+- takeScreenshot: 86-back-in

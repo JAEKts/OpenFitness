@@ -17,12 +17,12 @@ export const listFolder: string | undefined =
     : new Directory(Paths.cache, 'lists').uri;
 
 /**
- * Unpacking a list leaves a second copy behind, and so does saving a copy on an iPhone. Up to 0.2.7, the
+ * Unpacking a list leaves a second copy behind, and so does saving a file on an iPhone. Up to 0.2.7, the
  * food list was kept somewhere else.
  */
 export function removeLeftovers() {
   try {
-    const copies = Paths.cache.list().filter(({ name }) => /^(ExponentAsset|openfitness)-.*\.db$/.test(name));
+    const copies = Paths.cache.list().filter(({ name }) => /^(ExponentAsset-.*\.db|openfitness-.*)$/.test(name));
     for (const copy of [...copies, new File(Paths.document, 'SQLite', 'reference.db')]) {
       if (copy.exists) copy.delete();
     }

@@ -74,7 +74,9 @@ export function StartWorkout() {
             start it with one tap.
           </Txt>
           <Button look="outlined" icon="add" label="New template" onPress={newTemplate} />
-          {isNew && <Button look="outlined" label="Import from Strong" onPress={() => openPage('/import-strong')} />}
+          {isNew && (
+            <Button look="outlined" label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
+          )}
         </>
       )}
       <View>

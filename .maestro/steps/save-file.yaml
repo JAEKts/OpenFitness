@@ -1,0 +1,12 @@
+# Saves the file on the Export page. The phone's folder picker opens where the last one went.
+appId: io.github.jaekts.openfitness
+---
+- scrollUntilVisible:
+    element: Save the file
+    centerElement: true # as far up as it goes, or the phone's own buttons can be on top of it
+- tapOn: Save the file
+- extendedWaitUntil:
+    visible: Use this folder
+    timeout: 60000
+- tapOn: Use this folder
+- tapOn: Allow

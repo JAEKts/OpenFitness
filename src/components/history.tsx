@@ -41,8 +41,10 @@ export function History({ calendar }: { calendar: boolean }) {
   if (workouts.length === 0) {
     return (
       <View style={styles.empty}>
-        <Txt quiet>Finished workouts are listed here, with every set. You can also bring yours over from Strong.</Txt>
-        <Button look="outlined" label="Import from Strong" onPress={() => openPage('/import-strong')} />
+        <Txt quiet>
+          Finished workouts are listed here, with every set. You can also bring yours over from Strong or Hevy.
+        </Txt>
+        <Button look="outlined" label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
       </View>
     );
   }

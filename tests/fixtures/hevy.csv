@@ -1,0 +1,16 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Push","9 Nov 2026, 18:30","9 Nov 2026, 19:32","","Bench Press (Barbell)",,"Pause at the bottom",0,"warmup",40,10,,,
+"Push","9 Nov 2026, 18:30","9 Nov 2026, 19:32","","Bench Press (Barbell)",,"Pause at the bottom",1,"normal",82.5,6,,,8
+"Push","9 Nov 2026, 18:30","9 Nov 2026, 19:32","","Bench Press (Barbell)",,"Pause at the bottom",2,"failure",82.5,5,,,10
+"Push","9 Nov 2026, 18:30","9 Nov 2026, 19:32","","Chest Fly (Machine)",0,"",0,"normal",55,12,,,
+"Push","9 Nov 2026, 18:30","9 Nov 2026, 19:32","","Triceps Rope Pushdown",0,"",0,"normal",25,12,,,
+"Push","9 Nov 2026, 18:30","9 Nov 2026, 19:32","","Triceps Rope Pushdown",0,"",1,"dropset",15,10,,,
+"Pull","4 Nov 2026, 07:05","4 Nov 2026, 08:00","Slept badly,
+felt fine","Pull Up (Assisted)",,"",0,"normal",20,8,,,
+"Pull","4 Nov 2026, 07:05","4 Nov 2026, 08:00","Slept badly,
+felt fine","Lat Pulldown - Close Grip (Cable)",,"",0,"normal",60,10,,,
+"Pull","4 Nov 2026, 07:05","4 Nov 2026, 08:00","Slept badly,
+felt fine","Gorilla Row (Kettlebell)",,"",0,"normal",24,10,,,
+"Evening workout 🏋️","2 Nov 2026, 20:10","2 Nov 2026, 20:45","","Treadmill",,"",0,"normal",,,5,1500,
+"Evening workout 🏋️","2 Nov 2026, 20:10","2 Nov 2026, 20:45","","Plank",,"",0,"normal",,,,75,
+"Evening workout 🏋️","2 Nov 2026, 20:10","2 Nov 2026, 20:45","","Chin Up",,"",0,"normal",,9,,,

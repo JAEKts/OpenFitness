@@ -50,6 +50,17 @@ export default function Credits() {
           Food that isn’t in there comes from <Link to={openFoodFacts}>Open Food Facts</Link>, under the{' '}
           <Link to="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</Link>.
         </Txt>
+        <Txt>
+          Files for health records use the codes of <Link to="https://loinc.org">LOINC</Link> and{' '}
+          <Link to="https://ucum.org">UCUM</Link>, so other software knows what each number is.
+        </Txt>
+        <Txt kind="small" quiet>
+          This material contains content from LOINC (http://loinc.org). LOINC is copyright © Regenstrief Institute, Inc.
+          and the Logical Observation Identifiers Names and Codes (LOINC) Committee and is available at no cost under the
+          license at http://loinc.org/license. LOINC® is a registered United States trademark of Regenstrief Institute,
+          Inc. UCUM is copyright © Regenstrief Institute, Inc. and available under the license at
+          https://ucum.org/license.
+        </Txt>
       </View>
       <Rule />
       <View style={styles.section}>

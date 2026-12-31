@@ -7,15 +7,15 @@ import { importWorkouts, planImport } from '@/db/import';
 import { getWeightUnit } from '@/db/profile';
 import { dayLabel } from '@/lib/dates';
 import { pickText } from '@/lib/files';
-import { readStrong } from '@/lib/strong';
+import { readWorkouts } from '@/lib/read-workouts';
 import type { WeightUnit } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useTheme } from '@/theme';
 
 const plural = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`;
 
-/** Brings workouts over from the Strong app: its exported file, or workouts shared as text. */
-export default function ImportStrong() {
+/** Brings workouts over from Strong or Hevy: an exported file, or workouts that Strong shared as text. */
+export default function ImportWorkouts() {
   const theme = useTheme();
   const save = useSave();
   const [source, setSource] = useState<{ kind: 'file' | 'text'; text: string }>({ kind: 'text', text: '' });
@@ -27,7 +27,7 @@ export default function ImportStrong() {
 
   const read = useMemo(() => {
     try {
-      return { ...readStrong(source.text, unit ?? ownUnit), error: null };
+      return { ...readWorkouts(source.text, unit ?? ownUnit), error: null };
     } catch (error) {
       return { workouts: [], saysUnit: true, error: (error as Error).message };
     }
@@ -66,22 +66,22 @@ export default function ImportStrong() {
     problem ?? read.error ?? (source.text.trim() !== '' && workouts.length === 0 ? noWorkouts[source.kind] : null);
 
   return (
-    <Page header={<Header back title="Import from Strong" />}>
+    <Page header={<Header back title="Import workouts" />}>
       <View style={styles.section}>
         <Txt kind="section" heading>
           Everything you’ve logged
         </Txt>
-        <Txt quiet>In Strong, go to Settings, then Export Data, and save the file. Then choose it here.</Txt>
+        <Txt quiet>In Strong, go to Settings, then Export Data.</Txt>
+        <Txt quiet>In Hevy, go to Settings, Export & Import Data, Export Data, then Export Workouts.</Txt>
+        <Txt quiet>Save the file, then choose it here.</Txt>
         <Button look={workouts.length > 0 ? 'outlined' : 'filled'} label="Choose the file" onPress={chooseFile} />
       </View>
       <Rule />
       <View style={styles.section}>
         <Txt kind="section" heading>
-          Or a workout at a time
+          Or a workout at a time from Strong
         </Txt>
-        <Txt quiet>
-          In Strong, open a workout, share it and copy the text. You can paste several, one after the other.
-        </Txt>
+        <Txt quiet>Open a workout there, share it and copy the text. You can paste several, one after the other.</Txt>
         <TextInput
           accessibilityLabel="Shared workouts"
           multiline

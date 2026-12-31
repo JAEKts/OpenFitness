@@ -52,11 +52,11 @@
 
 ## Workouts
 
-- 950 exercises, templates and supersets
+- Over 950 exercises, templates and supersets
 - Last time's numbers beside every set
 - Records and charts for every exercise
 - A rest timer on the lock screen
-- Import from Strong
+- Import from Strong and Hevy
 
 <p align="center">
   <picture>
@@ -98,6 +98,21 @@ What you eat and don't gain is what you burned. OpenFitness keeps a running esti
   </picture>
 </p>
 
+## Your data
+
+Take it with you whenever you like, for any days you pick and with a password if you want one. [Every format is written down](docs/formats.md)
+
+- A two-page PDF for a doctor, dietitian or coach
+- CSV files for a spreadsheet or an AI
+- Workouts for Hevy and other apps
+- FHIR, the standard for health records
+- A full copy for a new phone
+
+<p align="center">
+  <img src="docs/pictures/summary.png" width="380" alt="Page one of the PDF: body weight, food and energy burned over three months">
+  <img src="docs/pictures/summary-2.png" width="380" alt="Page two: training, other nutrients, and the foods with the most calories">
+</p>
+
 ## Install
 
 Get the `.apk` from the [latest release](https://github.com/JAEKts/OpenFitness/releases/latest) and open it on your phone. You need Android 7 or newer, but no Google services.
@@ -110,4 +125,4 @@ Something wrong or missing? [Open an issue](https://github.com/JAEKts/OpenFitnes
 
 ## License
 
-[AGPL-3.0 or later](LICENSE), with [an exception for app stores](docs/development.md#license). Foods come from [USDA FoodData Central](https://fdc.nal.usda.gov) and Open Food Facts ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). The app lists everything else it's built from under Settings > Credits.
+[AGPL-3.0 or later](LICENSE), with [an exception for app stores](docs/development.md#license). Foods come from [USDA FoodData Central](https://fdc.nal.usda.gov) and Open Food Facts ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). Health records use codes from [LOINC and UCUM](docs/fhir.md#notices). The app lists everything else it's built from under Settings > Credits.

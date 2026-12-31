@@ -21,6 +21,12 @@ export function addDays(day: Day, days: number): Day {
   return toDay(date);
 }
 
+/** The first of the last so many days, but never from before `first`, the first day with anything on it. */
+export function startOfLast(days: number, to: Day, first: Day | null): Day {
+  const wanted = Number.isFinite(days) ? addDays(to, 1 - days) : (first ?? to);
+  return first !== null && first > wanted && first <= to ? first : wanted;
+}
+
 /** Days since 1970, for counting days and for placing them on a chart. */
 export function dayNumber(day: Day): number {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
@@ -57,6 +63,15 @@ export function shortDate(day: Day, now: Day = today()): string {
     ...(sameYear ? {} : { year: 'numeric' }),
   });
 }
+
+const english = {
+  full: { day: 'numeric', month: 'long', year: 'numeric' },
+  day: { day: 'numeric', month: 'short' },
+  month: { month: 'short' },
+} as const;
+/** "December 25, 2026", "Dec 25" or "Dec", for text that's in English on every phone. The UK puts the day first. */
+export const englishDate = (day: Day, style: keyof typeof english, isUs: boolean): string =>
+  midday(day).toLocaleDateString(isUs ? 'en-US' : 'en-GB', english[style]);
 
 /** "Morning workout" and so on, from the hour it started. */
 export function workoutName(start: Date): string {

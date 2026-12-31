@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs the app on the connected phone or emulator, logs one day in it, searches for food, brings
-# workouts over from another app, scans a barcode, goes through a month of charts, sets up training
-# days, meals and a superset, adds food with the plus button, tries the rest timer outside the app, and
-# saves the pictures.
+# workouts over from other apps, scans a barcode, goes through a month of charts and exports it, sets up
+# training days, meals and a superset, adds food with the plus button, tries the rest timer outside the app,
+# and saves the pictures and the exported files.
 #
 #   bash scripts/one-day.sh app-release.apk results
 #
@@ -29,16 +29,18 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 adb install -r "$app"
 adb logcat -c
 
-# A made-up file from the Strong app, for the second test to import
-adb push tests/fixtures/strong.csv /sdcard/Download/strong.csv > /dev/null
-# And a month of made-up food, weigh-ins and workouts, for the three after that
+# Made-up files from the Strong and Hevy apps, for "bring-your-data" to import
+adb push tests/fixtures/strong.csv tests/fixtures/hevy.csv /sdcard/Download/ > /dev/null
+# And a month of made-up food, weigh-ins and workouts, for "progress" and later
 adb push openfitness-demo.db /sdcard/Download/openfitness-demo.db > /dev/null
 
 passed=0
-for test in one-day food-search bring-your-data packaged-food progress your-own-way quick-add; do
+for test in one-day food-search bring-your-data packaged-food progress export your-own-way quick-add; do
   adb shell pm clear com.android.documentsui > /dev/null # so the file picker doesn't open where the last test left it
   (cd "$results" && maestro test --debug-output "debug-$test" --flatten-debug-output "$tests/$test.yaml") || passed=$?
 done
+
+adb pull /sdcard/Documents "$results/files" > /dev/null
 
 # The same in dark mode, from a fresh start
 adb shell cmd uimode night yes

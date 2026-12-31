@@ -78,7 +78,9 @@ Pushing to `main` starts [the build](../.github/workflows/android.yml). GitHub r
 
 ### Try a change first
 
-In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](../.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports a Strong file](../.maestro/bring-your-data.yaml) and restores a saved copy, [finds food by its name](../.maestro/food-search.yaml), [scans a barcode, types in a label and makes a recipe](../.maestro/packaged-food.yaml), [goes through a month of charts](../.maestro/progress.yaml), [sets up training days, meals and a superset](../.maestro/your-own-way.yaml), [adds food with the plus button and takes things back](../.maestro/quick-add.yaml), and [closes the app during a rest](../.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+In the Actions tab, choose "Try it on a virtual phone", then Run workflow. GitHub starts a virtual Android phone with no Google services and uses the app on it: it goes through the setup, logs [one day](../.maestro/one-day.yaml) and restarts the app to check that nothing was lost, then [imports files from Strong and Hevy](../.maestro/bring-your-data.yaml) and restores a saved copy, [finds food by its name](../.maestro/food-search.yaml), [scans a barcode, types in a label and makes a recipe](../.maestro/packaged-food.yaml), [goes through a month of charts](../.maestro/progress.yaml) and [exports it](../.maestro/export.yaml), [sets up training days, meals and a superset](../.maestro/your-own-way.yaml), [adds food with the plus button and takes things back](../.maestro/quick-add.yaml), and [closes the app during a rest](../.maestro/rest-timer.yaml) to check that the phone still ends it. It saves a picture of every step. Use the branch menu there to try a branch before you merge it.
+
+"Check the health records", in the same place, runs HL7's own validator on [the FHIR files](fhir.md). Run it after you change them.
 
 ### The signing key
 
@@ -106,7 +108,7 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
 | `modules/rest-timer` | The phone's side of the rest timer, in Kotlin. The phone keeps the countdown going while the app sleeps |
 | `modules/barcode-camera` | The camera that reads barcodes, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader. It never saves a picture |
-| `docs` | This guide, how the numbers are worked out, and the README's pictures |
+| `docs` | This guide, how the numbers are worked out, every file format, and the README's pictures |
 | `data` | The everyday foods, each tied to an entry of USDA's. The exercise lists: the public one as it comes, and the common ones it lacks. Also the credits that are kept by hand |
 | `scripts` | Builds the lists in `assets`: `reference.db` with foods and exercises, and `products.db` with packaged food. Also runs the virtual phone test |
 | `tests` | Run with `npm test`. They use the app's real queries on a real SQLite database. `node tests/demo-data.ts` makes a month of made-up data to restore in the app, for trying the charts |

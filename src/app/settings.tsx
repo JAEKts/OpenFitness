@@ -56,9 +56,15 @@ export default function Settings() {
       <Rule />
       <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => openPage('/meals')} />
       <Rule />
-      <LinkRow label="Import from Strong" onPress={() => openPage('/import-strong')} />
-      <Rule />
       <YourData />
+      <Rule />
+      <LinkRow
+        label="Export"
+        detail="For a doctor, a spreadsheet, another app or health records"
+        onPress={() => openPage('/export')}
+      />
+      <Rule />
+      <LinkRow label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
       <Rule />
       <View style={styles.section}>
         <Txt kind="section" heading>

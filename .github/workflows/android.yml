@@ -17,6 +17,7 @@ on:
       - .maestro/**
       - scripts/one-day*.sh
       - .github/workflows/virtual-*.yml
+      - .github/workflows/health-records.yml
   pull_request:
     paths-ignore: ['**.md', LICENSE, docs/**]
   workflow_dispatch:

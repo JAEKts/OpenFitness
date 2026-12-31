@@ -31,16 +31,18 @@ function random(): number {
 }
 const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
-// For each food: kcal, protein, carbs and fat in 100 g.
+// For each food, in 100 g: kcal, protein, carbs and fat, then fiber, saturated fat, sugar, cholesterol, sodium,
+// potassium, calcium, iron and vitamin D. Not every label says all of it.
 const foods = [
-  ['Chicken and rice', 162, 12.5, 18, 4.2],
-  ['Greek yogurt with berries', 98, 8.6, 11, 2.4],
-  ['Protein shake', 88, 14, 5, 1.4],
-  ['Beef burrito', 214, 10.5, 23, 8.9],
-  ['Oatmeal with peanut butter', 176, 6.4, 21, 7.6],
-  ['Pasta with meat sauce', 148, 7.8, 18.5, 4.9],
-  ['Trail mix', 484, 13.5, 45, 30],
+  ['Chicken and rice', 162, 12.5, 18, 4.2, 0.6, 1.1, 0.4, 38, 290, 170, 14, 0.9, 0.1],
+  ['Greek yogurt with berries', 98, 8.6, 11, 2.4, 0.9, 1.4, 8.5, 9, 32, 140, 98, 0.1, 0],
+  ['Protein shake', 88, 14, 5, 1.4, 0.8, 0.4, 3.2, 16, 120, 190, 210, 1.1, 1.2],
+  ['Beef burrito', 214, 10.5, 23, 8.9, 2.4, 3.6, 1.2, 25, 490],
+  ['Oatmeal with peanut butter', 176, 6.4, 21, 7.6, 3.1, 1.3, 4, 0, 60, 160, 25, 1.4],
+  ['Pasta with meat sauce', 148, 7.8, 18.5, 4.9, 1.5, 1.8, 2.8, 16, 280, 210, 28, 1.4, 0],
+  ['Trail mix', 484, 13.5, 45, 30, 5.2, 5.5, 26, 2, 130, 600, 90, 2.6, 0],
 ] as const;
+const nutrients = [208, 203, 205, 204, 291, 606, 269, 601, 307, 306, 301, 303, 328];
 const meals = ['breakfast', 'lunch', 'snacks', 'dinner', 'snacks'] as const;
 
 // For each workout: the exercises, and what they start at in pounds.
@@ -68,17 +70,17 @@ db.withTransactionSync(() => {
   setTargets(db, start, { kcal: target, ...suggestMacros(target, 90) }, 'auto');
   keyLifts.forEach((name) => setKeyLift(db, exercise(name), true));
 
-  const menu = foods.map(([name, kcal, protein, carbs, fat]) => {
+  const menu = foods.map(([name, kcal, ...others]) => {
     const id = newId(db);
     db.runSync("INSERT INTO food (id, kind, name, source) VALUES (?, 'custom', ?, 'user')", id, name);
-    for (const [nutrient, amount] of [
-      [208, kcal],
-      [203, protein],
-      [205, carbs],
-      [204, fat],
-    ] as const) {
-      db.runSync('INSERT INTO food_nutrient (food_id, nutrient_id, per_100) VALUES (?, ?, ?)', id, nutrient, amount);
-    }
+    [kcal, ...others].forEach((amount, i) =>
+      db.runSync(
+        'INSERT INTO food_nutrient (food_id, nutrient_id, per_100) VALUES (?, ?, ?)',
+        id,
+        nutrients[i]!,
+        amount,
+      ),
+    );
     return { id, kcal };
   });
 

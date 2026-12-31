@@ -8,6 +8,25 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.10',
+    day: '2026-12-31',
+    changes: [
+      'A new Workouts page: the workout that’s next comes first, with one button to start it',
+      'Templates take two lines each, and once you have a few, you can search them by name or exercise',
+      'Drawings that show how 203 of the exercises go, and a search for videos of all of them',
+      'A new Food page for what you keep: recipes, your own foods, favorites and foods that repeat',
+      'Everyday foods with a lot of a nutrient, starting with the one you’re shortest of',
+      'Measure anything you like, such as your sleep or your wrist',
+      'All measurements on one page, saved together',
+      'A shorter Progress: one low chart for each thing, and more about it behind its title',
+      'Your own choice of charts on Progress',
+      'Finish a workout from the top of its page',
+      'Shorter menus, and buttons that stay in sight below a long list',
+      'Fixed: with large text, the start of a workout and its length were on top of each other',
+      'Fixed: a search for an exercise that isn’t there showed an empty page',
+    ],
+  },
+  {
     name: '0.9',
     day: '2026-12-31',
     changes: [

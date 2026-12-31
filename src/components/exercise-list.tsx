@@ -1,6 +1,8 @@
-import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { Thumbnail } from '@/components/drawing';
+import { NewExercise } from '@/components/new-exercise';
 import { SearchBox, useTopOfList } from '@/components/search-box';
 import { Sheet } from '@/components/sheet';
 import { Button, CheckRow, Icon, Rule, Txt } from '@/components/ui';
@@ -11,7 +13,7 @@ import { allEquipment, type Equipment, equipmentOf, equipmentText, readEquipment
 import { searchExercises } from '@/lib/exercise-search';
 import { isRow } from '@/lib/is-row';
 import { type Group, groups, isIn } from '@/lib/muscles';
-import { capital } from '@/lib/text';
+import { capital, unbroken } from '@/lib/text';
 import { useListQuery, useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 import { gutter, useTheme } from '@/theme';
@@ -36,12 +38,12 @@ type Props = {
   onPress: (exercise: Exercise) => void;
   /** Ids of ticked exercises, when picking some for a workout or template. */
   chosen?: string[];
-  /** Goes at the end of the list, with what's typed and whether an exercise already has that name. */
-  footer?: (typed: string, exists: boolean, found: number) => ReactNode;
+  /** After someone made an exercise that wasn't in the list. */
+  onMade: (id: string) => void;
 };
 
 /** Every exercise from A to Z, with a search and filters by muscle group and equipment. */
-export function ExerciseList({ onPress, chosen, footer }: Props) {
+export function ExerciseList({ onPress, chosen, onMade }: Props) {
   const theme = useTheme();
   const [text, setText] = useState('');
   const [group, setGroup] = useState<Group | null>(null);
@@ -50,6 +52,7 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
   const save = useSave();
   const { equipment } = useSettings();
   const [isAsking, setAsking] = useState(false);
+  const [creating, setCreating] = useState<string | null>(null);
   const kinds = readEquipment(equipment);
   const list = useTopOfList(`${group} ${equipment} ${search}`);
 
@@ -78,6 +81,7 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
 
   const typed = text.trim();
   const exists = all.some((exercise) => exercise.name.toLowerCase() === typed.toLowerCase());
+  const nothing = sections.every(({ data }) => data.length === 0);
 
   return (
     <View style={styles.page}>
@@ -118,13 +122,21 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
         }
         ListFooterComponent={
           <View style={styles.footer}>
+            {nothing && (
+              <Txt quiet>
+                {typed === '' ? 'Nothing in the list fits that.' : `Nothing in the list matches “${typed}”.`}
+              </Txt>
+            )}
             {kinds.length > 0 && (
               <Button look="plain" label="Show exercises with other equipment too" onPress={showAll} />
             )}
-            {footer?.(
-              typed,
-              exists,
-              sections.reduce((n, { data }) => n + data.length, 0),
+            {typed !== '' && !exists && (
+              <Button
+                look="outlined"
+                icon="add"
+                label={`Create “${capital(typed)}”`}
+                onPress={() => setCreating(capital(typed))}
+              />
             )}
           </View>
         }
@@ -141,6 +153,14 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
         </View>
         {kinds.length > 0 && <Button look="outlined" label="Show everything" onPress={showAll} />}
       </Sheet>
+      <NewExercise
+        name={creating}
+        onClose={() => setCreating(null)}
+        onMade={(id) => {
+          setCreating(null);
+          onMade(id);
+        }}
+      />
     </View>
   );
 }
@@ -174,26 +194,24 @@ type RowProps = { exercise: Exercise; chosen: boolean | undefined; onPress: (exe
 function ExerciseRow({ exercise, chosen, onPress }: RowProps) {
   const theme = useTheme();
   const { name, muscles, kind, timesUsed } = exercise;
-  const about = capital(muscles ?? (kind === 'strength' ? 'Your own exercise' : kind));
-  const times = timesUsed === 0 ? null : timesUsed === 1 ? '1 workout' : `${timesUsed} workouts`;
+  const times = timesUsed === 0 ? null : unbroken(timesUsed === 1 ? '1 workout' : `${timesUsed} workouts`);
+  const about = [capital(muscles ?? (kind === 'strength' ? 'Your own exercise' : kind)), times]
+    .filter(Boolean)
+    .join('. ');
   return (
     <Pressable
       accessibilityRole={chosen === undefined ? 'button' : 'checkbox'}
-      accessibilityLabel={[name, about, times].filter(Boolean).join(', ')}
+      accessibilityLabel={`${name}, ${about}`}
       aria-checked={chosen}
       onPress={() => onPress(exercise)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <Thumbnail exerciseId={exercise.id} name={name} />
       <View style={styles.name}>
         <Txt>{name}</Txt>
         <Txt kind="small" quiet>
           {about}
         </Txt>
       </View>
-      {times && (
-        <Txt kind="small" quiet>
-          {times}
-        </Txt>
-      )}
       {chosen !== undefined && (
         <Icon
           name={chosen ? 'checkmark-circle' : 'add-circle-outline'}
@@ -224,6 +242,6 @@ const styles = StyleSheet.create({
   letter: { paddingTop: 10, paddingBottom: 4, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8 },
   name: { flex: 1 },
-  footer: { paddingTop: 20 },
+  footer: { gap: 12, paddingTop: 20 },
   pressed: { opacity: 0.6 },
 });

@@ -41,10 +41,9 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 179-reminder
 - tapOn: What did you have for snacks\?
 - extendedWaitUntil:
-    visible: Add food
+    visible: Add to snacks
     timeout: 30000
 - takeScreenshot: 179-from-reminder
-- assertVisible: .*[Ss]nacks.*
 
 # The rest with a month of data
 - runFlow: steps/month-of-data.yaml

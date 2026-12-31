@@ -36,16 +36,24 @@ export const todayParts = orderedParts(Object.keys(todayNames) as TodayPart[], [
   'note',
 ]);
 
-/** What Progress can show under the line that stands out. */
-export const progressNames = {
-  report: 'The month so far',
-  together: 'Everything together',
-  burn: 'Your real burn',
+/** The charts that Progress can show. The rest is there for who wants it. */
+export const chartNames = {
+  strength: 'Strength',
+  workouts: 'Workouts',
+  lifted: 'Weight lifted',
+  calories: 'Calories',
+  protein: 'Protein',
+  carbs: 'Carbs',
+  fat: 'Fat',
   weight: 'Body weight',
-  body: 'Measurements and photos',
-  food: 'Calories and macros',
-  training: 'Training',
+  burn: 'Burn',
 } as const;
-export type ProgressPart = keyof typeof progressNames;
-const progress = Object.keys(progressNames) as ProgressPart[];
-export const progressParts = orderedParts(progress, progress);
+export type ProgressChart = keyof typeof chartNames;
+export const progressCharts = orderedParts(Object.keys(chartNames) as ProgressChart[], [
+  'strength',
+  'workouts',
+  'calories',
+  'protein',
+  'weight',
+  'burn',
+]);

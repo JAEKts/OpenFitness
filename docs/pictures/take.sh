@@ -20,8 +20,6 @@ if [ -n "${TZ:-}" ]; then adb shell cmd alarm set-timezone "$TZ"; fi
 
 # Twelve made-up weeks, under the name that the step for restoring a copy looks for
 adb push openfitness-demo.db /sdcard/Download/openfitness-demo.db > /dev/null
-maestro test .maestro/steps/month-of-data.yaml
-adb shell pm grant io.github.jaekts.openfitness android.permission.POST_NOTIFICATIONS
 
 # The line at the top the way it is on a quiet afternoon, and gestures in place of the three buttons
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
@@ -36,6 +34,8 @@ quiet notifications -e visible false
 
 passed=0
 for mode in light dark; do
+  maestro test .maestro/steps/month-of-data.yaml
+  adb shell pm grant io.github.jaekts.openfitness android.permission.POST_NOTIFICATIONS
   adb shell cmd uimode night "$([ "$mode" = dark ] && echo yes || echo no)"
   sleep 3
   maestro test --debug-output "$pictures/debug-$mode" --flatten-debug-output docs/pictures/pages.yaml || passed=$?

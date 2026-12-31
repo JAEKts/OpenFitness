@@ -1,14 +1,17 @@
 import { readCsv } from './csv.ts';
 import type { Day } from './dates.ts';
 import { readNumber, readWrittenDate, startAt } from './imported.ts';
-import { isLikely, type MeasureKind, type MeasureUnit } from './measures.ts';
+import { isLikely, type LengthUnit, type MeasureKind } from './measures.ts';
 import type { WeightUnit } from './units.ts';
 
 /** One number from another app's file. Body weight has a place of its own in this app. */
 export type ReadMeasurement =
   | { day: Day; kind: 'weight'; value: number; unit: WeightUnit }
-  | { day: Day; kind: MeasureKind; value: number; unit: MeasureUnit; second?: number };
+  | { day: Day; kind: MeasureKind; value: number; unit: MeasureUnit; second?: number }
+  // Something this app has no kind for, such as sleep. It becomes one of someone's own.
+  | { day: Day; kind: 'own'; name: string; value: number; unit: string };
 
+type MeasureUnit = LengthUnit | '%' | 'mmHg' | 'bpm';
 type Column = { kind: 'weight'; unit: WeightUnit } | { kind: MeasureKind; unit: MeasureUnit };
 
 /** Other names for the same places, from Hevy, MyFitnessPal and people's own lists. */
@@ -71,13 +74,15 @@ function readRows(header: string[], rows: string[][]): Read {
     const day = readDay((row[dayAt] ?? '').trim());
     if (day === null) throw new Error(`The date “${row[dayAt] ?? ''}” can’t be read.`);
     const column = columnOf(`${metric} ${unit}`);
-    const [value, second] = amount.split('/').map(readNumber);
-    if (column === null || column === 'abdomen' || !value || value <= 0) {
+    const [value = null, second] = amount.split('/').map(readNumber);
+    if (value === null || value < 0 || (column !== null && value === 0)) {
       skipped.add(metric);
       continue;
     }
-    if (column.kind === 'weight') found.push({ day, value, ...column });
-    else if (isLikely(column.kind, { value, second: second ?? null, unit: column.unit })) {
+    if (column === null || column === 'abdomen') {
+      found.push({ day, kind: 'own', name: metric.trim(), value, unit: unit.trim() });
+    } else if (column.kind === 'weight') found.push({ day, value, ...column });
+    else if (isLikely({ kind: column.kind, value, second: second ?? null, unit: column.unit })) {
       found.push({ day, value, ...column, ...(second ? { second } : {}) });
     }
   }
@@ -109,7 +114,7 @@ export function readMeasurements(text: string): Read {
         if (hasWaist) return;
         column = { kind: 'waist', unit: 'cm' };
       }
-      if (column.kind !== 'weight' && !isLikely(column.kind, { value, second: null, unit: column.unit })) return;
+      if (column.kind !== 'weight' && !isLikely({ ...column, value, second: null })) return;
       used.add(i);
       found.push({ day, value, ...column } as ReadMeasurement);
     });

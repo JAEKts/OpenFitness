@@ -65,13 +65,21 @@ appId: io.github.jaekts.openfitness
 
 # A star on a food
 - tapOn: Food(, tab.*)?
+- scrollUntilVisible:
+    element: Trail mix.*
+    centerElement: true
 - tapOn: Trail mix.*
 - tapOn: Add to favorites
 - assertVisible: Remove from favorites
 - tapOn: Back
-- tapOn: Favorites
+- scrollUntilVisible:
+    element: Favorites, 1
+    direction: UP
+    centerElement: true
+- tapOn: Favorites, 1
 - assertVisible: Trail mix.*
 - takeScreenshot: 57-favorites
+- tapOn: Back
 
 # Two templates, the second one moved to the top
 - tapOn: Workouts(, tab.*)?
@@ -79,7 +87,8 @@ appId: io.github.jaekts.openfitness
 - inputText: Legs
 - tapOn: Create template
 - tapOn: Back
-- tapOn: New template
+- tapOn: New template or folder
+- tapOn: Template, .*
 - inputText: Push
 - tapOn: Create template
 - tapOn: Add exercises
@@ -92,7 +101,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Add 2 exercises
 - tapOn: Template options
 - tapOn: Move up
-- assertVisible: Number 1 of 2 in your list
+- assertVisible: Move it, now 1.*2
 - tapOn:
     point: 50%, 8% # next to the sheet, which closes it
 

@@ -1,25 +1,17 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { NutrientChart } from '@/components/charts';
 import { NeedForm } from '@/components/need-form';
 import { NutrientRow, showNutrient } from '@/components/nutrient-row';
+import { RichRow } from '@/components/rich-row';
 import { Section } from '@/components/section';
 import { Button, CheckRow, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
-import {
-  allNutrients,
-  dayNeeds,
-  foodsRichIn,
-  nutrientByDay,
-  nutrientSources,
-  nutrientsOn,
-  type RichFood,
-} from '@/db/nutrients';
+import { allNutrients, dayNeeds, foodsRichIn, nutrientByDay, nutrientSources, nutrientsOn } from '@/db/nutrients';
 import { changeSettings } from '@/db/settings';
 import { addDays, type Day, dayLabel, today } from '@/lib/dates';
 import { usualNeed } from '@/lib/nutrient-needs';
-import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { pinned } from '@/lib/settings';
 import { useQuery, useSave } from '@/state/database';
@@ -49,7 +41,7 @@ export default function NutrientPage() {
         sources: nutrientSources(db, day, code),
         days: nutrientByDay(db, code, from, day),
         // A tenth of what you need is worth mentioning. Nobody looks for more of what only has a limit.
-        rich: need?.min && code !== energy ? foodsRichIn(ref, code, need.min / 10) : [],
+        rich: need?.min && code !== energy ? foodsRichIn(ref, code, need.min / 10, 5) : [],
       };
     },
     [code, day],
@@ -142,6 +134,12 @@ export default function NutrientPage() {
                 <RichRow key={food.id} food={food} amount={showNutrient(food.amount, unit)} />
               ))}
             </View>
+            <Button
+              look="plain"
+              label="Show more"
+              accessibilityHint="Foods with a lot of it"
+              onPress={() => openPage({ pathname: '/rich', params: { code: String(code) } })}
+            />
           </Section>
         </>
       )}
@@ -149,27 +147,8 @@ export default function NutrientPage() {
   );
 }
 
-function RichRow({ food, amount }: { food: RichFood; amount: string }) {
-  const name = food.way === null ? food.name : `${food.name}, ${food.way}`;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => openPage({ pathname: '/amount', params: { food: food.id, portion: String(food.grams) } })}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-      <View style={styles.grow}>
-        <Txt>{name}</Txt>
-        <Txt kind="small" quiet>
-          {food.portion}, {showNumber(food.kcal)} kcal
-        </Txt>
-      </View>
-      <Txt style={styles.number}>{amount}</Txt>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.6 },
 });

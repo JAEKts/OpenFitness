@@ -70,6 +70,11 @@ CREATE TABLE exercise (
 ) STRICT;
 CREATE TABLE exercise_muscle (
   exercise_id TEXT NOT NULL, muscle TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (exercise_id, muscle)
+) STRICT, WITHOUT ROWID;
+-- What's in data/drawings.json. Some exercises share a drawing.
+CREATE TABLE exercise_drawing (exercise_id TEXT PRIMARY KEY, drawing TEXT NOT NULL) STRICT, WITHOUT ROWID;
+CREATE TABLE drawing (
+  name TEXT NOT NULL, position INTEGER NOT NULL, path TEXT NOT NULL, PRIMARY KEY (name, position)
 ) STRICT, WITHOUT ROWID;`;
 
 type ListedExercise = {
@@ -123,6 +128,25 @@ export function readExercises(): Exercise[] {
     kind: exercise.kind ?? 'strength',
   }));
   return [...listed, ...own];
+}
+
+/** The drawings, each with the names of the exercises it's for. */
+type Drawing = { name: string; for: string[]; paths: string[] };
+export const readDrawings = (): Drawing[] =>
+  (JSON.parse(readFileSync(join(root, 'data/drawings.json'), 'utf8')) as { drawings: Drawing[] }).drawings;
+
+function addDrawings(db: DatabaseSync, exercises: Exercise[]) {
+  const ids = new Map(exercises.map(({ id, name }) => [name, id]));
+  const addDrawing = db.prepare('INSERT INTO drawing VALUES (?, ?, ?)');
+  const addExercise = db.prepare('INSERT INTO exercise_drawing VALUES (?, ?)');
+  for (const drawing of readDrawings()) {
+    drawing.paths.forEach((path, i) => addDrawing.run(drawing.name, i + 1, path));
+    for (const name of drawing.for) {
+      const id = ids.get(name);
+      if (id === undefined) throw new Error(`data/drawings.json has a drawing for "${name}", which isn't in the list.`);
+      addExercise.run(id, drawing.name);
+    }
+  }
 }
 
 const plainFoods = () => readPlainFoods(readFileSync(join(root, 'data/foods.txt'), 'utf8'));
@@ -197,6 +221,8 @@ export function build(file: string, exercises: Exercise[], lists?: Lists, foods:
     for (const muscle of primaryMuscles) addMuscle.run(id, muscle, 'primary');
     for (const muscle of secondaryMuscles) addMuscle.run(id, muscle, 'secondary');
   }
+
+  if (exercises.length > 0) addDrawings(db, exercises);
 
   let skipped = 0;
   let unknown: string[] = [];

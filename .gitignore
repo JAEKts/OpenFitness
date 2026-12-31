@@ -30,3 +30,6 @@ expo-env.d.ts
 
 # made-up data for trying the app
 /openfitness-demo.db
+
+# Python
+__pycache__/

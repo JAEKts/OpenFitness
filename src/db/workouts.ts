@@ -93,6 +93,16 @@ export function getSummary(db: Db, id: string): WorkoutSummary | null {
   return db.getFirstSync<WorkoutSummary>(`${summary} AND w.id = ?`, id);
 }
 
+/** The last workout from a template, or with its name. */
+export function lastOf(db: Db, templateId: string, name: string): WorkoutSummary | null {
+  return db.getFirstSync<WorkoutSummary>(
+    `${summary} AND w.finished_at IS NOT NULL AND (w.template_id = ? OR w.name = ? COLLATE NOCASE)
+     ORDER BY w.started_at DESC LIMIT 1`,
+    templateId,
+    name,
+  );
+}
+
 /** Leaves out sets that were never ticked, and any exercise left with none. */
 export function finishWorkout(db: Db, id: string) {
   const at = now();

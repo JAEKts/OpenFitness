@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { MenuRow, MoveRow } from '@/components/menu-row';
 import { Sheet } from '@/components/sheet';
 import { Button, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getMeals, moveMeal, removeMeal, restoreMeal } from '@/db/meals';
@@ -39,8 +40,8 @@ export default function Meals() {
         onClose={close}
         title={chosen?.name ?? ''}
         text={meals.length > 1 ? 'If you delete it, days that already have food in it keep it.' : undefined}>
-        <Button
-          look="outlined"
+        <MenuRow
+          icon="create-outline"
           label="Rename"
           onPress={() => {
             if (!chosen) return;
@@ -50,21 +51,12 @@ export default function Meals() {
         />
         {meals.length > 1 && (
           <>
-            <View style={styles.pair}>
-              {(['up', 'down'] as const).map((direction) => (
-                <View key={direction} style={styles.half}>
-                  <Button
-                    look="outlined"
-                    icon={direction === 'up' ? 'arrow-up' : 'arrow-down'}
-                    label={direction === 'up' ? 'Move up' : 'Move down'}
-                    disabled={direction === 'up' ? place === 0 : place === meals.length - 1}
-                    onPress={() => chosen && save(({ db }) => moveMeal(db, chosen.id, direction))}
-                  />
-                </View>
-              ))}
-            </View>
-            <Button
-              look="outlined"
+            <MoveRow
+              canGoUp={place > 0}
+              canGoDown={place < meals.length - 1}
+              onMove={(direction) => chosen && save(({ db }) => moveMeal(db, chosen.id, direction))}
+            />
+            <MenuRow
               icon="trash-outline"
               label="Delete meal"
               onPress={() => {
@@ -84,6 +76,4 @@ export default function Meals() {
 
 const styles = StyleSheet.create({
   add: { paddingVertical: 20 },
-  pair: { flexDirection: 'row', gap: 10 },
-  half: { flex: 1 },
 });

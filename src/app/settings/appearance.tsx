@@ -21,7 +21,7 @@ export default function Appearance() {
               key={option}
               oneOf
               label={themeNames[option]}
-              detail={option === 'black' ? 'Saves battery, because most phone screens turn black dots off' : undefined}
+              detail={option === 'black' ? 'Saves battery on most phones' : undefined}
               checked={theme === option}
               onChange={() => save(({ db }) => changeSettings(db, { theme: option }))}
             />

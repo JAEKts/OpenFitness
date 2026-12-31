@@ -23,6 +23,7 @@ Settings > Your data > Export > Health records writes what you logged as [FHIR](
 | Your body fat | Observation | LOINC 41982-0 | % |
 | Your waist | Observation | LOINC 8280-0 | in or cm, as you typed it |
 | Any other place you measure | Observation | `neck`, `shoulders`, `chest`, `hips`, and `arm`, `forearm`, `thigh` or `calf` with `-left` or `-right` | in or cm, as you typed it |
+| Something you added yourself | Observation | None, only the name you gave it | None, only the unit you gave it |
 | A day of food | Observation | LOINC 75284-0 | A component for each [nutrient](#nutrients). The text lists every food with its meal and portion, because Release 4 has no record for a single food |
 | Your weight goal | Goal | LOINC 90734-5 and `weight-change` | "Gain weight", "Stay at the same weight" or "Lose weight", and % of your weight a week. If you picked a weight to get to, that too, with LOINC 29463-7 |
 | Your daily targets | Goal | The codes for nutrients | kcal and g a day |

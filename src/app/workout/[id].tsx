@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Elapsed } from '@/components/elapsed';
 import { ExerciseBlocks } from '@/components/exercise-blocks';
 import { workoutTotals } from '@/components/history';
+import { MenuRow } from '@/components/menu-row';
 import { RestBar } from '@/components/rest-bar';
 import { Sheet } from '@/components/sheet';
 import { Button, Header, Icon, IconButton, Page, Txt } from '@/components/ui';
@@ -159,6 +160,7 @@ export default function WorkoutPage() {
       footer={running && <RestBar />}
       header={
         <Header back title={workout.name}>
+          {running && exercises.length > 0 && <Button look="small" label="Finish" onPress={askToFinish} />}
           <IconButton label="Workout options" icon="ellipsis-horizontal" onPress={() => setAsking('options')} />
         </Header>
       }>
@@ -193,7 +195,6 @@ export default function WorkoutPage() {
           look={exercises.length === 0 ? 'filled' : 'outlined'}
           onPress={() => openPage({ pathname: '/add-exercise', params: { holder: 'workout', id } })}
         />
-        {running && exercises.length > 0 && <Button label="Finish workout" onPress={askToFinish} />}
       </View>
 
       <Sheet
@@ -239,18 +240,22 @@ export default function WorkoutPage() {
         <Button look="outlined" label="No thanks" onPress={leave} />
       </Sheet>
       <Sheet open={asking === 'options'} onClose={close} title={workout.name}>
-        <Button
-          look="outlined"
+        <MenuRow
+          icon="create-outline"
           label="Rename"
           onPress={() => {
             close();
             openPage({ pathname: '/name', params: { of: 'workout', id } });
           }}
         />
-        <Button look="outlined" label={workout.notes ? 'Change the note' : 'Add a note'} onPress={openNote} />
+        <MenuRow
+          icon="document-text-outline"
+          label={workout.notes ? 'Change the note' : 'Add a note'}
+          onPress={openNote}
+        />
         {!running && (
-          <Button
-            look="outlined"
+          <MenuRow
+            icon="time-outline"
             label="Change the day and time"
             onPress={() => {
               close();
@@ -258,11 +263,12 @@ export default function WorkoutPage() {
             }}
           />
         )}
-        {sets.some((set) => set.done) && <Button look="outlined" label="Save as template" onPress={saveAsTemplate} />}
+        {sets.some((set) => set.done) && (
+          <MenuRow icon="bookmark-outline" label="Save as template" onPress={saveAsTemplate} />
+        )}
         {!running && <DoAgain id={id} name={workout.name} onStart={close} />}
         {!running && sets.some((set) => set.done) && (
-          <Button
-            look="outlined"
+          <MenuRow
             icon="share-social-outline"
             label="Share as text"
             onPress={() => {
@@ -272,8 +278,8 @@ export default function WorkoutPage() {
           />
         )}
         {running && (
-          <Button
-            look="outlined"
+          <MenuRow
+            icon="settings-outline"
             label="Workout settings"
             onPress={() => {
               close();
@@ -281,8 +287,7 @@ export default function WorkoutPage() {
             }}
           />
         )}
-        <Button
-          look="outlined"
+        <MenuRow
           icon="trash-outline"
           label={running ? 'Discard workout' : 'Delete workout'}
           onPress={() => setAsking('delete')}
@@ -339,9 +344,10 @@ function DoAgain({ id, name, onStart }: { id: string; name: string; onStart: () 
   const save = useSave();
   const busy = useQuery(({ db }) => currentWorkout(db), []);
   return (
-    <Button
-      look="outlined"
-      label={busy ? `Finish ${busy.name} to do this again` : 'Do it again'}
+    <MenuRow
+      icon="refresh"
+      label="Do it again"
+      note={busy ? `After you finish ${busy.name}` : undefined}
       disabled={busy !== null}
       onPress={() => {
         onStart();

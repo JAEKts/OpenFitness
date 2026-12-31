@@ -1,10 +1,13 @@
-# The month in numbers, a weight to get to, a tape around the waist, photos of yourself, a copy that has those in
-# it, and another order for Progress. The phone's back camera sees a made-up room.
+# The month in numbers, a weight to get to, a tape around the waist, something of your own to measure, photos of
+# yourself, a copy that has those in it, and other charts on Progress. The phone's back camera sees a made-up room.
 appId: io.github.jaekts.openfitness
 ---
 - runFlow: steps/month-of-data.yaml
 - tapOn: Progress(, tab.*)?
-- tapOn: Your .*, .* records, food and weight
+- scrollUntilVisible:
+    element: Your .*, .* and your records
+    centerElement: true
+- tapOn: Your .*, .* and your records
 - takeScreenshot: 161-report
 - scrollUntilVisible:
     element: Sets a week for each muscle
@@ -18,6 +21,11 @@ appId: io.github.jaekts.openfitness
 
 # A weight to get to
 - scrollUntilVisible:
+    element: Body weight, .*
+    direction: UP
+    centerElement: true
+- tapOn: Body weight, .*
+- scrollUntilVisible:
     element: Goal weight, .*
     centerElement: true
 - tapOn: Goal weight, .*
@@ -27,25 +35,47 @@ appId: io.github.jaekts.openfitness
 - tapOn: Save
 - assertVisible: 'Goal weight: 220 lb, .*'
 - takeScreenshot: 164-goal-weight
+- tapOn: Back
 
-# A tape around the waist
+# A tape around the waist, and something of your own to measure, both saved at once
 - scrollUntilVisible:
     element: Measurements, .*
     centerElement: true
 - tapOn: Measurements, .*
-- tapOn: Waist, .*
+- tapOn: Choose what to measure
+- tapOn: Something of your own
+- inputText: Sleep
+- runFlow: steps/next-box.yaml
+- inputText: hours
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Add it
 - tapOn: Waist in inches
 - inputText: '34.5'
 - runFlow: steps/close-keyboard.yaml
-- tapOn: Save
-- assertVisible: Saved 34.5 in
-- takeScreenshot: 165-waist
+- assertVisible: Save 1 measurement
+- scrollUntilVisible:
+    element: Sleep in hours
+    centerElement: true
+- tapOn: Sleep in hours
+- inputText: '7.5'
+- runFlow: steps/close-keyboard.yaml
+- takeScreenshot: 165-measurements
+- tapOn: Save 2 measurements
+- assertVisible: Saved 2 measurements
+
+# How each of them goes over time is behind its name
+- scrollUntilVisible:
+    element: Measurements, .*
+    centerElement: true
+- tapOn: Measurements, .*
+- assertVisible: .*34.5 in, today.*
+- scrollUntilVisible:
+    element: Sleep.*7.5 hours, today.*
+    centerElement: true
+- tapOn: Sleep.*7.5 hours, today.*
+- assertVisible: So far
+- takeScreenshot: 165-sleep
 - tapOn: Back
-- assertVisible: Waist, 34.5 in, today
-- tapOn: Choose what to measure
-- tapOn: Neck
-- tapOn: Close
-- assertVisible: Neck, Not measured yet
 
 # A photo, which gets moved to a month ago. Maestro has already allowed the app everything it can ask for.
 - scrollUntilVisible:
@@ -157,12 +187,19 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 173-back-again
 - tapOn: Back
 
-# Progress without the month
+# Progress without the calories, and with the weight you lifted
 - scrollUntilVisible:
-    element: Choose what Progress shows
+    element: Calories, .*
     direction: UP
 - tapOn: Choose what Progress shows
-- tapOn: The month so far
+- tapOn: Calories
+- scrollUntilVisible:
+    element: Weight lifted
+    centerElement: true
+- tapOn: Weight lifted
 - tapOn: Back
-- assertNotVisible: Your .*, .* records, food and weight
+- assertNotVisible: Calories, .*
+- scrollUntilVisible:
+    element: Weight lifted, .*
+    centerElement: true
 - takeScreenshot: 174-progress

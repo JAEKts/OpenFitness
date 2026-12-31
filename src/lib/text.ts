@@ -1,8 +1,18 @@
 /** "shoulders, triceps" becomes "shoulders and triceps". */
 export const withAnd = (list: string) => list.replace(/, ([^,]*)$/, ' and $1');
 
+/** Without what's in brackets at the end: "Bench Press (Barbell)" is "Bench Press". */
+export const shortName = (name: string) => name.replace(/ \([^()]*\)$/, '');
+
 /** Keeps something short on one line: "300 × 6" doesn't get broken up before the ×. */
 export const unbroken = (text: string) => text.replaceAll(' ', '\u00a0');
+
+/** The first few of a list, and how many more there are: "Egg, Banana and 3 more". */
+export function firstFew(names: string[], most = 2): string {
+  const more = names.length - most;
+  if (more <= 0) return names.join(', ');
+  return `${names.slice(0, most).join(', ')} ${unbroken(`and ${more} more`)}`;
+}
 
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

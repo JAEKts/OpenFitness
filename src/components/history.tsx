@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { Month } from '@/components/month';
+import { useTopOfList } from '@/components/search-box';
 import { Big, Button, Icon, Rule, Txt } from '@/components/ui';
 import { pastWorkouts, records } from '@/db/history';
 import { getUnits } from '@/db/profile';
@@ -26,6 +27,7 @@ export function History({ calendar }: { calendar: boolean }) {
   );
   const [month, setMonth] = useState<MonthOf>(() => toMonth(workouts[0]?.day ?? today()));
   const [day, setDay] = useState<Day | null>(null);
+  const list = useTopOfList(String(calendar));
 
   const sections = useMemo(() => {
     const all: Section[] = [];
@@ -58,6 +60,7 @@ export function History({ calendar }: { calendar: boolean }) {
 
   return (
     <SectionList
+      ref={list}
       sections={shown}
       keyExtractor={(workout) => workout.id}
       initialNumToRender={6}

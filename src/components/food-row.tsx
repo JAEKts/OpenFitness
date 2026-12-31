@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { IconButton, Txt } from '@/components/ui';
 import type { FoodResult } from '@/db/foods';
 import { showNumber } from '@/lib/numbers';
+import { unbroken } from '@/lib/text';
 import { useTheme } from '@/theme';
 
 type Props = {
@@ -16,13 +17,13 @@ type Props = {
   onAdd?: () => void;
   /** Where it's been added just now, this takes the place of the plus and takes the food off again. */
   onTakeOff?: () => void;
-  onEdit?: () => void;
 };
 
 /** A line in a list of foods: tap it to pick how much, or the plus to log it as it is. */
-export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTakeOff, onEdit }: Props) {
+export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTakeOff }: Props) {
   const theme = useTheme();
-  const detail = [food.detail, showPer && food.per, showSource && food.source].filter(Boolean).join(', ');
+  const about = (per: string) => [food.detail, showPer && per, showSource && food.source].filter(Boolean).join(', ');
+  const detail = about(food.per);
   const kcal = food.kcal === null ? 'calories unknown' : `${showNumber(food.kcal)} calories`;
   const what = `${food.per} of ${food.name}`;
   return (
@@ -37,7 +38,7 @@ export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTa
           <Txt>{food.name}</Txt>
           {detail !== '' && (
             <Txt kind="small" quiet>
-              {detail}
+              {about(food.per.length < 16 ? unbroken(food.per) : food.per)}
             </Txt>
           )}
         </View>
@@ -53,7 +54,6 @@ export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTa
           onPress={onTakeOff ?? onAdd}
         />
       )}
-      {onEdit && <IconButton label={`Change ${food.name}`} icon="create-outline" onPress={onEdit} />}
     </View>
   );
 }

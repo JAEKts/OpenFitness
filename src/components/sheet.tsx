@@ -3,6 +3,7 @@ import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, type Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Big, IconButton, Txt } from '@/components/ui';
+import { sheetOpened } from '@/lib/open-page';
 import { readFrom } from '@/lib/screen-reader';
 import { gutter, useTheme } from '@/theme';
 
@@ -72,7 +73,9 @@ export function Sheet({
     setTimeout(() => readFrom(name.current), 300);
   };
   useEffect(() => {
-    if (open) Keyboard.dismiss(); // it would stay in front of the sheet
+    if (!open) return;
+    Keyboard.dismiss(); // it would stay in front of the sheet
+    return sheetOpened();
   }, [open]);
 
   // An iPhone shows it for a moment longer while it closes, so it has to keep saying what it was about.

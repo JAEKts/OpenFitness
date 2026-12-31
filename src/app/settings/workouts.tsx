@@ -22,7 +22,7 @@ export default function WorkoutSettings() {
           seconds={rest}
           onChange={(seconds) => save(({ db }) => setUsualRest(db, seconds))}
         />
-        <Txt quiet>It starts when you tick a set. Any exercise can have a rest of its own.</Txt>
+        <Txt quiet>It starts when you tick a set. Any exercise can have its own.</Txt>
       </Section>
       <Rule />
       <Section title="When a rest is over">
@@ -34,17 +34,14 @@ export default function WorkoutSettings() {
         />
         <CheckRow
           label="Play a sound"
-          detail="The one your phone uses for notifications. Not when the phone is silent."
+          detail="The one for notifications, unless the phone is silent"
           checked={restSound}
           onChange={(on) => save(({ db }) => changeSettings(db, { restSound: on }))}
         />
       </Section>
       <Rule />
       <Section title="Last time’s numbers">
-        <Txt quiet>
-          What’s beside each set, and faint in its empty boxes, is from the latest workout with that exercise. Or from
-          the latest one that started from the same template, if there is one.
-        </Txt>
+        <Txt quiet>What’s next to each set is from the latest:</Txt>
         <Choice
           options={[
             { value: 'any', label: 'Any workout' },
@@ -56,10 +53,7 @@ export default function WorkoutSettings() {
       </Section>
       <Rule />
       <Section title="How hard a set was">
-        <Txt quiet>
-          After you tick a set, the app can ask how many more reps you could have done. RPE is the same on a scale: 10
-          is all you had, and 8 is two reps left.
-        </Txt>
+        <Txt quiet>Asks after each set how many more reps you had in you. An RPE of 8 is two left.</Txt>
         <Choice
           options={[
             { value: 'off', label: 'Don’t ask' },
@@ -88,7 +82,7 @@ export default function WorkoutSettings() {
       <Section title="Records">
         <CheckRow
           label="Say so right away"
-          detail="When a set beats your heaviest weight, your best one-rep max, or your most reps"
+          detail="For your heaviest weight, best one-rep max or most reps"
           checked={recordNotice}
           onChange={(on) => save(({ db }) => changeSettings(db, { recordNotice: on }))}
         />
@@ -97,7 +91,7 @@ export default function WorkoutSettings() {
       <Section title="The screen">
         <CheckRow
           label="Keep it on"
-          detail="As long as a workout is open. It uses more battery."
+          detail="During a workout. It uses more battery."
           checked={screenOn}
           onChange={(on) => save(({ db }) => changeSettings(db, { screenOn: on }))}
         />

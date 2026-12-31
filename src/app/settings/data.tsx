@@ -84,7 +84,7 @@ function OwnCopies() {
       />
       <Txt quiet>
         {copies === 'off'
-          ? 'You pick a folder once. One that your phone sends to your computer or your cloud also survives the phone.'
+          ? 'In a folder you pick. If it syncs to your computer or cloud, a lost phone is no problem.'
           : `The app saves one when you open it, and keeps the latest ${kept}. They have no password.`}
       </Txt>
       {copies !== 'off' && copyFolder !== null && (

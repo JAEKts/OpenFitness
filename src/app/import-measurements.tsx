@@ -25,6 +25,7 @@ export default function ImportMeasurements() {
   const kinds = [
     ...(found.some(({ kind }) => kind === 'weight') ? ['body weight'] : []),
     ...allMeasures.flatMap((kind) => (found.some((one) => one.kind === kind) ? measures[kind].name.toLowerCase() : [])),
+    ...new Set(found.flatMap((one) => (one.kind === 'own' ? one.name : []))),
   ];
 
   async function choose() {

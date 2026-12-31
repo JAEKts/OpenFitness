@@ -3,7 +3,7 @@ import type * as fhir from 'fhir/r4';
 import { type DoneExercise, type DoneSet, type DoneWorkout, dayTotals, type Logged } from '../db/export.ts';
 import { macroCodes } from '../db/foods.ts';
 import type { Day } from './dates.ts';
-import { type MeasureKind, measures } from './measures.ts';
+import { isBuiltIn, type MeasureKind } from './measures.ts';
 import { amountText } from './portions.ts';
 import { groupBy } from './scale.ts';
 import type { WeightUnit } from './units.ts';
@@ -169,7 +169,7 @@ export function toFhir(data: Logged, person: string, name: string, on: Day): fhi
     );
   }
 
-  for (const { id, at, kind, value, second, unit } of data.measurements) {
+  for (const { id, at, kind, name, value, second, unit } of data.measurements) {
     const rest = { category: vitalSign, effectiveDateTime: at };
     const profile = (name: string) => ({ meta: { profile: [`http://hl7.org/fhir/StructureDefinition/${name}`] } });
     const pressure = (mmHg: number) => quantity(mmHg, 'mmHg', 'mm[Hg]');
@@ -189,14 +189,17 @@ export function toFhir(data: Logged, person: string, name: string, on: Day): fhi
               ...rest,
               valueQuantity: quantity(value, 'beats/min', '/min'),
             })
-          : observe(
-              toId(id),
-              measureCodes[kind] ?? own(kind.replace('_', '-'), `${measures[kind].name} circumference`),
-              {
+          : !isBuiltIn(kind)
+            ? // It can be anything, in any unit, so there's no code for it and it isn't called a vital sign.
+              observe(
+                toId(id),
+                { text: name },
+                { effectiveDateTime: at, valueQuantity: { value, ...(unit && { unit }) } },
+              )
+            : observe(toId(id), measureCodes[kind] ?? own(kind.replace('_', '-'), `${name} circumference`), {
                 ...rest,
                 valueQuantity: quantity(value, unit, unit === 'in' ? '[in_i]' : unit),
-              },
-            ),
+              }),
     );
   }
 

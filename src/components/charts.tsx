@@ -11,6 +11,7 @@ import { addDays, type Day, dayNumber, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { average, daysIn, groupBy, startOf, type Step, stepsBetween, ticks } from '@/lib/scale';
 import type { Point } from '@/lib/trend';
+import { chartNames, type ProgressChart } from '@/lib/parts';
 import { capital } from '@/lib/text';
 import { convertWeight, type WeightUnit } from '@/lib/units';
 import { gutter, useTheme, useZoom } from '@/theme';
@@ -91,6 +92,12 @@ function barRow(row: Omit<Row, 'ticks'>, about = 2): Row {
   return { ...row, ticks: ticks(0, Math.max(1, ...heights(row.marks)), about) };
 }
 
+/** The same for things you count, which don't come in halves. */
+function countRow(row: Omit<Row, 'ticks'>): Row {
+  const { ticks, ...rest } = barRow(row);
+  return { ...rest, ticks: ticks.filter(Number.isInteger) };
+}
+
 /** A row that only shows the range its line moves in, which is at least `least` high. */
 function lineRow(row: Omit<Row, 'ticks'>, least: number, about = 2): Row {
   const all = heights(row.marks);
@@ -158,58 +165,115 @@ const burnMarks = (estimates: Estimate[]): Mark[] => [
   { kind: 'line', colour: 'ink', points: estimates.map(({ day, burn }) => ({ at: noon(day), value: burn })) },
 ];
 
-type TimelineProps = {
+/** How much stronger your key lifts got over the span, as a line that starts at zero. */
+function strengthRow(strength: Point[], span: Span, height: number): Row | null {
+  const lifted = strength.filter(({ day }) => day >= startOf(span.from, 'week', span.weekStart));
+  if (lifted.length === 0) return null;
+  const base = lifted[0]!.value;
+  const points = lifted.map(({ day, value }) => ({
+    day,
+    at: Math.min(middle(day, 'week'), noon(span.to)),
+    value: (value / base) * 100 - 100,
+  }));
+  return lineRow(
+    {
+      title: 'Strength',
+      height,
+      tick: (value) => signed(value, 1),
+      marks: [
+        { kind: 'line', colour: 'ink', points },
+        { kind: 'dots', colour: 'ink', points, size: points.length > 30 ? 1.5 : height > 100 ? 3.5 : 2.5 },
+      ],
+      read: (day) => {
+        const point = upTo(points, day && dayUnder(day, span));
+        return point ? { text: signed(point.value, 1), at: point.at, value: point.value } : null;
+      },
+    },
+    4,
+    height > 100 ? 4 : 2,
+  );
+}
+
+/** How often you trained, or how much you lifted, as a bar for each day, week or month. */
+function trainingRow(
+  name: 'workouts' | 'lifted',
+  days: TrainingDay[],
+  span: Span,
+  unit: WeightUnit,
+  height: number,
+): Row {
+  const { from, to, step, weekStart } = span;
+  const starts = stepsBetween(from, to, step, weekStart);
+  const groups = groupBy(days, ({ day }) => startOf(day, step, weekStart));
+  const value = (start: Day) => {
+    const all = groups.get(start) ?? [];
+    return name === 'workouts'
+      ? all.reduce((sum, { workouts }) => sum + workouts, 0)
+      : convertWeight(
+          all.reduce((sum, { volumeKg }) => sum + volumeKg, 0),
+          'kg',
+          unit,
+        );
+  };
+  return (name === 'workouts' ? countRow : barRow)({
+    title: chartNames[name],
+    height,
+    tick: (tick) => (tick >= 10_000 ? `${showNumber(tick / 1000, 1)}K` : showNumber(tick, 1)),
+    marks: [
+      {
+        kind: 'bars',
+        colour: name === 'workouts' ? 'green' : 'ink',
+        bars: starts.map((start) => ({ at: middle(start, step), value: value(start) })),
+      },
+    ],
+    read: (day) => {
+      const now = value(day ?? starts.at(-1)!);
+      return { text: name === 'workouts' ? String(now) : `${showNumber(now)} ${unit}` };
+    },
+  });
+}
+
+type TimelineData = {
   span: Span;
   strength: Point[];
   steps: FoodStep[];
   targets: TargetFrom[];
   trend: Point[];
   estimates: Estimate[];
+  training: TrainingDay[];
   unit: WeightUnit;
+  carbsName: string;
 };
 
-/** Strength, food, body weight and burn over the same dates. */
-export function Timeline({ span, strength, steps, targets, trend, estimates, unit }: TimelineProps) {
-  const rows: Row[] = [];
-  const lifted = strength.filter(({ day }) => day >= startOf(span.from, 'week', span.weekStart));
-  if (lifted.length > 0) {
-    const base = lifted[0]!.value;
-    const points = lifted.map(({ day, value }) => ({
-      day,
-      at: Math.min(middle(day, 'week'), noon(span.to)),
-      value: (value / base) * 100 - 100,
-    }));
-    rows.push(
-      lineRow(
-        {
-          title: 'Strength',
-          height: 56,
-          tick: (value) => signed(value, 1),
-          marks: [
-            { kind: 'line', colour: 'ink', points },
-            { kind: 'dots', colour: 'ink', points, size: points.length > 30 ? 1.5 : 2.5 },
-          ],
-          read: (day) => {
-            const point = upTo(points, day && dayUnder(day, span));
-            return point ? { text: signed(point.value, 1), at: point.at, value: point.value } : null;
-          },
-        },
-        4,
-      ),
-    );
-  }
-  if (steps.length > 0) {
-    rows.push(foodRow('Calories', 'kcal', 'quiet', steps, targets, span, 56));
-    rows.push(foodRow('Protein', 'protein', 'red', steps, targets, span, 56));
-  }
-  if (trend.some(({ day }) => day >= span.from)) rows.push(weightRow('Body weight', trend, unit, span, 56));
-  const burn = estimates.filter(({ day }) => day >= span.from);
-  if (burn.length > 0) {
-    rows.push(
-      lineRow(
+/** One of the low charts that share their dates, or null when there's nothing to draw yet. */
+export function timelineRow(chart: ProgressChart, data: TimelineData): Row | null {
+  const { span, steps, targets, trend, unit } = data;
+  const height = 52;
+  const food = (name: Parameters<typeof foodRow>[1], colour: Parameters<typeof foodRow>[2], title: string) =>
+    steps.length === 0 ? null : foodRow(title, name, colour, steps, targets, span, height);
+  switch (chart) {
+    case 'strength':
+      return strengthRow(data.strength, span, height);
+    case 'workouts':
+    case 'lifted':
+      return data.training.length === 0 ? null : trainingRow(chart, data.training, span, unit, height);
+    case 'calories':
+      return food('kcal', 'quiet', 'Calories');
+    case 'protein':
+      return food('protein', 'red', 'Protein');
+    case 'carbs':
+      return food('carbs', 'blue', data.carbsName);
+    case 'fat':
+      return food('fat', 'yellow', 'Fat');
+    case 'weight':
+      return trend.some(({ day }) => day >= span.from) ? weightRow('Body weight', trend, unit, span, height) : null;
+    case 'burn': {
+      const burn = data.estimates.filter(({ day }) => day >= span.from);
+      if (burn.length === 0) return null;
+      return lineRow(
         {
           title: 'Burn',
-          height: 56,
+          height,
           tick: (value) => showNumber(value),
           marks: burnMarks(burn),
           read: (day) => {
@@ -218,11 +282,20 @@ export function Timeline({ span, strength, steps, targets, trend, estimates, uni
           },
         },
         400,
-      ),
-    );
+      );
+    }
   }
-  if (rows.length === 0) return null;
+}
+
+/** Strength, food, body weight and burn over the same dates. */
+export function Timeline({ span, rows }: { span: Span; rows: Row[] }) {
   return <TimeChart {...span} rows={rows} spoken={spoken(rows)} hint />;
+}
+
+/** How much stronger your key lifts got, together. */
+export function StrengthChart({ span, strength }: { span: Span; strength: Point[] }) {
+  const row = strengthRow(strength, span, 160);
+  return row && <TimeChart {...span} rows={[row]} spoken={spoken([row])} hint />;
 }
 
 /** "Strength +4.2%, Calories 2,890 kcal": the latest numbers, for screen readers. */
@@ -274,7 +347,7 @@ export function BurnChart({ span, estimates, food, targets }: BurnProps) {
   );
   return (
     <View>
-      <TimeChart {...span} rows={[row]} spoken={`${spoken([row])}. ${read(null)?.more ?? ''}`} />
+      <TimeChart {...span} rows={[row]} spoken={`${spoken([row])}. ${read(null)?.more ?? ''}`} hint />
       <Keys
         keys={[
           { look: 'line', label: 'Burn' },
@@ -316,7 +389,7 @@ export function WeightChart({ span, weighIns, trend, unit, goal }: WeightProps) 
   ]);
   return (
     <View>
-      <TimeChart {...span} rows={[row]} spoken={spoken([row])} />
+      <TimeChart {...span} rows={[row]} spoken={spoken([row])} hint />
       <Keys
         keys={[
           { look: 'faintDot', label: 'Weigh-ins' },
@@ -418,7 +491,7 @@ export function FoodCharts({ span, steps, targets, carbsName }: FoodProps) {
   ];
   return (
     <View>
-      <TimeChart {...span} rows={rows} spoken={spoken(rows)} />
+      <TimeChart {...span} rows={rows} spoken={spoken(rows)} hint />
       <Txt kind="small" quiet>
         {notes.filter(Boolean).join(' ')}
       </Txt>
@@ -436,38 +509,11 @@ type TrainingProps = {
 /** How often you trained, how much you lifted, and which muscles got the sets. */
 export function TrainingCharts({ span, days, muscles, unit }: TrainingProps) {
   const { width } = useWindowDimensions();
-  const step: Step = span.step === 'month' ? 'month' : 'week';
-  const starts = stepsBetween(span.from, span.to, step, span.weekStart);
-  const groups = groupBy(days, ({ day }) => startOf(day, step, span.weekStart));
-  const total = (start: Day, name: 'workouts' | 'volumeKg') =>
-    (groups.get(start) ?? []).reduce((sum, day) => sum + day[name], 0);
-  const row = (
-    title: string,
-    colour: 'green' | 'ink',
-    value: (start: Day) => number,
-    show: (value: number) => string,
-  ) =>
-    barRow({
-      title,
-      height: 64,
-      tick: (tick) => (tick >= 10_000 ? `${showNumber(tick / 1000, 1)}K` : showNumber(tick, 1)),
-      marks: [
-        { kind: 'bars', colour, bars: starts.map((start) => ({ at: middle(start, step), value: value(start) })) },
-      ],
-      read: (day) => ({ text: show(value(day ?? starts.at(-1)!)) }),
-    });
-  const rows = [
-    row('Workouts', 'green', (start) => total(start, 'workouts'), String),
-    row(
-      'Weight lifted',
-      'ink',
-      (start) => convertWeight(total(start, 'volumeKg'), 'kg', unit),
-      (value) => `${showNumber(value)} ${unit}`,
-    ),
-  ];
+  const long: Span = { ...span, step: span.step === 'month' ? 'month' : 'week' };
+  const rows = (['workouts', 'lifted'] as const).map((name) => trainingRow(name, days, long, unit, 64));
   return (
     <View>
-      <TimeChart {...span} step={step} rows={rows} spoken={`This ${step}: ${spoken(rows)}`} />
+      <TimeChart {...long} rows={rows} spoken={`This ${long.step}: ${spoken(rows)}`} hint />
       {muscles.length > 0 && (
         <>
           <BodyMap muscles={muscles} width={width - 2 * gutter} />

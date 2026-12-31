@@ -59,7 +59,7 @@ export type Settings = Choices & {
   platesKg: string | null;
   /** What Today shows under the calories and what Progress shows, in order: see src/lib/parts.ts. */
   todayParts: string | null;
-  progressParts: string | null;
+  progressCharts: string | null;
   /** How much to drink in a day, and what one press of plus adds, in milliliters. Null for the usual. */
   waterGoal: string | null;
   waterGlass: string | null;
@@ -89,7 +89,7 @@ export const defaults: Settings = {
   platesLb: null,
   platesKg: null,
   todayParts: null,
-  progressParts: null,
+  progressCharts: null,
   waterGoal: null,
   waterGlass: null,
   equipment: null,

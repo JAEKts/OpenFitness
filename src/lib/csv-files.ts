@@ -2,7 +2,6 @@ import { dayTotals, type DoneWorkout, type Logged } from '../db/export.ts';
 import { writeCsv } from './csv.ts';
 import { addDays, type Day } from './dates.ts';
 import { hevyName } from './exercise-names.ts';
-import { measures } from './measures.ts';
 import { amountText } from './portions.ts';
 import { groupBy } from './scale.ts';
 import { smooth } from './trend.ts';
@@ -113,8 +112,8 @@ function foodTable({ food, nutrients }: Logged) {
 /** One row for each measurement. A blood pressure has two numbers. */
 const measurementsTable = ({ measurements }: Logged) => [
   ['Date', 'Time', 'Measurement', 'Value', 'Lower number', 'Unit'],
-  ...measurements.map(({ day, at, kind, value, second, unit }) => [
-    ...[day, clock(new Date(at)), measures[kind].name, value, second],
+  ...measurements.map(({ day, at, name, value, second, unit }) => [
+    ...[day, clock(new Date(at)), name, value, second],
     unit === 'bpm' ? 'beats a minute' : unit,
   ]),
 ];

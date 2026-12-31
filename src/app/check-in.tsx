@@ -106,7 +106,11 @@ export default function CheckIn() {
         <Txt quiet>
           The next check is {dayInText(addDays(on, checkDays))}. A shorter wait would mostly follow water, not you.
         </Txt>
-        <Button look="plain" label="See the chart" onPress={() => router.dismissTo('/progress')} />
+        <Button
+          look="plain"
+          label="See the chart"
+          onPress={() => router.replace({ pathname: '/chart/[of]', params: { of: 'burn' } })}
+        />
       </View>
     </Page>
   );

@@ -3,7 +3,7 @@ import type { Summary } from '../db/summary.ts';
 import { checkDays } from './burn.ts';
 import { addDays, addMonths, type Day, dayNumber, englishDate, toMonth } from './dates.ts';
 import { macroKcal, macros, toPercent } from './macros.ts';
-import { allMeasures, inUnit, lengthUnit, measures, showMeasure } from './measures.ts';
+import { allMeasures, inUnit, lengthUnit, showMeasure } from './measures.ts';
 import { drawBox, drawDots, drawLine, drawText, fitText, type Letters, type Pdf, textWidth, wrapText } from './pdf.ts';
 import { average, groupBy, ticks } from './scale.ts';
 import { showSet } from './set-summary.ts';
@@ -263,7 +263,8 @@ export function makeSummary(data: Summary, name: string): Pdf {
   // ---------------------------------------------------------------- Measurements
   if (data.measurements.length > 0) {
     const length = lengthUnit(units.weight, units.height);
-    const kinds = allMeasures.flatMap((kind) => {
+    const inOrder = [...allMeasures, ...new Set(data.measurements.map(({ kind }) => kind))];
+    const kinds = [...new Set<string>(inOrder)].flatMap((kind) => {
       const own = data.measurements.filter((one) => one.kind === kind);
       return own.length > 0 ? [own] : [];
     });
@@ -284,12 +285,12 @@ export function makeSummary(data: Summary, name: string): Pdf {
           `${showMeasure(one, length, show)}, ${englishDate(one.day, style, isUs)}`;
         // Each number of a blood pressure gets its own, and lengths can be in different units.
         const middle = {
-          value: average(own.map(({ value, unit }) => inUnit(value, unit, first.unit === 'in' ? 'in' : 'cm')))!,
+          ...first,
+          value: average(own.map((one) => inUnit(one, one.value, first.unit === 'in' ? 'in' : 'cm')))!,
           second: average(own.flatMap(({ second }) => second ?? [])),
-          unit: first.unit,
         };
         return [
-          measures[first.kind].name,
+          first.name,
           withDate(first),
           own.length > 1 ? withDate(last) : '',
           own.length > 2 ? showMeasure(middle, length, show) : '',

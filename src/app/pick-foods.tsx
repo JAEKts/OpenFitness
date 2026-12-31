@@ -1,7 +1,8 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ActionBar } from '@/components/action-bar';
 import { PickDay } from '@/components/pick-day';
 import { Button, CheckRow, Choice, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { copyEntries, getEntries, lastDayWithFood, removeEntry } from '@/db/diary';
@@ -81,11 +82,22 @@ export default function PickFoods() {
       save(({ db }) => added.forEach((id) => removeEntry(db, id))),
     );
     target.countLogged();
-    goBack();
+    // Past the recipe and the list where you found it, as for any food you log.
+    if (router.canDismiss()) router.dismissAll();
+    else goBack();
   }
 
   return (
     <Page
+      footer={
+        <ActionBar>
+          <Button
+            label={picked.length === 0 ? 'Nothing picked' : `Add ${foodsText(picked.length)} to ${to}`}
+            disabled={picked.length === 0}
+            onPress={confirm}
+          />
+        </ActionBar>
+      }
       header={
         <Header back title={name ?? 'Copy from a day'}>
           {recipeId !== undefined && (
@@ -154,11 +166,6 @@ export default function PickFoods() {
           onChange={setMealId}
         />
         <Txt quiet>{showNumber(kcal)} kcal together.</Txt>
-        <Button
-          label={picked.length === 0 ? 'Nothing picked' : `Add ${foodsText(picked.length)} to ${to}`}
-          disabled={picked.length === 0}
-          onPress={confirm}
-        />
       </View>
       <PickDay
         open={isPicking}

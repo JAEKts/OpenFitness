@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ExerciseBlocks } from '@/components/exercise-blocks';
+import { MenuRow, MoveRow } from '@/components/menu-row';
 import { Sheet } from '@/components/sheet';
 import { Button, CheckRow, Header, IconButton, Page, Txt } from '@/components/ui';
 import { getFolders, putInFolder } from '@/db/folders';
@@ -78,18 +79,18 @@ export default function TemplatePage() {
       </View>
 
       <Sheet open={asking === 'options'} onClose={close} title={template.name}>
-        <Button
-          look="outlined"
+        <MenuRow
+          icon="create-outline"
           label="Rename"
           onPress={() => {
             close();
             openPage({ pathname: '/name', params: { of: 'template', id } });
           }}
         />
-        <Button
-          look="outlined"
+        <MenuRow
           icon="folder-outline"
           label={folder ? 'Change the folder' : 'Put in a folder'}
+          detail={folder?.name}
           onPress={() => {
             if (folders.length > 0) return setAsking('folder');
             close();
@@ -97,28 +98,15 @@ export default function TemplatePage() {
           }}
         />
         {places > 1 && (
-          <>
-            <Txt quiet>
-              Number {place} of {places} in {folder ? folder.name : 'your list'}
-            </Txt>
-            <View style={styles.pair}>
-              {(['up', 'down'] as const).map((direction) => (
-                <View key={direction} style={styles.half}>
-                  <Button
-                    look="outlined"
-                    icon={direction === 'up' ? 'arrow-up' : 'arrow-down'}
-                    label={direction === 'up' ? 'Move up' : 'Move down'}
-                    disabled={direction === 'up' ? place === 1 : place === places}
-                    onPress={() => save(({ db }) => moveTemplate(db, id, direction))}
-                  />
-                </View>
-              ))}
-            </View>
-          </>
+          <MoveRow
+            place={`${place} of ${places}`}
+            canGoUp={place > 1}
+            canGoDown={place < places}
+            onMove={(direction) => save(({ db }) => moveTemplate(db, id, direction))}
+          />
         )}
         {exercises.length > 0 && (
-          <Button
-            look="outlined"
+          <MenuRow
             icon="share-social-outline"
             label="Share as text"
             onPress={() => {
@@ -127,7 +115,7 @@ export default function TemplatePage() {
             }}
           />
         )}
-        <Button look="outlined" icon="trash-outline" label="Delete template" onPress={() => setAsking('delete')} />
+        <MenuRow icon="trash-outline" label="Delete template" onPress={() => setAsking('delete')} />
       </Sheet>
       <Sheet open={asking === 'folder'} onClose={close} title="Folder">
         <View>
@@ -176,6 +164,4 @@ export default function TemplatePage() {
 
 const styles = StyleSheet.create({
   actions: { gap: 12, paddingTop: 20 },
-  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  half: { flexGrow: 1 },
 });

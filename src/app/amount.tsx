@@ -239,6 +239,13 @@ function Amount(params: Params & { foodId: string }) {
             icon={hasStar ? 'star' : 'star-outline'}
             onPress={() => save(({ db, ref }) => setFavorite(db, ref, foodId, !hasStar))}
           />
+          {!isNew && (
+            <IconButton
+              label={itemId === undefined ? 'Remove from diary' : 'Remove from recipe'}
+              icon="trash-outline"
+              onPress={remove}
+            />
+          )}
         </Header>
       }>
       {/* This part stays put, so the numbers and the button are in view while you pick a portion or type. */}
@@ -305,16 +312,6 @@ function Amount(params: Params & { foodId: string }) {
         )}
         <FoodNutrients id={foodId} amount={amount} day={target.day} />
         <Origin food={food} official={official} isEarlier={!target.isToday} />
-        {!isNew && (
-          <View style={styles.remove}>
-            <Button
-              look="outlined"
-              icon="trash-outline"
-              label={itemId === undefined ? 'Remove from diary' : 'Remove from recipe'}
-              onPress={remove}
-            />
-          </View>
-        )}
       </ScrollView>
       <Sheet
         open={asking === 'repeat'}
@@ -449,6 +446,5 @@ const styles = StyleSheet.create({
   time: { paddingTop: 16 },
   repeat: { paddingTop: 18 },
   origin: { gap: 10, paddingTop: 24 },
-  remove: { marginTop: 28 },
   pressed: { opacity: 0.6 },
 });

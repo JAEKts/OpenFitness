@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
+import { ActionBar } from '@/components/action-bar';
 import { useLeaveGuard } from '@/components/leave-guard';
 import { NumberBox } from '@/components/number-box';
 import { planFits, TrainingDays } from '@/components/training-days';
 import { Button, Choice, Header, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn } from '@/db/body';
-import { getNetCarbs, getWeightUnit, setNetCarbs } from '@/db/profile';
+import { getNetCarbs, getWeightUnit } from '@/db/profile';
 import { getTargets, hasOwnTargets, setTargets } from '@/db/targets';
 import { getTrainingPlan, setTrainingPlan, usualTrainingDays } from '@/db/training-plan';
 import { today } from '@/lib/dates';
@@ -42,10 +43,10 @@ const tenths = (value: number) => Math.round(value * 10) / 10;
 export default function TargetsPage() {
   const theme = useTheme();
   const save = useSave();
-  const { saved, savedNet, weighIn, unit, savedPlan, usualDays } = useQuery(
+  const { saved, net, weighIn, unit, savedPlan, usualDays } = useQuery(
     ({ db }) => ({
       saved: getTargets(db, today()),
-      savedNet: getNetCarbs(db),
+      net: getNetCarbs(db),
       weighIn: getWeighIn(db, today()) ?? lastWeighIn(db, today()),
       unit: getWeightUnit(db),
       savedPlan: getTrainingPlan(db, today()),
@@ -57,11 +58,10 @@ export default function TargetsPage() {
   const [by, setBy] = useState<'grams' | 'percent'>('grams');
   /** The macros in grams or percent, or null until they're changed by hand. */
   const [own, setOwn] = useState<Grams | null>(saved && { protein: saved.protein, carbs: saved.carbs, fat: saved.fat });
-  const [net, setNet] = useState(savedNet);
   const [plan, setPlan] = useState(savedPlan ?? { weekdays: usualDays, extra: 200 });
   const [hasPlan, setHasPlan] = useState(savedPlan !== null);
   const boxes = useRef<Partial<Record<Macro, TextInputInstance | null>>>({});
-  const { leave, question } = useLeaveGuard([kcal, own, net, hasPlan && plan]);
+  const { leave, question } = useLeaveGuard([kcal, own, hasPlan && plan]);
 
   const energy = kcal ?? 0;
   const weightKg = weighIn && convertWeight(weighIn.value, weighIn.unit, 'kg');
@@ -78,7 +78,23 @@ export default function TargetsPage() {
   }
 
   return (
-    <Page header={<Header back title="Daily targets" />}>
+    <Page
+      header={<Header back title="Daily targets" />}
+      footer={
+        <ActionBar>
+          <Button
+            label="Save targets"
+            disabled={energy <= 0 || (hasPlan && !planFits(plan, energy))}
+            onPress={() => {
+              save(({ db }) => {
+                setTargets(db, today(), { kcal: energy, ...each(grams, tenths) });
+                setTrainingPlan(db, today(), hasPlan ? plan : null);
+              });
+              leave(goBack);
+            }}
+          />
+        </ActionBar>
+      }>
       <View style={styles.section}>
         <View style={styles.energy}>
           <NumberBox
@@ -198,35 +214,16 @@ export default function TargetsPage() {
           />
           <Rule />
           <View style={styles.section}>
-            <Txt kind="section" heading>
-              Count carbs as
+            <Txt quiet>
+              {net
+                ? 'Carbs are net carbs here, without fiber. You can change that in Settings, Food.'
+                : 'Carbs include fiber. For net carbs, go to Settings, Food.'}
             </Txt>
-            <Choice
-              options={[
-                { value: 'all', label: 'All carbs' },
-                { value: 'net', label: 'Net carbs' },
-              ]}
-              value={net ? 'net' : 'all'}
-              onChange={(next) => setNet(next === 'net')}
-            />
-            <Txt quiet>Net carbs leave out fiber. This changes how carbs are shown everywhere in the app.</Txt>
           </View>
         </>
       )}
 
       <View style={styles.actions}>
-        <Button
-          label="Save targets"
-          disabled={energy <= 0 || (hasPlan && !planFits(plan, energy))}
-          onPress={() => {
-            save(({ db }) => {
-              setTargets(db, today(), { kcal: energy, ...each(grams, tenths) });
-              setNetCarbs(db, net);
-              setTrainingPlan(db, today(), hasPlan ? plan : null);
-            });
-            leave(goBack);
-          }}
-        />
         {saved && (
           <Button
             look="outlined"

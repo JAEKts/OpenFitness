@@ -87,7 +87,7 @@ appId: io.github.jaekts.openfitness
 # Breakfast, from the real food list
 - tapOn: Add to today
 - tapOn: Search foods
-- tapOn: 'Meal: .*'
+- tapOn: Add to (breakfast|lunch|dinner|snacks)
 - tapOn: Breakfast
 - tapOn: Search foods
 - inputText: egg
@@ -138,7 +138,7 @@ appId: io.github.jaekts.openfitness
     element: Start workout
 - tapOn: Start workout
 - extendedWaitUntil:
-    visible: Finish workout
+    visible: Finish
     timeout: 20000
 - waitForAnimationToEnd # a slow phone is still sliding the page in, and then a tap lands beside it
 - tapOn:
@@ -158,13 +158,9 @@ appId: io.github.jaekts.openfitness
 - tapOn: Skip the rest
 - assertNotVisible: Skip the rest
 - takeScreenshot: 15-workout
-- scrollUntilVisible:
-    element: Finish workout
-- tapOn: Finish workout
+- tapOn: Finish
 - assertVisible: One set isn’t ticked.*
-- tapOn:
-    text: Finish workout
-    below: Finish workout\? # the one in the question, not the one behind it
+- tapOn: Finish workout
 - assertVisible: Update the Push template\?
 - takeScreenshot: 16-update-template
 - tapOn: Update template

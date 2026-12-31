@@ -26,7 +26,7 @@ What you log is yours. Whatever goes into this app can come out again, in a form
 | Anything else | `.csv` with a column for the date and one for each measurement, such as `waist (in)` | A spreadsheet of your own |
 | OpenFitness | A full copy, or either of its own workout files | Settings > Your data |
 
-Reading the same file twice adds nothing the second time, and neither does reading a workout from Strong that Hevy had taken over. Exercises are matched by name with the ones the app knows, and one that it doesn't know becomes your own. For measurements, a day that has one already keeps its own.
+Reading the same file twice adds nothing the second time, and neither does reading a workout from Strong that Hevy had taken over. Exercises are matched by name with the ones the app knows, and one that it doesn't know becomes your own. For measurements, a day that has one already keeps its own. What Cronometer measures and the app doesn't, such as sleep, becomes a measurement of your own.
 
 Each food from Cronometer becomes one of your own, with everything that's known about it, so your days keep the totals they had. Plain water goes with the water. A day that you've already logged food on here stays the way it is.
 

@@ -132,6 +132,10 @@ Three rules keep the data trustworthy:
 
 A better name for an exercise goes in `scripts/exercise-names.ts`, and a missing exercise in `data/more-exercises.json`. If a food search misses something or starts with something silly, fix it in `data/foods.txt`, which explains itself at the top. Phones pick up the change with the next update, and keep everything you logged.
 
+## The exercise drawings
+
+`data/drawings.json` has up to three outlines for each of 203 exercises, which take turns in the app. They come from [workout-guide](https://github.com/bryllim/workout-guide). [`data/drawings-used.json`](../data/drawings-used.json) says which of its drawings goes with which exercise, and [`scripts/drawings.py`](../scripts/drawings.py) makes their lines equally thick and puts the person in the same spot in all three. To add or change one, edit the first file and run the second, which says at the top what it needs. `python3 docs/pictures/exercises.py` then draws the moving row in the README again.
+
 ## Add or update a package
 
 Run `npm run credits` afterwards. It bundles the app, looks at what's in there, and lists each package with its license on the app's Credits page. The tests fail if you forget. What doesn't come from npm, such as Android's own libraries, is in `data/credits.json`.
@@ -157,3 +161,5 @@ This program is free software: you can redistribute it and/or modify it under th
 **App store exception.** As an additional permission under section 7 of that license, you may distribute this program through an app store whose terms add restrictions the license doesn't allow, as long as the complete source code of that version is also available under the license from somewhere without those restrictions.
 
 By contributing, you agree to license your work on these same terms, including the exception.
+
+**The exercise drawings** in `data/drawings.json` have a license of their own, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because they're adapted from other people's work. The exception above doesn't go for them, and their license doesn't allow copy protection. That matters for app stores that add some.

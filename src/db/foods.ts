@@ -1,5 +1,5 @@
 import { addDays, type Day } from '../lib/dates.ts';
-import { amountText, foodsText, type FoodUnit } from '../lib/portions.ts';
+import { foodsText, type FoodUnit, plainAmount } from '../lib/portions.ts';
 import { plain, stem } from '../lib/text.ts';
 import { later } from './meals.ts';
 import type { Db } from './types.ts';
@@ -168,7 +168,7 @@ function toResult(db: Db, row: OwnRow): FoodResult {
     per:
       row.apart !== null
         ? foodsText(row.apart)
-        : amountText(usual.portionId === null ? null : portion, usual.quantity, usual.amount, unit),
+        : plainAmount({ portion: usual.portionId === null ? null : portion, ...usual, unit }),
     usual,
     isApart: row.apart !== null,
     code,

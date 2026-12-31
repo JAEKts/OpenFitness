@@ -42,17 +42,14 @@ export default function Accessibility() {
       <Section title="Touch">
         <CheckRow
           label="Vibrate"
-          detail="A short buzz when you tick a set, add a food or find a barcode. The rest timer has a setting of its own."
+          detail="A short buzz when you tick a set, add a food or find a barcode"
           checked={touchBuzz}
           onChange={(on) => change({ touchBuzz: on })}
         />
       </Section>
       <Rule />
       <Section title="In your phone’s settings">
-        <Txt quiet>
-          The app goes along with your phone’s text size, bold text, screen reader and slower messages, so you only set
-          those once.
-        </Txt>
+        <Txt quiet>Text size, bold text, less motion and the screen reader come from there.</Txt>
         {Platform.OS === 'android' && (
           <LinkRow
             label="Open them"

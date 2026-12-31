@@ -72,7 +72,7 @@ page() { # an address, and how many stops at most
   open "$1"
   first=$(says)
   case $first in
-    *Heading* | *'Edit box'* | Today*) ;;
+    *Heading* | *'Edit box'* | Today* | 'High in '*) ;; # some titles are buttons, to pick something else
     *) note "DOESN'T START WITH ITS TITLE" && lost=1 ;;
   esac
   for _ in $(seq "${2:-80}"); do
@@ -121,7 +121,7 @@ case $part in
     double_tap
     find '^Add .* of '
     double_tap
-    for place in '/settings Units' '/workouts?view=history Yesterday' '/workouts?view=exercises Lat.Pulldown' '/food Greek.yogurt' '/nutrients Fiber'; do
+    for place in '/settings Units' '/workouts?view=history Yesterday' '/workouts?view=exercises Lat.Pulldown' '/food Greek.yogurt' '/nutrients Fiber' '/progress ^Body.weight'; do
       note "PAGE $place"
       open "${place% *}"
       find "${place#* }"
@@ -129,15 +129,15 @@ case $part in
     done
     ;;
   today)
-    for address in / /nutrients /nutrient/203 /water /check-in /report /weigh-in /measurements '/measure?kind=blood_pressure' /goal-weight /left-out /photos /note; do page "$address"; done
-    page /progress
+    for address in / /nutrients /nutrient/203 /water /check-in /report /weigh-in /measurements '/measure?kind=blood_pressure' /measure-kind /goal-weight /left-out /photos /note; do page "$address"; done
+    for address in /progress /chart/{strength,training,food,weight,burn}; do page "$address"; done
     page "/amount?food=$(id "select id from food where kind = 'custom' limit 1")"
     ;;
   logging)
     page /food-form
     # Never two in a row that have the tabs below them, or it stays on the tabs
     for address in /food /pick-foods '/workouts?view=history' /import-recipe '/workouts?view=exercises' /meals /workouts '/add-exercise?holder=template&id=none'; do page "$address" 25; done
-    for address in /repeats /programs /program /past-workout /key-lifts; do page "$address"; done
+    for address in /rich '/foods?of=recipe' /repeats /programs /program /past-workout /key-lifts; do page "$address"; done
     page "/exercise/$(id "select id from exercise where name = 'Squat (Barbell)'")"
     page "/workout/$(id 'select id from workout order by started_at desc limit 1')"
     ;;

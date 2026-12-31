@@ -177,8 +177,8 @@ test('a weigh-in from another app fills a day without one, once', () => {
 test('body fat goes both ways too', () => {
   const { db, cleanUp } = month();
   try {
-    saveMeasurement(db, 'body_fat', last, { value: 18.5, second: null, unit: '%' });
-    saveMeasurement(db, 'waist', last, { value: 85, second: null, unit: 'cm' });
+    saveMeasurement(db, last, { kind: 'body_fat', value: 18.5, second: null, unit: '%' });
+    saveMeasurement(db, last, { kind: 'waist', value: 85, second: null, unit: 'cm' });
     const { save } = healthChanges(db, 'fat', null, evening);
     assert.deepEqual(
       healthRecords(db, 'fat', save, evening).map(({ kind, value }) => [kind, value]),

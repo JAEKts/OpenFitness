@@ -1,13 +1,12 @@
 import { useIsFocused } from 'expo-router';
-import { useDeferredValue, useState } from 'react';
+import { type ReactNode, useDeferredValue, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { FoodRow } from '@/components/food-row';
-import { MealButton } from '@/components/meal-button';
 import { SearchBox, useTopOfList } from '@/components/search-box';
-import { Button, Header, Icon, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Button, Icon, Page, Rule, Txt } from '@/components/ui';
 import { findFoods } from '@/db/food-search';
-import { favoriteFoods, foodCount, type FoodResult, ownFoods, recentFoods, searchOwnFoods } from '@/db/foods';
+import { favoriteFoods, foodCount, type FoodResult, recentFoods, searchOwnFoods } from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
 import { isRow } from '@/lib/is-row';
 import { showNumber } from '@/lib/numbers';
@@ -18,19 +17,11 @@ import { useLogFood } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
 import { useKeepOnline, useKeepProduct, useOnlineSearch, useProductSearch } from '@/state/products';
 import { say } from '@/state/toast';
-import { gutter, isLarge, useTheme, useZoom } from '@/theme';
-
-type Kind = 'recent' | 'favorite' | 'custom' | 'recipe';
-const kinds: { value: Kind; label: string }[] = [
-  { value: 'recent', label: 'Recent' },
-  { value: 'favorite', label: 'Favorites' },
-  { value: 'custom', label: 'My foods' },
-  { value: 'recipe', label: 'Recipes' },
-];
+import { gutter, useTheme } from '@/theme';
 
 type Section = {
-  key: 'own' | 'foods' | 'kinds' | 'products' | 'online';
-  /** Says where the food is from. */
+  key: 'favorites' | 'recent' | 'own' | 'foods' | 'kinds' | 'products' | 'online';
+  /** Says where the food is from, or why it's here. */
   title: string;
   /** What the numbers on the right are. */
   unit: string;
@@ -60,25 +51,23 @@ function useSteadyOrder(foods: FoodResult[], list: string): FoodResult[] {
 }
 
 type Props = {
-  title: string;
-  back?: boolean;
+  header: ReactNode;
   /** The recipe that gets it. Without one, it goes in the diary. */
   recipe?: string;
   /** Opens with the keyboard up, ready to search. */
   typing?: boolean;
+  /** What comes first until someone searches. Without it, that's the foods with a star. */
+  children?: ReactNode;
 };
 
-/** Every way to a food: search, a barcode, what you had before, your own foods and your recipes. */
-export function FoodPage({ title, back, recipe, typing }: Props) {
+/** Every way to a food: search, a barcode, and what you had before. */
+export function FoodPage({ header, recipe, typing, children }: Props) {
   const theme = useTheme();
-  // With large text, the title and the meal don't fit next to each other.
-  const isTall = isLarge(useZoom());
   const keep = useKeepProduct();
   const keepOnline = useKeepOnline();
   const logFood = useLogFood();
   const { mealId, logged } = useLogTarget();
   const [text, setText] = useState('');
-  const [kind, setKind] = useState<Kind>('recent');
   /** Which lists were opened, each for one search. */
   const [expanded, setExpanded] = useState<string[]>([]);
   // After a food from the search is logged, the next one starts with an empty box.
@@ -89,28 +78,26 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   }
   const search = useDeferredValue(text.trim());
   const into = recipe === undefined ? {} : { recipe };
-  const list = useTopOfList(search || kind);
+  const list = useTopOfList(search);
+  const hasStars = children === undefined;
 
-  const { count, all, found } = useListQuery(
+  const { count, all, stars, found } = useListQuery(
     ({ db, ref }) => {
       // A dish can't be an ingredient of itself.
       const fits = ({ id }: FoodResult) => recipe === undefined || canGoIn(db, id, recipe);
+      const stars = search === '' && hasStars ? favoriteFoods(db).filter(fits) : [];
       return {
         count: foodCount(ref),
-        all: (search
-          ? searchOwnFoods(db, search)
-          : kind === 'recent'
-            ? recentFoods(db)
-            : kind === 'favorite'
-              ? favoriteFoods(db)
-              : ownFoods(db, kind)
-        ).filter(fits),
+        stars,
+        all: (search ? searchOwnFoods(db, search) : recentFoods(db)).filter(
+          (food) => fits(food) && !stars.some(({ id }) => id === food.id),
+        ),
         found: findFoods(db, ref, search, most),
       };
     },
-    [search, kind, recipe],
+    [search, recipe, hasStars],
   );
-  const own = useSteadyOrder(all, search || kind);
+  const own = useSteadyOrder(all, search || 'recent');
   const isOpen = (list: string) => expanded.includes(`${list} ${search}`);
   const open = (list: string) => setExpanded([...expanded, `${list} ${search}`]);
 
@@ -129,7 +116,17 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
     .map(({ code, name, brand, kcal, per }): FoodResult => ({ id: `online:${code}`, name, detail: brand, kcal, per }));
   const isLooking = packaged === null && brandsFor.length >= 3;
 
-  let sections: Section[] = [{ key: 'own', title: '', unit: 'kcal', data: own, hidden: 0 }];
+  const isAllStars = isOpen('favorites');
+  let sections: Section[] = [
+    {
+      key: 'favorites',
+      title: 'Favorites',
+      unit: 'kcal',
+      data: isAllStars ? stars : stars.slice(0, first),
+      hidden: isAllStars ? 0 : Math.max(0, stars.length - first),
+    },
+    { key: 'recent', title: 'Recent', unit: 'kcal', data: own, hidden: 0 },
+  ];
   if (search) {
     const per100 = 'kcal per 100 g';
     const groups = (
@@ -153,9 +150,6 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
     });
   }
   const isEmpty = sections.every(({ data }) => data.length === 0);
-  const canEdit = search === '' && (kind === 'custom' || kind === 'recipe');
-  /** One tap logs what you had last time. In a recipe, that isn't how much goes in. */
-  const canAdd = (food: FoodResult) => recipe === undefined && (!canEdit || food.isApart);
 
   async function pick(food: FoodResult) {
     const match = matches.find(({ code }) => food.id === `online:${code}`);
@@ -176,14 +170,9 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   }
   const typeIn = () => openPage({ pathname: '/food-form', params: { ...(search && { name: search }), ...into } });
 
-  let empty = {
-    recent: `Search ${showNumber(count)} foods, or scan a barcode. What you log will show up here.`,
-    favorite: 'Tap the star where you pick an amount, and the food is always here.',
-    custom: 'Type in a label once, and the food is here from then on. Scanning its barcode finds it too.',
-    recipe:
-      'Add up the ingredients once, weigh the finished dish, and log your plate in grams. Or save foods you often have together, and log them with one tap.',
-  }[kind];
-  if (search) empty = `Nothing matches “${search}”. You can type in its label, and it’s here from then on.`;
+  let empty = search
+    ? `Nothing matches “${search}”. You can type in its label, and it’s here from then on.`
+    : `Search ${showNumber(count)} foods, or scan a barcode. What you log will show up here.`;
   if (count === 0) {
     empty =
       'The food list isn’t built yet. On your computer, run “npm run foods” in the project folder, then reload the app.';
@@ -194,10 +183,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
       scroll={false}
       header={
         <>
-          <Header title={title} back={back}>
-            {recipe === undefined && !isTall && <MealButton />}
-          </Header>
-          {recipe === undefined && isTall && <MealButton />}
+          {header}
           <View style={styles.top}>
             <View style={styles.grow}>
               <SearchBox label="Search foods" value={text} onChange={setText} autoFocus={typing} />
@@ -210,7 +196,6 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               <Icon name="barcode-outline" size={28} color={theme.ground} />
             </Pressable>
           </View>
-          {search === '' && <Segments options={kinds} value={kind} onChange={setKind} />}
         </>
       }>
       <SectionList
@@ -226,15 +211,8 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               // The other headings name one source. Yours can be from any of them.
               showSource={search !== '' && section.key === 'own'}
               onPress={() => pick(item)}
-              onAdd={canAdd(item) && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
-              onEdit={
-                !canEdit || canAdd(item)
-                  ? undefined
-                  : () =>
-                      kind === 'recipe'
-                        ? openPage({ pathname: '/recipe/[id]', params: { id: item.id } })
-                        : openPage({ pathname: '/food-form', params: { food: item.id } })
-              }
+              // One tap logs what you had last time. In a recipe, that isn't how much goes in.
+              onAdd={recipe === undefined && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
             />
           ) : null
         }
@@ -245,31 +223,12 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
         ListHeaderComponent={
-          !canEdit ? (
-            guess === null || foods.length + others.length === 0 ? undefined : (
-              <Txt quiet style={styles.end}>
-                Nothing here is called “{search}”, so this is “{guess.food}”.
-              </Txt>
-            )
-          ) : (
-            <View>
-              <Button
-                look="plain"
-                icon="add"
-                label={kind === 'recipe' ? 'New recipe' : 'Type in a label'}
-                onPress={
-                  kind === 'recipe' ? () => openPage({ pathname: '/name', params: { of: 'new-recipe' } }) : typeIn
-                }
-              />
-              {kind === 'recipe' && (
-                <Button
-                  look="plain"
-                  icon="globe-outline"
-                  label="Recipe from the web"
-                  onPress={() => openPage('/import-recipe')}
-                />
-              )}
-            </View>
+          search === '' ? (
+            <>{children}</>
+          ) : guess === null || foods.length + others.length === 0 ? undefined : (
+            <Txt quiet style={styles.end}>
+              Nothing here is called “{search}”, so this is “{guess.food}”.
+            </Txt>
           )
         }
         renderSectionHeader={({ section }) =>
@@ -278,7 +237,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               style={[
                 styles.heading,
                 { backgroundColor: theme.ground },
-                (canEdit || (recipe === undefined && section.key === 'own')) && styles.besideButton,
+                recipe === undefined && ['favorites', 'recent', 'own'].includes(section.key) && styles.besideButton,
               ]}>
               <Txt kind="small" heading={section.title !== ''} style={styles.source}>
                 {section.title}
@@ -322,7 +281,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
             ) : (
               <>
                 {isEmpty && <Txt quiet>{empty}</Txt>}
-                {isEmpty && search === '' && kind === 'recent' && recipe === undefined && (
+                {isEmpty && search === '' && recipe === undefined && (
                   <Button look="outlined" label="Import from Cronometer" onPress={() => openPage('/import-food')} />
                 )}
                 {answer !== null && answer.status !== 'found' && (

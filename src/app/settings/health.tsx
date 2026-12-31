@@ -46,8 +46,8 @@ export default function HealthSettings() {
   return (
     <Page header={<Header back title="Health Connect" />}>
       <Txt quiet>
-        This is where the health apps on your phone share with each other. It’s a part of Android and stays on the
-        phone, and you choose there which app sees what. What such an app does with it is up to that app.
+        Where the health apps on your phone share with each other. You choose there which app sees what. What it does
+        with that is up to the app.
       </Txt>
       {healthConnect === null ? (
         <Txt>Your phone doesn’t have it. It comes with Android 14 and newer.</Txt>
@@ -64,13 +64,13 @@ export default function HealthSettings() {
                 onChange={(on) => change(share, on)}
               />
             ))}
-            <Txt quiet>That’s all of it, also from before today. If you turn one off, the app takes it out again.</Txt>
+            <Txt quiet>Also from before today. Turning one off takes it all out again.</Txt>
           </Section>
           <Rule />
           <Section title="What this app takes over">
             <CheckRow
               label="Weight and body fat"
-              detail="From another app, such as the one of a smart scale. On days without a number of your own."
+              detail="From another app, such as a smart scale’s, on days without your own"
               checked={healthTakes}
               onChange={changeTaking}
             />
@@ -79,7 +79,7 @@ export default function HealthSettings() {
           <Rule />
           <LinkRow
             label="Open Health Connect"
-            detail="Everything that’s in it, and which apps can see it"
+            detail="What’s in it, and which apps can see it"
             onPress={() => healthConnect?.openSettings()}
           />
         </>

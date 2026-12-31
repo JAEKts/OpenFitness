@@ -10,10 +10,10 @@ import { join } from 'node:path';
 import { addEntry } from '../src/db/diary.ts';
 import { type FileKind, makeFile } from '../src/db/export-file.ts';
 import { setGoal, setGoalWeight } from '../src/db/goals.ts';
-import { saveMeasurement } from '../src/db/measurements.ts';
+import { addMeasure, ownMeasures, saveMeasurement } from '../src/db/measurements.ts';
 import { insertFood } from '../src/db/own-foods.ts';
 import { setTargets } from '../src/db/targets.ts';
-import { allMeasures, unitOf } from '../src/lib/measures.ts';
+import { allMeasurables } from '../src/lib/measures.ts';
 import { last, month, now, on, start } from './made-up-month.ts';
 
 const [, , folder = 'samples', password = ''] = process.argv;
@@ -32,12 +32,11 @@ db.runSync(`UPDATE workout_exercise SET rest_seconds = 90, notes = 'Feet higher 
 db.runSync(`UPDATE workout_set SET set_type = 'failure', rpe = 10 WHERE weight = 80`);
 
 // One of every measurement, and a weight to get to
-for (const kind of allMeasures) {
-  const unit = unitOf(kind, 'in');
-  const [value, second] = { '%': [18.4, null], in: [34.5, null], cm: [88, null], mmHg: [118, 76], bpm: [58, null] }[
-    unit
-  ] as [number, number | null];
-  for (const day of [3, 21]) saveMeasurement(db, kind, on(day), { value: value + day / 10, second, unit });
+addMeasure(db, 'Sleep', 'hours');
+for (const { kind, unit } of allMeasurables(ownMeasures(db), 'in')) {
+  const usual: Record<string, [number, number | null]> = { '%': [18.4, null], in: [34.5, null], mmHg: [118, 76] };
+  const [value, second] = { ...usual, bpm: [58, null], hours: [5.5, null] }[unit] as [number, number | null];
+  for (const day of [3, 21]) saveMeasurement(db, on(day), { kind, value: value + day / 10, second, unit });
 }
 setGoalWeight(db, on(20), 95);
 

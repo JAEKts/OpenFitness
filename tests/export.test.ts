@@ -10,14 +10,13 @@ import { countLogged } from '../src/db/export.ts';
 import { type FileKind, makeFile } from '../src/db/export-file.ts';
 import { pastWorkouts } from '../src/db/history.ts';
 import { importWorkouts, planImport } from '../src/db/import.ts';
-import { saveMeasurement } from '../src/db/measurements.ts';
+import { addMeasure, saveMeasurement } from '../src/db/measurements.ts';
 import { setWeightUnit } from '../src/db/profile.ts';
 import { getExercises } from '../src/db/sets.ts';
 import { getSummary } from '../src/db/summary.ts';
 import type { Db } from '../src/db/types.ts';
 import { readCsv, writeCsv } from '../src/lib/csv.ts';
 import { startOfLast } from '../src/lib/dates.ts';
-import type { MeasureKind, MeasureUnit } from '../src/lib/measures.ts';
 import { fitText, textWidth, wrapText } from '../src/lib/pdf.ts';
 import { readWorkouts } from '../src/lib/read-workouts.ts';
 import { showSet } from '../src/lib/set-summary.ts';
@@ -253,23 +252,26 @@ test('tables have a row for each day, food and set', () => {
 
 test('measurements are in every kind of file', () => {
   const { db } = month();
-  const take = (kind: MeasureKind, day: number, value: number, unit: MeasureUnit, second: number | null = null) =>
-    saveMeasurement(db, kind, on(day), { value, second, unit });
+  const take = (kind: string, day: number, value: number, unit: string, second: number | null = null) =>
+    saveMeasurement(db, on(day), { kind, value, second, unit });
   take('waist', 1, 35, 'in');
   take('waist', 15, 88, 'cm');
   take('body_fat', 3, 18.4, '%');
   take('neck', 3, 15.5, 'in');
   take('heart_rate', 4, 58, 'bpm');
   for (const [i, upper] of [124, 118, 121].entries()) take('blood_pressure', 5 + i, upper, 'mmHg', 80);
+  take(addMeasure(db, 'Sleep', 'hours'), 9, 7.5, 'hours');
 
   const rows = readCsv(unzip(make(db, 'csv').data)['measurements.csv']!.replace('\uFEFF', ''));
-  assert.equal(rows.length, 1 + 8);
+  assert.equal(rows.length, 1 + 9);
   assert.deepEqual([rows[1]![0], ...rows[1]!.slice(2)], [on(1), 'Waist', '35', '', 'in']);
-  assert.deepEqual(rows.at(-2)!.slice(2), ['Blood pressure', '121', '80', 'mmHg']);
+  assert.deepEqual(rows.at(-3)!.slice(2), ['Blood pressure', '121', '80', 'mmHg']);
+  assert.deepEqual(rows.at(-2)!.slice(2), ['Sleep', '7.5', '', 'hours']);
 
   const summary = wordsOf(text(make(db, 'pdf').data)).join('\n');
   assert.match(summary, /Measurements/);
   assert.match(summary, /121\/80 mmHg/, 'the average of 124, 118 and 121');
+  assert.match(summary, /Sleep/);
 
   const { entry } = JSON.parse(text(make(db, 'json').data)) as { entry: { resource: Record<string, unknown> }[] };
   const found = entry.map(({ resource }) => JSON.stringify(resource));
@@ -277,6 +279,7 @@ test('measurements are in every kind of file', () => {
   assert.ok(has('"8280-0"', '"value":35', '"[in_i]"'));
   assert.ok(has('"41982-0"', '"value":18.4', '"%"'));
   assert.ok(has('"code":"neck"', 'Neck circumference'));
+  assert.ok(has('"code":{"text":"Sleep"}', '"valueQuantity":{"value":7.5,"unit":"hours"}'));
   assert.ok(has('"8867-4"', '"40443-4"', '"/min"', 'StructureDefinition/heartrate'));
   assert.ok(has('"85354-9"', '"8480-6"', '"value":124', '"8462-4"', '"mm[Hg]"', 'StructureDefinition/bp'));
 });

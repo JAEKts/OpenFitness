@@ -8,6 +8,7 @@ import { getExercises } from '@/db/sets';
 import { getTemplates } from '@/db/templates';
 import { lastStart, logWorkout, type StartFrom } from '@/db/workouts';
 import { type Day, dayLabel, startOn, today, workoutName } from '@/lib/dates';
+import { firstFew, shortName } from '@/lib/text';
 import { useQuery, useSave } from '@/state/database';
 
 /** Adds a workout that wasn't logged while it went on: when it was, and what to start from. */
@@ -20,7 +21,7 @@ export default function PastWorkout() {
     ({ db }) => ({
       templates: getTemplates(db).map((template) => ({
         ...template,
-        exercises: getExercises(db, 'template', template.id).map(({ name }) => name),
+        exercises: getExercises(db, 'template', template.id).map(({ name }) => shortName(name)),
       })),
       latest: lastStart(db),
     }),
@@ -50,7 +51,7 @@ export default function PastWorkout() {
             <View key={id}>
               <LinkRow
                 label={name}
-                detail={exercises.join(', ') || 'No exercises yet'}
+                detail={firstFew(exercises) || 'No exercises yet'}
                 onPress={() => log(name, { holder: 'template', id })}
               />
               <Rule />

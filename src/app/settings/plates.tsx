@@ -27,7 +27,7 @@ export default function Plates() {
   return (
     <Page header={<Header back title="Your plates" />}>
       <Section title={unit === 'lb' ? 'In pounds' : 'In kilograms'}>
-        <Txt quiet>Untick what your gym doesn’t have. The plates under a set and the warm-ups go by these.</Txt>
+        <Txt quiet>Untick what your gym doesn’t have.</Txt>
         <View>
           {[...gymPlates[unit], ...extra]
             .sort((a, b) => b - a)

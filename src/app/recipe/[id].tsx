@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { MacroRow } from '@/components/macro-row';
+import { MenuRow } from '@/components/menu-row';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
 import { Big, Button, CheckRow, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
@@ -160,15 +161,15 @@ export default function RecipePage() {
       )}
 
       <Sheet open={asking === 'options'} onClose={close} title={recipe.name}>
-        <Button
-          look="outlined"
+        <MenuRow
+          icon="create-outline"
           label="Rename"
           onPress={() => {
             close();
             openPage({ pathname: '/name', params: { of: 'recipe', id: recipe.id } });
           }}
         />
-        <Button look="outlined" icon="trash-outline" label="Delete recipe" onPress={() => setAsking('delete')} />
+        <MenuRow icon="trash-outline" label="Delete recipe" onPress={() => setAsking('delete')} />
       </Sheet>
       <Sheet
         open={asking === 'delete'}

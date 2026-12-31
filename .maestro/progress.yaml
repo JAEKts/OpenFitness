@@ -27,17 +27,17 @@ appId: io.github.jaekts.openfitness
 
 # Hold and drag along the timeline, and go back to the latest
 - tapOn: Progress(, tab.*)?
-- assertVisible: Today\. Hold or drag to look back\.
+- assertVisible: Today\. Drag to look back\.
 - takeScreenshot: 43-progress
 - swipe:
     start: 25%, 40%
     end: 60%, 40%
     duration: 900
 - assertVisible: Latest
-- assertNotVisible: Today\. Hold or drag to look back\.
+- assertNotVisible: Today\. Drag to look back\.
 - takeScreenshot: 44-looking-back
 - tapOn: Latest
-- assertVisible: Today\. Hold or drag to look back\.
+- assertVisible: Today\. Drag to look back\.
 
 # Scrolling starts on top of a chart here. A slow finger, so the page doesn't glide on.
 - swipe:
@@ -45,15 +45,29 @@ appId: io.github.jaekts.openfitness
     end: 50%, 25%
     duration: 1500
 - assertNotVisible: Latest
+
+# Behind every title is a page with more about it, such as the lifts that make up your strength
 - scrollUntilVisible:
-    element: You burn about.*
-- tapOn: Change your key lifts # now well above the tabs at the bottom
+    element: Strength, .*
+    direction: UP
+    centerElement: true
+- tapOn: Strength, .*
+- scrollUntilVisible:
+    element: Change your key lifts
+- tapOn: Change your key lifts
 - tapOn: Bent Over Row \(Barbell\).*
 - takeScreenshot: 45-key-lifts
 - tapOn: Back
-- assertVisible: Change your key lifts
+- assertVisible: Bent Over Row \(Barbell\), .*
+- takeScreenshot: 45-strength
+- tapOn: Back
+
 - scrollUntilVisible:
-    element: Eaten, on average
+    element: Burn, .*
+    centerElement: true
+- tapOn: Burn, .*
+- assertVisible: You burn about
+- assertVisible: Eaten, on average
 - takeScreenshot: 46-burn
 
 # The days that can't be right are left out, unless you say that one is
@@ -74,25 +88,39 @@ appId: io.github.jaekts.openfitness
     index: 0
 - assertVisible: Go to today
 - tapOn: Go to today
+
 - tapOn: Progress(, tab.*)?
 - scrollUntilVisible:
-    element: Your goal’s pace
+    element: Body weight, .*
+    centerElement: true
+- tapOn: Body weight, .*
+- assertVisible: Your goal’s pace
 - takeScreenshot: 47-weight
+- tapOn: Back
+- scrollUntilVisible:
+    element: Protein, .*
+    direction: UP
+    centerElement: true
+- tapOn: Protein, .*
 - scrollUntilVisible:
     element: .*The dashed lines are your targets\.
 - takeScreenshot: 48-food
+- tapOn: Back
+- scrollUntilVisible:
+    element: Workouts, [0-9]+
+    direction: UP
+    centerElement: true
+- tapOn: Workouts, [0-9]+
 - scrollUntilVisible:
     element: A set counts fully for the main muscle, and half for the ones that help\.
 - takeScreenshot: 49-training
+- tapOn: Back
 
 # One exercise's chart
-- tapOn:
-    text: Workouts(, tab.*)?
-    below: Sets a week for each muscle # the tab, not the chart with that name
-- tapOn: Exercises
+- openLink: openfitness:///workouts?view=exercises
 - tapOn: Search exercises
 - inputText: bench press bar
 - tapOn: Bench Press \(Barbell\).*
-- assertVisible: Last time\. Hold or drag to look back\.
+- assertVisible: Last time\. Drag to look back\.
 - tapOn: Heaviest
 - takeScreenshot: 50-exercise-chart

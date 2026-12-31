@@ -64,6 +64,21 @@ export default function Credits() {
       <Rule />
       <View style={styles.section}>
         <Txt kind="section" heading>
+          The exercise drawings
+        </Txt>
+        <Txt>
+          Original artwork by <Link to="https://github.com/everkinetic/data">Everkinetic</Link>, expanded by{' '}
+          <Link to="https://github.com/bryllim/workout-guide">Bryl Lim</Link>, licensed under{' '}
+          <Link to="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Link>.
+        </Txt>
+        <Txt>
+          For this app they were cleaned up, lined up and cropped. That version is in the app’s code under the same
+          license, so you can use and change the drawings too.
+        </Txt>
+      </View>
+      <Rule />
+      <View style={styles.section}>
+        <Txt kind="section" heading>
           The code, the font and the icons
         </Txt>
         <Txt quiet>All of it is open source. Tap a line to read its license.</Txt>

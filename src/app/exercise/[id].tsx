@@ -1,9 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ExerciseChart } from '@/components/charts';
-import { Big, Button, CheckRow, Choice, Header, Page, Rule, Txt } from '@/components/ui';
+import { Drawing } from '@/components/drawing';
+import { Big, Button, CheckRow, Choice, Header, Icon, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { drawingsOf } from '@/db/drawings';
 import { getExercise, pastSets, setKeyLift } from '@/db/exercises';
 import { getUnits } from '@/db/profile';
 import { type ExerciseDay, exerciseDays } from '@/db/progress';
@@ -16,7 +18,7 @@ import { capital, withAnd } from '@/lib/text';
 import type { Tracking } from '@/lib/tracking';
 import { convertWeight, fromMetres, type Units } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
-import { useZoom } from '@/theme';
+import { gutter, useTheme, useZoom } from '@/theme';
 
 const firstShown = 10;
 
@@ -58,16 +60,62 @@ function inWords(measure: Measure, units: Units) {
   };
 }
 
-/** Everything about one exercise: your best, every time you did it, and how to do it. */
+/** Videos of it, for what a drawing or a few lines can't show. */
+function Videos({ name }: { name: string }) {
+  const words = encodeURIComponent(`${name.replace(/[()]/g, '')} exercise form`);
+  return (
+    <LinkRow
+      label="Look for a video"
+      detail="Opens DuckDuckGo in your browser"
+      leaves
+      onPress={() => Linking.openURL(`https://duckduckgo.com/?q=${words}&iax=videos&ia=videos`)}
+    />
+  );
+}
+
+/** How to do it, one step at a time. Once you've done it, that's folded away until you ask for it. */
+function Steps({ name, text, open }: { name: string; text: string; open: boolean }) {
+  const theme = useTheme();
+  const [isOpen, setOpen] = useState(open);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setOpen(!isOpen)}
+        style={({ pressed }) => [styles.fold, pressed && styles.pressed]}>
+        <Txt kind="section" style={styles.grow}>
+          How to do it
+        </Txt>
+        <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size={22} color={theme.quiet} />
+      </Pressable>
+      {isOpen && <Videos name={name} />}
+      {isOpen &&
+        text.split('\n').map((step, i) => (
+          <View key={i} accessible style={styles.step}>
+            <Txt quiet style={styles.number}>
+              {i + 1}
+            </Txt>
+            <Txt style={styles.grow}>{step}</Txt>
+          </View>
+        ))}
+      <Rule />
+    </View>
+  );
+}
+
+/** Everything about one exercise: how to do it, your best, and every time you did it. */
 export default function ExercisePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [showAll, setShowAll] = useState(false);
   const [picked, setPicked] = useState<Measure | null>(null);
   const zoom = useZoom();
   const save = useSave();
-  const { exercise, past, units, days } = useQuery(
-    ({ db }) => ({
+  const { width } = useWindowDimensions();
+  const { exercise, drawings, past, units, days } = useQuery(
+    ({ db, ref }) => ({
       exercise: getExercise(db, id),
+      drawings: drawingsOf(ref, id),
       past: pastSets(db, id),
       units: getUnits(db),
       days: exerciseDays(db, id),
@@ -99,11 +147,20 @@ export default function ExercisePage() {
 
   return (
     <Page header={<Header back title={name} />}>
+      {drawings.length > 0 && <Drawing paths={drawings} size={Math.min(width - 2 * gutter, 260)} />}
       {primary && (
         <Txt quiet>
           {capital(withAnd(primary))}
           {secondary && `, helped by ${withAnd(secondary)}`}
         </Txt>
+      )}
+      {instructions ? (
+        <Steps name={name} text={instructions} open={past.length === 0} />
+      ) : (
+        <>
+          <Videos name={name} />
+          <Rule />
+        </>
       )}
 
       {best && (
@@ -112,7 +169,8 @@ export default function ExercisePage() {
             <Txt style={styles.grow}>{tracking === 'duration' ? 'Longest' : 'Best set'}</Txt>
             <Big size={20}>{showSet(tracking, best, units)}</Big>
           </View>
-          {strongest > 0 && (
+          {/* The chart below says it too, once there is one. */}
+          {strongest > 0 && !charts.includes('oneRepMax') && (
             <View accessible style={styles.line}>
               <Txt style={styles.grow}>Estimated one-rep max</Txt>
               <Big size={20}>
@@ -191,22 +249,6 @@ export default function ExercisePage() {
       {!showAll && past.length > firstShown && (
         <Button look="plain" label={`Show all ${past.length}`} onPress={() => setShowAll(true)} />
       )}
-
-      {instructions && (
-        <>
-          <Txt kind="section" heading style={styles.heading}>
-            How to do it
-          </Txt>
-          {instructions.split('\n').map((step, i) => (
-            <View key={i} accessible style={styles.step}>
-              <Txt quiet style={styles.number}>
-                {i + 1}
-              </Txt>
-              <Txt style={styles.grow}>{step}</Txt>
-            </View>
-          ))}
-        </>
-      )}
     </Page>
   );
 }
@@ -220,6 +262,7 @@ const styles = StyleSheet.create({
   time: { paddingVertical: 10, gap: 2 },
   day: { fontWeight: '600' },
   sets: { fontVariant: ['tabular-nums'] },
+  fold: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   step: { flexDirection: 'row', gap: 8, paddingBottom: 10 },
   number: { width: 22, fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FoodRow } from '@/components/food-row';
+import { MenuRow } from '@/components/menu-row';
 import { Sheet } from '@/components/sheet';
 import { Icon, type IconName, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
@@ -136,13 +137,13 @@ function Choices({ onClose }: { onClose: () => void }) {
 
       <View>
         <Rule />
-        <Line
+        <MenuRow
           icon="scale-outline"
           label="Body weight"
           detail={weighIn && showWeight(weighIn.value, weighIn.unit, unit)}
           onPress={() => go(() => openPage('/weigh-in'))}
         />
-        <Line
+        <MenuRow
           icon="barbell-outline"
           label="Workout"
           detail={running && `${running.name}, in progress`}
@@ -155,19 +156,17 @@ function Choices({ onClose }: { onClose: () => void }) {
           }
         />
         {drinks && (
-          <Line
+          <MenuRow
             icon="water-outline"
             label="Water"
-            detail={null}
             onPress={() => go(() => openPage({ pathname: '/water', params: { day } }))}
           />
         )}
-        <Line icon="create-outline" label="Note" detail={note} onPress={() => go(() => openPage('/note'))} />
+        <MenuRow icon="create-outline" label="Note" detail={note} onPress={() => go(() => openPage('/note'))} />
         {canCopy && (
-          <Line
+          <MenuRow
             icon="copy-outline"
             label="Copy from another day"
-            detail={null}
             onPress={() => go(() => openPage('/pick-foods'))}
           />
         )}
@@ -190,25 +189,6 @@ function Tile({ icon, label, onPress }: { icon: IconName; label: string; onPress
   );
 }
 
-type LineProps = { icon: IconName; label: string; detail: string | null; onPress: () => void };
-
-function Line({ icon, label, detail, onPress }: LineProps) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={detail ? `${label}, ${detail}` : label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-      <Icon name={icon} size={24} color={theme.ink} />
-      <Txt style={styles.lineLabel}>{label}</Txt>
-      <Txt quiet numberOfLines={1} style={styles.detail}>
-        {detail}
-      </Txt>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: 12 },
   tile: {
@@ -222,9 +202,5 @@ const styles = StyleSheet.create({
   },
   tileLabel: { fontWeight: '700', textAlign: 'center' },
   heading: { paddingTop: 8 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8 },
-  lineLabel: { fontWeight: '600' },
-  // On the right by its margin. With textAlign, Android cuts off the first letter of what it shortens.
-  detail: { flexShrink: 1, marginLeft: 'auto' },
   pressed: { opacity: 0.6 },
 });

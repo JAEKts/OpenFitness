@@ -85,12 +85,8 @@ appId: io.github.jaekts.openfitness
 - assertVisible: Shoulder Press \(Dumbbell\) options
 - assertNotVisible: Overhead Press \(Barbell\) options
 - takeScreenshot: 116-swapped
-- scrollUntilVisible:
-    element: Finish workout
+- tapOn: Finish # which is always at the top
 - tapOn: Finish workout
-- tapOn:
-    text: Finish workout
-    below: Finish workout\? # the one in the question, not the one behind it
 - tapOn: No thanks
 
 # A plank that wasn't logged yesterday

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { MenuRow, MoveRow } from '@/components/menu-row';
 import { PlatePicture } from '@/components/plates';
 import { RepRange } from '@/components/rep-range';
 import { RestTime } from '@/components/rest-time';
 import { SetHeadings, SetRow } from '@/components/set-row';
 import { Sheet } from '@/components/sheet';
-import { Button, Choice, Icon, IconButton, Rule, Txt } from '@/components/ui';
+import { Choice, Icon, IconButton, Rule, Txt } from '@/components/ui';
 import { recordSets } from '@/db/history';
 import { getUsualRest } from '@/db/profile';
 import {
@@ -269,39 +270,8 @@ export function ExerciseSets(props: Props) {
         {setFields[exercise.tracking].includes('reps') && (
           <RepRange range={range} onChange={(next) => save(({ db }) => setRange(db, holder, exercise.id, next))} />
         )}
-        <Button
-          look="outlined"
-          icon="document-text-outline"
-          label={exercise.notes || exercise.pinnedNote ? 'Change the note' : 'Add a note'}
-          onPress={openNote}
-        />
-        {warmUps.length > 0 && (
-          <View style={styles.warmUps}>
-            <Button
-              look="outlined"
-              icon="flame-outline"
-              label="Add warm-up sets"
-              onPress={() => {
-                save(({ db }) => addWarmUps(db, holder, exercise.id, warmUps, workingUnit));
-                close();
-              }}
-            />
-            <Txt quiet>
-              {warmUps.map(({ weight, reps }) => unbroken(`${showNumber(weight, 2)} × ${reps}`)).join(', ')}
-            </Txt>
-          </View>
-        )}
-        <Button
-          look="outlined"
-          icon="swap-horizontal"
-          label="Swap exercise"
-          onPress={() => {
-            close();
-            openPage({ pathname: '/add-exercise', params: { holder, id: holderId, swap: exercise.id } });
-          }}
-        />
         {bar !== null && (
-          <View style={styles.warmUps}>
+          <View style={styles.bar}>
             <Txt>The bar, in {units.weight}</Txt>
             <Choice
               options={bars[units.weight].map((weight) => ({ value: String(weight), label: String(weight) }))}
@@ -312,21 +282,33 @@ export function ExerciseSets(props: Props) {
             />
           </View>
         )}
-        <View style={styles.pair}>
-          {(['up', 'down'] as const).map((direction) => (
-            <View key={direction} style={styles.half}>
-              <Button
-                look="outlined"
-                icon={direction === 'up' ? 'arrow-up' : 'arrow-down'}
-                label={direction === 'up' ? 'Move up' : 'Move down'}
-                onPress={() => save(({ db }) => moveExercise(db, holder, exercise.id, direction))}
-              />
-            </View>
-          ))}
-        </View>
+        <MenuRow
+          icon="document-text-outline"
+          label={exercise.notes || exercise.pinnedNote ? 'Change the note' : 'Add a note'}
+          onPress={openNote}
+        />
+        {warmUps.length > 0 && (
+          <MenuRow
+            icon="flame-outline"
+            label="Add warm-up sets"
+            note={warmUps.map(({ weight, reps }) => unbroken(`${showNumber(weight, 2)} × ${reps}`)).join(', ')}
+            onPress={() => {
+              save(({ db }) => addWarmUps(db, holder, exercise.id, warmUps, workingUnit));
+              close();
+            }}
+          />
+        )}
+        <MenuRow
+          icon="swap-horizontal"
+          label="Swap exercise"
+          onPress={() => {
+            close();
+            openPage({ pathname: '/add-exercise', params: { holder, id: holderId, swap: exercise.id } });
+          }}
+        />
+        <MoveRow onMove={(direction) => save(({ db }) => moveExercise(db, holder, exercise.id, direction))} />
         {below && (
-          <Button
-            look="outlined"
+          <MenuRow
             icon="link-outline"
             label={superset ? `Add ${below} to the superset` : `Superset with ${below}`}
             onPress={() => {
@@ -336,8 +318,7 @@ export function ExerciseSets(props: Props) {
           />
         )}
         {superset && (
-          <Button
-            look="outlined"
+          <MenuRow
             icon="unlink-outline"
             label="Take out of the superset"
             onPress={() => {
@@ -346,7 +327,7 @@ export function ExerciseSets(props: Props) {
             }}
           />
         )}
-        <Button look="outlined" icon="trash-outline" label={`Remove from ${holder}`} onPress={remove} />
+        <MenuRow icon="trash-outline" label={`Remove from ${holder}`} onPress={remove} />
       </Sheet>
       <Sheet open={row !== null} onClose={close} title={row ? `${exercise.name}, ${row.spoken.toLowerCase()}` : ''}>
         <Choice
@@ -377,7 +358,7 @@ export function ExerciseSets(props: Props) {
         {row && plated !== null && (
           <PlatePicture weight={withHint(row.set, row.hint, units.weight).weight ?? 0} {...plated} />
         )}
-        <Button look="outlined" icon="trash-outline" label="Remove set" onPress={() => row && removeOne(row)} />
+        <MenuRow icon="trash-outline" label="Remove set" onPress={() => row && removeOne(row)} />
       </Sheet>
     </View>
   );
@@ -392,14 +373,11 @@ const styles = StyleSheet.create({
   then: { flexShrink: 1 },
   thenName: { flexShrink: 1, textAlign: 'right' },
   addLabel: { fontWeight: '600' },
-  // Under each other when large letters leave too little room.
-  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  half: { flexGrow: 1 },
   note: { gap: 2, minHeight: 32, justifyContent: 'center', paddingBottom: 4 },
   pinned: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   grow: { flex: 1 },
   raise: { minHeight: 48 },
   raiseTo: { fontWeight: '700', textDecorationLine: 'underline' },
-  warmUps: { gap: 6 },
+  bar: { gap: 6 },
   pressed: { opacity: 0.6 },
 });

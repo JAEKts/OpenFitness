@@ -38,7 +38,7 @@
 - Your usual foods in one tap
 - Your own foods, and recipes that you put together or get from a web page
 - Calorie and macro targets for training and rest days
-- Vitamins, minerals and fats against what you need
+- Vitamins, minerals and fats against what you need, and everyday foods with a lot of one
 - Copied meals, foods that repeat, and water
 - Import from Cronometer
 - A widget with what's left of today, and reminders for what isn't logged yet
@@ -67,8 +67,9 @@
 
 ## Workouts
 
-- Over 950 exercises, templates and supersets
-- Programs to start from, and a hint when it's time for more weight
+- Over 950 exercises, with a moving drawing for 203 of them and a video search for every one
+- Templates, supersets and programs, with the workout that's next one tap away
+- A hint when it's time for more weight
 - Last time's numbers beside every set, and the plates for each side
 - Warm-ups worked out for you, notes, and effort as reps left or RPE
 - Records as they happen, and charts for every exercise
@@ -77,12 +78,23 @@
 
 <p align="center">
   <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/exercises-dark.svg">
+    <img src="docs/exercises.svg" width="720" alt="Moving drawings of a squat, a lateral raise, a deadlift, a pull-up and a bench press">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/workouts-dark.png">
+    <img src="docs/pictures/workouts.png" width="264" alt="Workouts: the one that's next, a button to start it, and the templates">
+  </picture>
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/history-dark.png">
     <img src="docs/pictures/history.png" width="264" alt="A calendar of workouts, and each one with its best sets and records">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/exercise-dark.png">
-    <img src="docs/pictures/exercise.png" width="264" alt="Bench press: best set, one-rep max and a chart">
+    <img src="docs/pictures/exercise.png" width="264" alt="Bench press: how it goes, the best set, and a chart">
   </picture>
 </p>
 
@@ -95,10 +107,10 @@
 
 ## Progress
 
+- Strength, food, weight and burn over the same dates, with the charts you pick
 - A report for every month and year, with the muscles you trained
 - A weight to get to, and when you'd be there
-- Measurements, and photos that only the app has
-- Your own choice of what shows
+- Measurements, also of things you add yourself, and photos that only the app has
 
 <p align="center">
   <picture>
@@ -162,4 +174,4 @@ Something wrong or missing? [Open an issue](https://github.com/JAEKts/OpenFitnes
 
 ## License
 
-[AGPL-3.0 or later](LICENSE), with [an exception for app stores](docs/development.md#license). Foods come from [USDA FoodData Central](https://fdc.nal.usda.gov) and Open Food Facts ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). Health records use codes from [LOINC and UCUM](docs/fhir.md#notices). The app lists everything else it's built from under Settings > About > Credits.
+[AGPL-3.0 or later](LICENSE), with [an exception for app stores](docs/development.md#license). Foods come from [USDA FoodData Central](https://fdc.nal.usda.gov) and Open Food Facts ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). The exercise drawings are original artwork by [Everkinetic](https://github.com/everkinetic/data), expanded by [Bryl Lim](https://github.com/bryllim/workout-guide), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and [our cleaned-up version](data/drawings.json) has the same license. Health records use codes from [LOINC and UCUM](docs/fhir.md#notices). The app lists everything else it's built from under Settings > About > Credits.

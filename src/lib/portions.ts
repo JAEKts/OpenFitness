@@ -63,13 +63,17 @@ export function amountText(portion: string | null, quantity: number, amount: num
   return portion === null ? weight : `${portionText(portion, quantity)} (${weight})`;
 }
 
+type HowMuch = { portion: string | null; quantity: number; amount: number; unit: FoodUnit };
+
+/** The same without the weight of a portion, for lists: "2 large", "1 banana", or "150 g". */
+export const plainAmount = ({ portion, quantity, amount, unit }: HowMuch): string =>
+  unit !== 'serving' && (portion === null || portion === typicalAmount)
+    ? weightText(amount, unit)
+    : portionText(portion ?? '1 serving', quantity);
+
 /** The same in a word or two, beside the name of the food: "2 large", "150 g", and for one banana just "1". */
-export function shortAmount(
-  food: string,
-  { portion, quantity, amount, unit }: { portion: string | null; quantity: number; amount: number; unit: FoodUnit },
-): string {
-  if (unit !== 'serving' && (portion === null || portion === typicalAmount)) return weightText(amount, unit);
-  const thing = /^1 ([a-z]+)$/i.exec(portion ?? '')?.[1]?.toLowerCase();
+export function shortAmount(food: string, much: HowMuch): string {
+  const thing = /^1 ([a-z]+)$/i.exec(much.portion ?? '')?.[1]?.toLowerCase();
   if (
     thing &&
     food
@@ -78,8 +82,8 @@ export function shortAmount(
       .map(singular)
       .includes(thing)
   )
-    return showNumber(quantity, 2);
-  return portionText(portion ?? '1 serving', quantity);
+    return showNumber(much.quantity, 2);
+  return plainAmount(much);
 }
 
 /** One press of plus or minus. Portions go by quarters below one and whole numbers above it. */

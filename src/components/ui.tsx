@@ -98,12 +98,14 @@ type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   icon?: IconName;
   /** Filled for the one main action on a screen, outlined for others, plain inside lists. */
-  look?: 'filled' | 'outlined' | 'plain';
+  /** The small one is for in a header. */
+  look?: 'filled' | 'outlined' | 'plain' | 'small';
 };
 
 export function Button({ label, icon, look = 'filled', disabled, ...props }: ButtonProps) {
   const theme = useTheme();
-  const colour = look === 'filled' ? theme.ground : theme.ink;
+  const isFilled = look === 'filled' || look === 'small';
+  const colour = isFilled ? theme.ground : theme.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -112,7 +114,8 @@ export function Button({ label, icon, look = 'filled', disabled, ...props }: But
       {...props}
       style={({ pressed }) => [
         styles.button,
-        look === 'filled' && { backgroundColor: theme.ink },
+        isFilled && { backgroundColor: theme.ink },
+        look === 'small' && styles.smallButton,
         look === 'outlined' && { borderWidth: 1.5, borderColor: theme.ink },
         look === 'plain' && styles.plainButton,
         { opacity: disabled ? 0.35 : pressed ? 0.6 : 1 },
@@ -121,6 +124,8 @@ export function Button({ label, icon, look = 'filled', disabled, ...props }: But
       <Text
         style={[
           look === 'plain' ? styles.plainLabel : styles.buttonLabel,
+          look === 'small' && styles.smallLabel,
+          icon && styles.besideIcon,
           look === 'plain' && !icon && styles.underlined, // or it would look like any other bold words
           { color: colour },
         ]}>
@@ -252,12 +257,15 @@ export function Segments<T extends string>({
 export function LinkRow({
   label,
   detail,
+  value,
   icon,
   leaves = false,
   onPress,
 }: {
   label: string;
   detail?: string;
+  /** On the right, such as how many there are. */
+  value?: string;
   icon?: IconName;
   /** It opens something outside the app. */
   leaves?: boolean;
@@ -267,7 +275,7 @@ export function LinkRow({
   return (
     <Pressable
       accessibilityRole={leaves ? 'link' : 'button'}
-      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      accessibilityLabel={[label, value, detail].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
       {icon && <Icon name={icon} size={24} color={theme.ink} />}
@@ -275,6 +283,7 @@ export function LinkRow({
         <Txt kind="section">{label}</Txt>
         {detail !== undefined && <Txt quiet>{detail}</Txt>}
       </View>
+      {value !== undefined && <Txt quiet>{value}</Txt>}
       <Icon name={leaves ? 'open-outline' : 'chevron-forward'} size={22} color={theme.quiet} />
     </Pressable>
   );
@@ -341,7 +350,8 @@ const PageContext = createContext<RefObject<ViewInstance | null>>({ current: nul
 export function Header({ title, back = false, onTitle, titleHint, children }: HeaderProps) {
   const theme = useTheme();
   const name = useRef<TextInstance>(null);
-  useReaderStart(useContext(PageContext), name, back);
+  const button = useRef<ViewInstance>(null);
+  useReaderStart(useContext(PageContext), onTitle ? button : name, back);
   // A title that's a button leaves less room: "Wed, Dec 30, 2025" next to three more buttons, for one.
   const long = title.length > (onTitle ? 14 : 20);
   const words = (
@@ -364,6 +374,7 @@ export function Header({ title, back = false, onTitle, titleHint, children }: He
       )}
       {onTitle ? (
         <Pressable
+          ref={button}
           accessibilityRole="button"
           accessibilityLabel={title} // without this, screen readers try to read the icon too
           accessibilityHint={titleHint}
@@ -500,9 +511,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   buttonLabel: { fontSize: 17, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  // Two lines in the middle would leave the icon on its own, far to the left.
+  besideIcon: { textAlign: 'left' },
   // Android asks for 48 by 48 at least, for everything you tap.
   plainButton: { minHeight: 48, minWidth: 48, paddingHorizontal: 0, paddingVertical: 8, alignSelf: 'flex-start' },
   plainLabel: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  smallButton: { minHeight: 48, minWidth: 48, paddingVertical: 8 },
+  smallLabel: { fontSize: 16 },
   underlined: { textDecorationLine: 'underline' },
   iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

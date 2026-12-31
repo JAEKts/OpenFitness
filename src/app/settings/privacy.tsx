@@ -92,8 +92,7 @@ export default function Privacy() {
         </Txt>
         <Txt quiet>
           {healthShares && 'What you share with Health Connect goes to the apps that you allow there. '}
-          If your phone makes backups of its own, they can include what you log. Copies and exports go where you save
-          them.
+          If your phone makes backups of its own, they can include what you log.
         </Txt>
       </Section>
       <LinkRow label="Look food up online" detail={online ? 'On' : 'Off'} onPress={() => openPage('/settings/food')} />
@@ -107,8 +106,8 @@ export default function Privacy() {
       <Rule />
       <Section title="Delete everything">
         <Txt quiet>
-          All you logged and every setting, from this phone{healthShares && ' and from its Health Connect'}. Files that
-          you saved somewhere else stay there.
+          All you logged and every setting, from this phone{healthShares && ' and from its Health Connect'}. Files you
+          saved elsewhere stay.
         </Txt>
         <Notices>
           {problem !== null && <Txt style={{ color: theme.problem }}>Nothing was deleted. {problem}</Txt>}

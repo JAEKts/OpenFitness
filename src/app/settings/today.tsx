@@ -24,10 +24,7 @@ export default function TodaySettings() {
 
   return (
     <Page header={<Header back title="Today" />}>
-      <Txt quiet>
-        What’s left of your calories and macros is always at the top. Below that comes what you logged. Pick what you
-        want to see of it, and in what order.
-      </Txt>
+      <Txt quiet>Calories and macros are always on top. Pick what comes below, and in what order.</Txt>
       <PartsList
         names={todayNames}
         listed={todayParts.listed(setting)}
@@ -52,7 +49,7 @@ export default function TodaySettings() {
           <Rule />
           <LinkRow
             label="Put it on your home screen"
-            detail="A widget with what’s left of today’s calories and macros"
+            detail="A widget with what’s left of today"
             onPress={() => homeWidget?.pin()}
           />
         </>

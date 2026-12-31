@@ -105,6 +105,8 @@ export function NumberBox({
 
   const text = draft ?? saved;
   const faint = text === '' ? show(hint) : '';
+  // Not by growing into what's around it: on a phone, that can be as high as the whole line it's on.
+  const { minHeight = styles.box.minHeight } = StyleSheet.flatten(style) ?? {};
 
   // On a narrow phone or with large text, a number such as 102.5 gets smaller instead of running out of its box.
   const [room, setRoom] = useState<number | null>(null);
@@ -135,6 +137,7 @@ export function NumberBox({
       style={[
         styles.box,
         {
+          minHeight,
           fontSize: Math.max(11, Math.min(size, fits)),
           color: theme.ink,
           backgroundColor: theme.field,
@@ -162,7 +165,6 @@ export function NumberBox({
 const styles = StyleSheet.create({
   box: {
     fontFamily: display,
-    flexGrow: 1,
     minHeight: 48,
     minWidth: 0,
     paddingHorizontal: 8,

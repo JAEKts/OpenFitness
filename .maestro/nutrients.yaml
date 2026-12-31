@@ -30,6 +30,11 @@ appId: io.github.jaekts.openfitness
 
 # One of the foods that have a lot of it, with what else is in it
 - scrollUntilVisible:
+    element: Show more
+    centerElement: true
+- tapOn: Show more
+- assertVisible: High in fiber
+- scrollUntilVisible:
     element: Raspberries.*
     centerElement: true
 - takeScreenshot: 104-a-lot-of-fiber
@@ -66,7 +71,7 @@ appId: io.github.jaekts.openfitness
 
 # A label with more on it than the usual lines
 - tapOn: Food(, tab.*)?
-- tapOn: My foods
+- tapOn: My foods, .*
 - tapOn: Type in a label
 - tapOn: Name
 - inputText: Test bar

@@ -1,5 +1,5 @@
 # Goes to each page that's in the README and takes its picture. docs/pictures/take.sh runs it, twice: in
-# light and in dark mode. It leaves the app the way it was, so the second time goes the same.
+# light and in dark mode, each time with the same made-up data.
 appId: io.github.jaekts.openfitness
 ---
 - launchApp
@@ -60,16 +60,14 @@ appId: io.github.jaekts.openfitness
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: progress
-# Slow enough that the page stops where the finger does, with the burn chart at the top
-- repeat:
-    times: 2
-    commands:
-      - swipe:
-          start: 50%, 78%
-          end: 50%, 40%
-          duration: 3000
+- scrollUntilVisible:
+    element: Burn, .*
+    centerElement: true
+- tapOn: Burn, .*
+- assertVisible: You burn about
 - waitForAnimationToEnd
 - takeScreenshot: burn
+- tapOn: Back
 - openLink: openfitness:///check-in
 - assertVisible: You burn about
 - waitForAnimationToEnd
@@ -94,12 +92,22 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: history
 - tapOn: Hide calendar
 - openLink: openfitness:///food
-- tapOn: Recipes
-- tapOn: Change Chicken and rice
+- tapOn: Recipes, .*
+- tapOn: Chicken and rice, .*
 - assertVisible: Servings it makes
 - waitForAnimationToEnd
 - takeScreenshot: recipe
 - tapOn: Back
+# What to start with is only there when no workout is running
+- openLink: openfitness:///workouts?view=start
+- tapOn: Continue workout
+- tapOn: Workout options
+- tapOn: Discard workout
+- tapOn: Discard workout
+- tapOn: Workouts(, tab.*)?
+- assertVisible: Next up.*
+- waitForAnimationToEnd
+- takeScreenshot: workouts
 
 # The widget. It only has to get on the home screen once, and goes from light to dark along with the phone
 - pressKey: Home

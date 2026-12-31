@@ -2,7 +2,6 @@ import { Section } from '@/components/section';
 import { CheckRow, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getMeals } from '@/db/meals';
 import { getNetCarbs, getOnlineLookup, setNetCarbs, setOnlineLookup } from '@/db/profile';
-import { getRepeats } from '@/db/repeats';
 import { changeSettings } from '@/db/settings';
 import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
@@ -11,12 +10,11 @@ import { useSettings } from '@/state/settings';
 export default function FoodSettings() {
   const save = useSave();
   const { eatenTimes } = useSettings();
-  const { meals, net, online, repeats } = useQuery(
+  const { meals, net, online } = useQuery(
     ({ db }) => ({
       meals: getMeals(db),
       net: getNetCarbs(db),
       online: getOnlineLookup(db),
-      repeats: getRepeats(db),
     }),
     [],
   );
@@ -24,12 +22,6 @@ export default function FoodSettings() {
   return (
     <Page header={<Header back title="Food" />}>
       <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => openPage('/meals')} />
-      <Rule />
-      <LinkRow
-        label="Foods that repeat"
-        detail={repeats.length === 0 ? 'None yet' : repeats.map(({ name }) => name).join(', ')}
-        onPress={() => openPage('/repeats')}
-      />
       <Rule />
       <Section title="Carbs">
         <Choice
@@ -40,13 +32,13 @@ export default function FoodSettings() {
           value={net ? 'net' : 'all'}
           onChange={(next) => save(({ db }) => setNetCarbs(db, next === 'net'))}
         />
-        <Txt quiet>Net carbs leave out fiber. Your target stays the same number either way.</Txt>
+        <Txt quiet>Net carbs leave out fiber. Your target stays the same number.</Txt>
       </Section>
       <Rule />
       <Section title="When you ate">
         <CheckRow
           label="Show a time for each food"
-          detail="It’s filled in as you log. You can change it on the food’s page."
+          detail="Filled in as you log"
           checked={eatenTimes}
           onChange={(on) => save(({ db }) => changeSettings(db, { eatenTimes: on }))}
         />
@@ -55,7 +47,7 @@ export default function FoodSettings() {
       <Section title="Food that isn’t in the app’s lists">
         <CheckRow
           label="Look it up online"
-          detail="The app then asks Open Food Facts, which sees the barcode or the words you typed, and your internet address."
+          detail="Open Food Facts then sees the barcode or the words you typed, and your internet address"
           checked={online}
           onChange={(on) => save(({ db }) => setOnlineLookup(db, on))}
         />

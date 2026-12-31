@@ -16,7 +16,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Skip for now
 - tapOn: Add to today
 - tapOn: Search foods
-- tapOn: 'Meal: .*'
+- tapOn: Add to (breakfast|lunch|dinner|snacks)
 - tapOn: Lunch
 
 # A can of cola, by its barcode. It's on the built-in list, so this works offline.
@@ -46,11 +46,8 @@ appId: io.github.jaekts.openfitness
 - tapOn: Add to lunch
 - assertVisible: 'Added to lunch: .*Diet Coke.*'
 
-# By name, from the same list. On the Food tab, the meal goes by the time of day until you pick one.
+# By name, from the same list. From the Food tab, food goes in the meal that fits the time, unless you pick one.
 - tapOn: Food(, tab.*)?
-- tapOn: 'Meal: .*'
-- tapOn: Lunch
-- assertVisible: 'Meal: Lunch'
 - tapOn: Search foods
 - inputText: fairlife
 - extendedWaitUntil:
@@ -61,7 +58,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Clear search
 
 # Food that no list has. The label has a typo at first.
-- tapOn: My foods
+- tapOn: My foods, .*
 - tapOn: Type in a label
 - inputText: Trail mix
 
@@ -125,10 +122,11 @@ appId: io.github.jaekts.openfitness
 - assertVisible: 1/4 cup, 30 g.*
 - assertVisible: 1 cup, 120 g.*
 - takeScreenshot: 41-own-food
+- tapOn: Lunch
 - tapOn: Add to lunch
 
 # A recipe with both, weighed when it's done
-- tapOn: Recipes
+- tapOn: Recipes, .*
 - tapOn: New recipe
 - inputText: Snack plate
 - tapOn: Create recipe
@@ -156,6 +154,7 @@ appId: io.github.jaekts.openfitness
 - inputText: '200'
 - runFlow: steps/close-keyboard.yaml
 - takeScreenshot: 43-portion
+- tapOn: Lunch
 - tapOn: Add to lunch
 
 - tapOn: Today(, tab.*)?
@@ -166,7 +165,8 @@ appId: io.github.jaekts.openfitness
 
 # Leaving a label halfway after all, on an iPhone by swiping from the edge
 - tapOn: Food(, tab.*)?
-- tapOn: My foods
+- tapOn: My foods, 1
+- assertVisible: Trail mix.*
 - tapOn: Type in a label
 - inputText: Never mind
 - runFlow:
@@ -185,5 +185,6 @@ appId: io.github.jaekts.openfitness
 - assertVisible: Leave without saving\?
 - tapOn: Leave
 - assertNotVisible: Leave without saving\?
-- tapOn: Recipes
+- tapOn: Back
+- tapOn: Recipes, 1
 - assertVisible: Snack plate.*

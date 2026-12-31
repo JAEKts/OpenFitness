@@ -161,7 +161,7 @@ test('a barcode on the built-in list becomes a food that can be logged', () => {
   assert.equal(lastAmount(db, id)!.quantity, 1);
   assert.deepEqual(
     recentFoods(db).map((f) => [f.name, f.detail, f.per]),
-    [['Whole Milk', 'Maple Hill', '1 cup (240 ml)']],
+    [['Whole Milk', 'Maple Hill', '1 cup']],
   );
   near(recentFoods(db)[0]!.kcal, 150);
 });
@@ -190,7 +190,7 @@ test('when a label changes, days before today keep the old one', () => {
   near(kcalOn(db, today), 300);
   assert.equal(recentFoods(db).length, 1, 'both versions are one food');
   assert.equal(recentFoods(db)[0]!.id, id);
-  assert.equal(recentFoods(db)[0]!.per, '2 cups (480 ml)', 'with what you had last time');
+  assert.equal(recentFoods(db)[0]!.per, '2 cups', 'with what you had last time');
   near(recentFoods(db)[0]!.kcal, 300, 0.01);
   assert.deepEqual(recentFoods(db)[0]!.usual, portions(db, id, 2), 'in the new version’s own portion');
   assert.equal(foodForBarcode(db, list, milk, today), id, 'and it settles');
@@ -228,10 +228,10 @@ test('a food you typed in is found by its barcode and wins from the list', () =>
   const id = insertFood(db, bar({ barcode: milk }));
   assert.equal(foodForBarcode(db, list, milk, today), id);
   const listed = () => ownFoods(db, 'custom').map((f) => [f.name, f.detail, f.kcal, f.per]);
-  assert.deepEqual(listed(), [['Peanut bar', 'Trailhead', 200, '1 bar (40 g)']], 'one of it, before you’ve had any');
+  assert.deepEqual(listed(), [['Peanut bar', 'Trailhead', 200, '1 bar']], 'one of it, before you’ve had any');
   addEntry(db, ref, today, 'snacks', id, portions(db, id, 2));
   near(kcalOn(db, today), 400);
-  assert.deepEqual(listed(), [['Peanut bar', 'Trailhead', 400, '2 bars (80 g)']]);
+  assert.deepEqual(listed(), [['Peanut bar', 'Trailhead', 400, '2 bars']]);
   assert.deepEqual(
     searchOwnFoods(db, 'trail bar').map((f) => f.id),
     [id],

@@ -20,11 +20,11 @@ appId: io.github.jaekts.openfitness
 # Anything else, with the keyboard up already. One tap logs what you had last time.
 # It goes to the meal that fits the time, unless you'd rather see about that later.
 - tapOn: Search foods
-- assertVisible: 'Meal: (Breakfast|Lunch|Dinner|Snacks)'
+- assertVisible: Add to (breakfast|lunch|dinner|snacks)
 - takeScreenshot: 61c-search
-- tapOn: 'Meal: .*'
+- tapOn: Add to (breakfast|lunch|dinner|snacks)
 - tapOn: No meal yet, .* # and the keyboard is away again
-- assertVisible: 'Meal: No meal yet'
+- assertVisible: Add to today
 - tapOn: Add .* of Trail mix
 - assertVisible: 'Added to today: Trail mix'
 - tapOn: Undo

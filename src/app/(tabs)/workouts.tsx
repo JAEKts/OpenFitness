@@ -14,6 +14,7 @@ const views = [
   { value: 'exercises', label: 'Exercises' },
 ] as const;
 type Part = (typeof views)[number]['value'];
+const openExercise = (id: string) => openPage({ pathname: '/exercise/[id]', params: { id } });
 
 export default function Workouts() {
   const { view = 'start' } = useLocalSearchParams<{ view?: Part }>();
@@ -42,9 +43,7 @@ export default function Workouts() {
       <View style={{ flex: 1, paddingTop: view === 'exercises' ? 8 : 0 }}>
         {view === 'start' && <StartWorkout />}
         {view === 'history' && <History calendar={calendar} />}
-        {view === 'exercises' && (
-          <ExerciseList onPress={({ id }) => openPage({ pathname: '/exercise/[id]', params: { id } })} />
-        )}
+        {view === 'exercises' && <ExerciseList onPress={({ id }) => openExercise(id)} onMade={openExercise} />}
       </View>
     </Page>
   );

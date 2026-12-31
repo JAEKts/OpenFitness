@@ -10,7 +10,7 @@ import { dayInText, today } from '@/lib/dates';
 import { shares, sharesOf } from '@/lib/health-shares';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
-import { progressNames, progressParts, todayNames, todayParts } from '@/lib/parts';
+import { chartNames, progressCharts, todayNames, todayParts } from '@/lib/parts';
 import { showRest } from '@/lib/rest';
 import { readReminders } from '@/lib/reminders';
 import { type Settings, themeNames } from '@/lib/settings';
@@ -79,14 +79,14 @@ export default function SettingsPage() {
       icon: 'stats-chart-outline',
       label: 'Progress',
       detail:
-        own.progressParts === null
-          ? 'What it shows, and in what order'
+        own.progressCharts === null
+          ? 'Which charts, and in what order'
           : capital(
-              progressParts
-                .shown(own.progressParts)
-                .map((part) => progressNames[part].toLowerCase())
+              progressCharts
+                .shown(own.progressCharts)
+                .map((chart) => chartNames[chart].toLowerCase())
                 .join(', '),
-            ) || 'Only what stands out',
+            ) || 'No charts',
       to: '/settings/progress',
     },
     {

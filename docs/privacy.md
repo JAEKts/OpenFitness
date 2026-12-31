@@ -16,6 +16,7 @@ As with any website, they also see your IP address, and the app says that it's O
 - Copies and exports go to the folder or the app that you pick. A copy has no password, and an export can have one.
 - With [Health Connect](formats.md#health-connect) turned on, what you tick there can be read by the apps that you allow in Android's settings.
 - What you share as text, such as a workout, goes to the app that you share it with.
+- "Look for a video", on an exercise's page, opens your browser with a search for its name on [DuckDuckGo](https://duckduckgo.com/privacy).
 
 If your phone makes backups of its own, they can include what you log, but not your photos.
 

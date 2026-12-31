@@ -1,53 +1,62 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ExerciseChart } from '@/components/charts';
-import { NumberBox } from '@/components/number-box';
+import { MeasureBox } from '@/components/measure-box';
+import { MenuRow } from '@/components/menu-row';
 import { PickDay } from '@/components/pick-day';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, IconButton, Notices, Page, Rule, Txt } from '@/components/ui';
 import {
   changeMeasurement,
   getMeasurements,
   type Measurement,
+  ownMeasures,
+  removeMeasure,
   removeMeasurement,
   restoreMeasurement,
   saveMeasurement,
 } from '@/db/measurements';
 import { getUnits } from '@/db/profile';
 import { type Day, dayInText, dayLabel, today } from '@/lib/dates';
+import { goBack } from '@/lib/go-back';
 import {
+  allMeasurables,
   inUnit,
+  isBuiltIn,
   isLikely,
   lengthUnit,
   type LengthUnit,
-  type MeasureKind,
-  measures,
+  type Measurable,
   showMeasure,
   type Taken,
-  unitOf,
 } from '@/lib/measures';
 import { showNumber } from '@/lib/numbers';
+import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
 import { say } from '@/state/toast';
 
 /** One measurement: a new one, how it went over time, and every one there is. */
 export default function MeasurePage() {
-  const { kind } = useLocalSearchParams<{ kind: MeasureKind }>();
+  const { kind } = useLocalSearchParams<{ kind: string }>();
   const save = useSave();
-  const { all, units } = useQuery(({ db }) => ({ all: getMeasurements(db, kind), units: getUnits(db) }), [kind]);
+  const { all, units, own } = useQuery(
+    ({ db }) => ({ all: getMeasurements(db, kind), units: getUnits(db), own: ownMeasures(db) }),
+    [kind],
+  );
   const [changing, setChanging] = useState<Measurement | null>(null);
-  if (!(kind in measures)) return <Redirect href="/measurements" />;
-
+  const [asking, setAsking] = useState<'options' | 'delete' | null>(null);
   const length = lengthUnit(units.weight, units.height);
-  const { name, sort, how } = measures[kind];
-  const isPressure = sort === 'pressure';
+  const measure = allMeasurables(own, length).find((one) => one.kind === kind);
+  if (!measure) return <Redirect href="/measurements" />;
+
+  const { name, unit, isPressure } = measure;
   // The latest one of each day. One day isn't a chart yet.
   const perDay = [...new Map(all.map((one) => [one.day, one])).values()];
   const pointsOf = (field: 'value' | 'second') =>
-    perDay.flatMap((one) => (one[field] === null ? [] : { day: one.day, value: inUnit(one[field], one.unit, length) }));
-  const show = (value: number) => showMeasure({ value, second: null, unit: unitOf(kind, length) }, length);
+    perDay.flatMap((one) => (one[field] === null ? [] : { day: one.day, value: inUnit(one, one[field], length) }));
+  const show = (value: number) => showMeasure({ kind, value, second: null, unit }, length);
   const whole = (value: number) => `${showNumber(value)} mmHg`;
 
   function remove(one: Measurement) {
@@ -56,15 +65,29 @@ export default function MeasurePage() {
     setChanging(null);
   }
 
+  function removeAll() {
+    setAsking(null);
+    goBack();
+    const undo = save(({ db }) => removeMeasure(db, kind));
+    say(`Deleted ${name}`, () => save(() => undo()));
+  }
+
   return (
-    <Page header={<Header back title={name} />}>
+    <Page
+      header={
+        <Header back title={name}>
+          {!isBuiltIn(kind) && (
+            <IconButton label={`${name} options`} icon="ellipsis-horizontal" onPress={() => setAsking('options')} />
+          )}
+        </Header>
+      }>
       <Entry
         key={all.length} // empty again once it's saved
-        kind={kind}
+        measure={measure}
         length={length}
-        how={how}
+        autoFocus={all.length === 0} // or else the keyboard would cover the chart
         onSave={(taken, day) => {
-          save(({ db }) => saveMeasurement(db, kind, day, taken));
+          save(({ db }) => saveMeasurement(db, day, taken));
           say(`Saved ${showMeasure(taken, length)}`);
         }}
       />
@@ -104,7 +127,7 @@ export default function MeasurePage() {
         title={changing ? `${name}, ${dayInText(changing.day)}` : ''}>
         {changing && (
           <Entry
-            kind={kind}
+            measure={measure}
             length={length}
             start={changing}
             onSave={(taken) => {
@@ -115,77 +138,74 @@ export default function MeasurePage() {
         )}
         <Button look="outlined" icon="trash-outline" label="Remove" onPress={() => changing && remove(changing)} />
       </Sheet>
+      <Sheet open={asking === 'options'} onClose={() => setAsking(null)} title={name}>
+        <MenuRow
+          icon="create-outline"
+          label="Change the name or unit"
+          onPress={() => {
+            setAsking(null);
+            openPage({ pathname: '/measure-kind', params: { id: kind } });
+          }}
+        />
+        <MenuRow
+          icon="trash-outline"
+          label={`Delete ${name}`}
+          onPress={() => (all.length > 0 ? setAsking('delete') : removeAll())}
+        />
+      </Sheet>
+      <Sheet
+        open={asking === 'delete'}
+        onClose={() => setAsking(null)}
+        title={`Delete ${name}?`}
+        text={all.length === 1 ? 'Its one measurement goes too.' : `Its ${all.length} measurements go too.`}>
+        <Button icon="trash-outline" label="Delete it" onPress={removeAll} />
+        <Button look="outlined" label="Keep it" onPress={() => setAsking(null)} />
+      </Sheet>
     </Page>
   );
 }
 
 type EntryProps = {
-  kind: MeasureKind;
+  measure: Measurable;
   length: LengthUnit;
-  how?: string;
   /** One that's there already. */
   start?: Measurement;
+  autoFocus?: boolean;
   onSave: (taken: Taken, day: Day) => void;
 };
 
-/** A box for the number, or two for a blood pressure. */
-function Entry({ kind, length, how, start, onSave }: EntryProps) {
-  const unit = unitOf(kind, length);
-  const isPressure = unit === 'mmHg';
-  const [value, setValue] = useState(start ? inUnit(start.value, start.unit, length) : null);
-  const [second, setSecond] = useState(start?.second ?? null);
+/** A big box for one measurement, and the day it's from. */
+function Entry({ measure, length, start, autoFocus, onSave }: EntryProps) {
+  const { kind, unit, isPressure, how } = measure;
+  const [numbers, setNumbers] = useState({
+    value: start ? inUnit(start, start.value, length) : null,
+    second: start?.second ?? null,
+  });
   const [day, setDay] = useState(start?.day ?? today());
   const [isPicking, setPicking] = useState(false);
   const [problem, setProblem] = useState(false);
-  const lower = useRef<TextInputInstance>(null);
-  const { name } = measures[kind];
+  const { value, second } = numbers;
 
   function confirm() {
     if (value === null) return;
-    const taken: Taken = { value, second: isPressure ? second : null, unit };
-    if (!isLikely(kind, taken)) return setProblem(true);
+    const taken: Taken = { kind, value, second: isPressure ? second : null, unit };
+    if (!isLikely(taken)) return setProblem(true);
     onSave(taken, day);
   }
 
   return (
     <View style={styles.entry}>
-      {how && <Txt quiet>{how}</Txt>}
-      <View style={styles.boxes}>
-        <NumberBox
-          kind={isPressure || unit === 'bpm' ? 'whole' : 'decimal'}
-          label={isPressure ? 'Upper number' : `${name} in ${words[unit]}`}
-          value={value}
-          onChange={(next) => {
-            setValue(next);
-            setProblem(false);
-          }}
-          onNext={isPressure ? () => lower.current?.focus() : undefined}
-          size={36}
-          style={styles.box}
-        />
-        {isPressure && (
-          <>
-            <Txt aria-hidden kind="section" quiet>
-              /
-            </Txt>
-            <NumberBox
-              ref={lower}
-              kind="whole"
-              label="Lower number"
-              value={second}
-              onChange={(next) => {
-                setSecond(next);
-                setProblem(false);
-              }}
-              size={36}
-              style={styles.box}
-            />
-          </>
-        )}
-        <Txt aria-hidden kind="section" quiet>
-          {unit}
-        </Txt>
-      </View>
+      {how && !start && <Txt quiet>{how}</Txt>}
+      <MeasureBox
+        big
+        autoFocus={autoFocus}
+        measure={measure}
+        {...numbers}
+        onChange={(next) => {
+          setNumbers(next);
+          setProblem(false);
+        }}
+      />
       <Notices>
         {problem && <Txt>That doesn’t look right. Check {isPressure ? 'both numbers' : 'the number'}.</Txt>}
       </Notices>
@@ -204,12 +224,8 @@ function Entry({ kind, length, how, start, onSave }: EntryProps) {
   );
 }
 
-const words = { cm: 'centimeters', in: 'inches', '%': 'percent', mmHg: 'mmHg', bpm: 'beats a minute' };
-
 const styles = StyleSheet.create({
   entry: { gap: 12, paddingBottom: 8 },
-  boxes: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  box: { flex: 1, minHeight: 68 },
   section: { gap: 8, paddingTop: 20 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   grow: { flex: 1 },

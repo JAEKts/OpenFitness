@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { type GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
+import { type AccessibilityActionEvent, type GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
-import { Big, Txt } from '@/components/ui';
+import { Big, Icon, Txt } from '@/components/ui';
 import { type Day, dayLabel, dayNumber, fromDayNumber, monthLabel, shortDate, toMonth } from '@/lib/dates';
 import { bandPath, barPath, dateMarks, dotsPath, linePath } from '@/lib/paths';
 import { daysIn, startOf, type Step, stepsBetween } from '@/lib/scale';
@@ -30,6 +30,8 @@ export type Row = {
   marks: Mark[];
   /** For the date under your finger, or the latest when there's none. */
   read: (day: Day | null) => Reading | null;
+  /** Opens a page about this row, from its title. */
+  open?: () => void;
 };
 
 /** The small numbers and dates grow with the phone's text, but not as far, or they'd cover the chart. */
@@ -38,6 +40,8 @@ const mostZoom = 1.5;
 const usualSide = 50;
 const usualDates = 22;
 const titleHeight = 30;
+/** For a title that's a button. */
+const buttonHeight = 48;
 
 type Props = {
   from: Day;
@@ -68,6 +72,8 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
   const [width, setWidth] = useState(0);
   const [chosen, setChosen] = useState<Day | null>(null);
   const touch = useRef<{ x: number; y: number; before: Day | null; wait: ReturnType<typeof setTimeout> } | null>(null);
+  /** Where a finger came down, also on a title. */
+  const down = useRef({ x: 0, y: 0 });
 
   const first = dayNumber(startOf(from, step, weekStart));
   const lastStep = startOf(to, step, weekStart);
@@ -100,6 +106,11 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
     setChosen(touch.current.before === next ? null : next);
     touch.current = null;
   };
+  /** Going sideways from a title is about the dates too, not about its page. */
+  const isDrag = ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent) => {
+    const [across, along] = [Math.abs(pageX - down.current.x), Math.abs(pageY - down.current.y)];
+    return across > 8 && across > along;
+  };
   const stop = () => {
     // The page started scrolling, so this wasn't about the chart.
     if (touch.current) {
@@ -117,14 +128,28 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
   };
   const when = day === null ? null : stepLabel(rows[0]?.read(day)?.day ?? day, step);
   const readings = rows.map((row) => `${row.title} ${row.read(day)?.text ?? 'nothing'}`).join(', ');
+  const now = latest ?? { day: 'Today', week: 'This week', month: 'This month' }[step];
+  /** What makes it one thing for screen readers, which goes through the dates. */
+  const reader = {
+    accessible: true,
+    accessibilityRole: 'adjustable',
+    accessibilityLabel: when === null ? spoken : `${when}: ${readings}`,
+    accessibilityLiveRegion: when === null ? 'none' : 'polite',
+    accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
+    onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
+      go(nativeEvent.actionName === 'increment' ? 1 : -1),
+  } as const;
+  // Titles that open a page have to be buttons, so the line above them goes through the dates then.
+  const opens = rows.some(({ open }) => open !== undefined);
 
   return (
     <View>
       <View style={styles.when}>
-        <Txt kind="small" quiet style={styles.grow}>
-          {when ??
-            `${latest ?? { day: 'Today', week: 'This week', month: 'This month' }[step]}${hint ? '. Hold or drag to look back.' : ''}`}
-        </Txt>
+        <View style={styles.grow} {...(opens && reader)}>
+          <Txt kind="small" quiet>
+            {when ?? `${now}${hint ? '. Drag to look back.' : ''}`}
+          </Txt>
+        </View>
         {day !== null && (
           <Pressable
             accessibilityRole="button"
@@ -137,21 +162,21 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
         )}
       </View>
       <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={when === null ? spoken : `${when}: ${readings}`}
-        accessibilityLiveRegion={when === null ? 'none' : 'polite'}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }) => go(nativeEvent.actionName === 'increment' ? 1 : -1)}
+        {...(!opens && reader)}
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+        onStartShouldSetResponderCapture={({ nativeEvent: { pageX, pageY } }) => {
+          down.current = { x: pageX, y: pageY };
+          return false;
+        }}
         onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={isDrag}
         onResponderTerminationRequest={() => true}
         onResponderGrant={start}
         onResponderMove={move}
         onResponderRelease={end}
         onResponderTerminate={stop}>
-        {/* The children let touches through, so positions are always counted from this view. */}
-        <View aria-hidden style={styles.untouched}>
+        {/* The drawings let touches through, so positions are always counted from this view. */}
+        <View aria-hidden={!opens} style={opens ? styles.passes : styles.untouched}>
           {rows.map((row) => (
             <ChartRow
               key={row.title}
@@ -163,7 +188,7 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
               zoom={zoom}
             />
           ))}
-          <View style={[styles.dates, { height: dates }]}>
+          <View aria-hidden style={[styles.dates, styles.untouched, { height: dates }]}>
             {plot > 0 &&
               dateMarks(fromDayNumber(first), to).map(({ day: mark, label }) => {
                 const middle = x(dayNumber(mark) + (step === 'day' ? 0.5 : 0));
@@ -184,7 +209,13 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
             <View
               style={[
                 styles.marker,
-                { bottom: dates, left: Math.min(plot, x(middleOf(day))) - 0.5, backgroundColor: theme.ink },
+                styles.untouched,
+                {
+                  top: rows[0]?.open ? buttonHeight : titleHeight,
+                  bottom: dates,
+                  left: Math.min(plot, x(middleOf(day))) - 0.5,
+                  backgroundColor: theme.ink,
+                },
               ]}
             />
           )}
@@ -210,7 +241,7 @@ type RowProps = {
 
 function ChartRow({ row, plot, x, day, slot, zoom }: RowProps) {
   const theme = useTheme();
-  const { title, height, ticks, tick, marks, read } = row;
+  const { title, height, ticks, tick, marks, read, open } = row;
   const [low, high] = [ticks[0]!, ticks.at(-1)!];
   const y = (value: number) => 2 + (1 - (value - low) / (high - low)) * (height - 4);
   const reading = read(day);
@@ -219,17 +250,34 @@ function ChartRow({ row, plot, x, day, slot, zoom }: RowProps) {
   const named = height / ticks.length < 17 * zoom ? [low, high] : ticks;
 
   return (
-    <View style={styles.row}>
-      <View style={styles.title}>
-        <Txt style={styles.name}>{title}</Txt>
-        <Big size={17}>{reading?.text ?? '–'}</Big>
-      </View>
+    <View style={[styles.row, open && styles.passes]}>
+      {open ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title}, ${reading?.text ?? 'nothing'}`}
+          onPress={open}
+          style={({ pressed }) => pressed && styles.pressed}>
+          {/* Lets touches through as well, for dragging from here. */}
+          <View style={[styles.title, styles.button, styles.untouched]}>
+            <View style={styles.nameButton}>
+              <Txt style={styles.strong}>{title}</Txt>
+              <Icon name="chevron-forward" size={18} color={theme.quiet} />
+            </View>
+            <Big size={17}>{reading?.text ?? '–'}</Big>
+          </View>
+        </Pressable>
+      ) : (
+        <View style={styles.title}>
+          <Txt style={[styles.strong, styles.grow]}>{title}</Txt>
+          <Big size={17}>{reading?.text ?? '–'}</Big>
+        </View>
+      )}
       {reading?.more !== undefined && (
         <Txt kind="small" quiet style={styles.more}>
           {reading.more}
         </Txt>
       )}
-      <View style={{ height }}>
+      <View aria-hidden style={[styles.untouched, { height }]}>
         {plot > 0 && (
           <Svg width={plot} height={height}>
             {ticks.map((value) => (
@@ -329,15 +377,19 @@ function Shape({ mark, x, y, slot }: ShapeProps) {
 
 const styles = StyleSheet.create({
   untouched: { pointerEvents: 'none' },
+  passes: { pointerEvents: 'box-none' },
   when: { flexDirection: 'row', alignItems: 'center', minHeight: 24 },
   grow: { flex: 1 },
   latest: { fontWeight: '700' },
   row: { paddingBottom: 14 },
   title: { minHeight: titleHeight, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  name: { flex: 1, fontWeight: '600' },
+  strong: { fontWeight: '600' },
+  button: { minHeight: buttonHeight },
+  nameButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  pressed: { opacity: 0.6 },
   more: { marginTop: -6, paddingBottom: 6 },
   tick: { position: 'absolute', right: 0, textAlign: 'left', fontSize: 12, lineHeight: 18 },
   dates: { marginTop: -8 },
   date: { position: 'absolute', width: 72, textAlign: 'center', fontSize: 12, lineHeight: 18 },
-  marker: { position: 'absolute', top: titleHeight, width: 1 },
+  marker: { position: 'absolute', width: 1 },
 });

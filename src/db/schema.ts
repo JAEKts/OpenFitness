@@ -623,4 +623,39 @@ BEGIN UPDATE measurement SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') W
 
 ALTER TABLE goal ADD COLUMN target_kg REAL CHECK (target_kg > 0); -- null for just a pace
 `,
+  /* 13: measurements of someone's own */ `
+-- Such as sleep in hours. Its id is the kind of its measurements. The unit is empty for a plain number.
+CREATE TABLE measure_kind (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  unit       TEXT NOT NULL,
+  position   INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at TEXT
+) STRICT;
+CREATE TRIGGER measure_kind_touch AFTER UPDATE ON measure_kind WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE measure_kind SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
+
+-- The same table, with any unit and a zero, which SQLite can only do by making it again.
+CREATE TABLE new_measurement (
+  id          TEXT PRIMARY KEY,
+  log_date    TEXT NOT NULL CHECK (log_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  kind        TEXT NOT NULL,             -- one in src/lib/measures.ts, or the id of a measure_kind
+  value       REAL NOT NULL CHECK (value >= 0),
+  second      REAL CHECK (second > 0),   -- the lower number of a blood pressure
+  unit        TEXT NOT NULL,
+  measured_at TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at  TEXT
+) STRICT;
+INSERT INTO new_measurement
+  SELECT id, log_date, kind, value, second, unit, measured_at, created_at, updated_at, deleted_at FROM measurement;
+DROP TABLE measurement;
+ALTER TABLE new_measurement RENAME TO measurement;
+CREATE INDEX measurement_kind_date ON measurement(kind, log_date);
+CREATE TRIGGER measurement_touch AFTER UPDATE ON measurement WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE measurement SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
+`,
 ];

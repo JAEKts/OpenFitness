@@ -34,9 +34,9 @@ appId: io.github.jaekts.openfitness
 - inputText: Usual snack
 - tapOn: Save
 - tapOn: Food(, tab.*)?
-- tapOn: Recipes
-- assertVisible: Usual snack, Saved together, 1 food, .*
-- tapOn: Usual snack, .*
+- tapOn: Recipes, .*
+- tapOn: Usual snack, Saved together, 1 food, .*
+- tapOn: Log these foods
 - takeScreenshot: 133-saved-together
 - tapOn: Add 1 food to .*
 

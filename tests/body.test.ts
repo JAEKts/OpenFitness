@@ -6,8 +6,12 @@ import { getWeighIn, saveWeighIn } from '../src/db/body.ts';
 import { getGoalWithStart, setGoal, setGoalWeight } from '../src/db/goals.ts';
 import { importMeasurements, newMeasurements } from '../src/db/import-measurements.ts';
 import {
+  addMeasure,
+  changeMeasure,
   getMeasurements,
   latestMeasurements,
+  ownMeasures,
+  removeMeasure,
   removeMeasurement,
   restoreMeasurement,
   saveMeasurement,
@@ -28,13 +32,14 @@ import {
 } from '../src/db/photos.ts';
 import { getReport, reportToShow, spanOf, stepPeriod, trainingIn } from '../src/db/report.ts';
 import { addExercise, addSet, getExercises, tickSet } from '../src/db/sets.ts';
+import { getSettings } from '../src/db/settings.ts';
 import type { Db } from '../src/db/types.ts';
 import { logWorkout } from '../src/db/workouts.ts';
 import { pictureUri } from '../src/lib/bytes.ts';
 import { apartText, timeBetween } from '../src/lib/compare.ts';
 import { arrival, isOpposite } from '../src/lib/goal-weight.ts';
-import { chosenMeasures, isLikely, showMeasure } from '../src/lib/measures.ts';
-import { orderedParts, progressParts } from '../src/lib/parts.ts';
+import { allMeasurables, chosenMeasures, isLikely, showMeasure } from '../src/lib/measures.ts';
+import { orderedParts, progressCharts } from '../src/lib/parts.ts';
 import { readMeasurements } from '../src/lib/read-measurements.ts';
 import { changeText, comparedText, hoursText, periodName, reportText } from '../src/lib/report-text.ts';
 import { unitsFor } from '../src/lib/units.ts';
@@ -52,11 +57,11 @@ const picture = (first: number) => ({ image: new Uint8Array([first, 2, 3]), smal
 
 test('a tape goes around you once a day, and blood pressure can be taken twice', () => {
   const { db } = phone();
-  saveMeasurement(db, 'waist', '2026-03-02', { value: 35, second: null, unit: 'in' });
-  const waist = saveMeasurement(db, 'waist', '2026-03-02', { value: 34.5, second: null, unit: 'in' });
-  saveMeasurement(db, 'waist', '2026-04-02', { value: 86, second: null, unit: 'cm' });
+  saveMeasurement(db, '2026-03-02', { kind: 'waist', value: 35, second: null, unit: 'in' });
+  const waist = saveMeasurement(db, '2026-03-02', { kind: 'waist', value: 34.5, second: null, unit: 'in' });
+  saveMeasurement(db, '2026-04-02', { kind: 'waist', value: 86, second: null, unit: 'cm' });
   for (const value of [121, 117])
-    saveMeasurement(db, 'blood_pressure', '2026-03-02', { value, second: 76, unit: 'mmHg' });
+    saveMeasurement(db, '2026-03-02', { kind: 'blood_pressure', value, second: 76, unit: 'mmHg' });
   assert.deepEqual(
     getMeasurements(db, 'waist').map(({ value, unit }) => `${value} ${unit}`),
     ['34.5 in', '86 cm'],
@@ -73,19 +78,49 @@ test('a tape goes around you once a day, and blood pressure can be taken twice',
 });
 
 test('what nobody measures is a slip of the finger', () => {
-  const length = (value: number) => isLikely('waist', { value, second: null, unit: 'in' });
+  const length = (value: number) => isLikely({ kind: 'waist', value, second: null, unit: 'in' });
   assert.ok(length(34.5));
   assert.ok(!length(345));
-  assert.ok(isLikely('blood_pressure', { value: 118, second: 76, unit: 'mmHg' }));
-  assert.ok(!isLikely('blood_pressure', { value: 76, second: 118, unit: 'mmHg' }), 'the wrong way around');
-  assert.ok(!isLikely('blood_pressure', { value: 118, second: null, unit: 'mmHg' }));
-  assert.ok(!isLikely('body_fat', { value: 0.18, second: null, unit: '%' }));
+  assert.ok(isLikely({ kind: 'blood_pressure', value: 118, second: 76, unit: 'mmHg' }));
+  assert.ok(!isLikely({ kind: 'blood_pressure', value: 76, second: 118, unit: 'mmHg' }), 'the wrong way around');
+  assert.ok(!isLikely({ kind: 'blood_pressure', value: 118, second: null, unit: 'mmHg' }));
+  assert.ok(!isLikely({ kind: 'body_fat', value: 0.18, second: null, unit: '%' }));
 });
 
 test('what was measured stays in the list', () => {
-  assert.deepEqual(chosenMeasures(null, []), ['body_fat', 'waist']);
-  assert.deepEqual(chosenMeasures('neck', ['hips']), ['hips', 'neck']);
-  assert.deepEqual(chosenMeasures('', []), []);
+  const all = allMeasurables([{ id: 'own1', name: 'Sleep', unit: 'hours' }], 'in');
+  const chosen = (setting: string | null, measured: string[]) =>
+    chosenMeasures(setting, measured, all).map(({ kind }) => kind);
+  assert.deepEqual(chosen(null, []), ['body_fat', 'waist']);
+  assert.deepEqual(chosen('neck', ['hips']), ['hips', 'neck']);
+  assert.deepEqual(chosen('own1,neck', []), ['neck', 'own1']);
+  assert.deepEqual(chosen('', []), []);
+});
+
+test('something of your own to measure, in any unit', () => {
+  const { db } = phone();
+  const sleep = addMeasure(db, 'Sleep', 'hour');
+  const pain = addMeasure(db, 'Knee pain', '');
+  assert.equal(getSettings(db).measures, `body_fat,waist,${sleep},${pain}`, 'it shows with the usual ones');
+  saveMeasurement(db, '2026-03-02', { kind: sleep, value: 7.25, second: null, unit: 'hour' });
+  saveMeasurement(db, '2026-03-02', { kind: sleep, value: 1.5, second: null, unit: 'hour' });
+  saveMeasurement(db, '2026-03-03', { kind: pain, value: 0, second: null, unit: '' });
+  saveMeasurement(db, '2026-03-03', { kind: 'waist', value: 34.5, second: null, unit: 'in' });
+  assert.equal(getMeasurements(db, sleep).length, 2, 'a nap counts too');
+
+  changeMeasure(db, sleep, 'Sleep', 'hours');
+  assert.deepEqual(
+    latestMeasurements(db).map((one) => `${one.name}: ${showMeasure(one, 'cm')}`),
+    ['Waist: 87.6 cm', 'Sleep: 1.5 hours', 'Knee pain: 0'],
+  );
+  const undo = removeMeasure(db, sleep);
+  assert.deepEqual([ownMeasures(db).length, getMeasurements(db, sleep).length], [1, 0]);
+  undo();
+  assert.deepEqual([ownMeasures(db).length, getMeasurements(db, sleep).length], [2, 2]);
+
+  // In inches it stays in inches, also for someone who measures the rest in centimeters.
+  const wrist = addMeasure(db, 'Wrist', 'in');
+  assert.equal(showMeasure({ kind: wrist, value: 7, second: null, unit: 'in' }, 'cm'), '7 in');
 });
 
 /** A new phone's database for the photos. */
@@ -194,7 +229,7 @@ test('parts of a page, in the order someone likes', () => {
   assert.deepEqual(parts.listed('c,a'), ['c', 'a', 'b']);
   assert.equal(parts.toSetting(['a', 'b']), null, 'the usual order isn’t saved');
   assert.equal(parts.toSetting([]), '');
-  assert.equal(progressParts.shown(null)[0], 'report');
+  assert.equal(progressCharts.shown(null)[0], 'strength');
 });
 
 /** A finished workout of an hour, with these sets of one exercise in pounds. */
@@ -315,6 +350,9 @@ test('measurements from Cronometer, which has a row for each', () => {
       '2026-03-02,,Uncategorized,Waist Size,inches,34.50',
       '2026-03-03,,Uncategorized,Blood Pressure,mmHg,118/76',
       '2026-03-03,,Uncategorized,Mood,,4.00',
+      '2026-03-03,,Uncategorized,Sleep,hours,7.50',
+      '2026-03-04,,Uncategorized,Sleep,hours,6.00',
+      '2026-03-04,,Uncategorized,Energy,,high',
     ].join('\r\n'),
   );
   assert.deepEqual(
@@ -324,12 +362,25 @@ test('measurements from Cronometer, which has a row for each', () => {
       '2026-03-02 body_fat 18.2 %',
       '2026-03-02 waist 34.5 in',
       '2026-03-03 blood_pressure 118 mmHg',
+      '2026-03-03 own 4 ',
+      '2026-03-03 own 7.5 hours',
+      '2026-03-04 own 6 hours',
     ],
   );
-  assert.deepEqual(skipped, ['Mood']);
+  assert.deepEqual(skipped, ['Energy']);
   const { db } = phone();
-  assert.equal(importMeasurements(db, found), 4);
+  assert.equal(importMeasurements(db, found), 7);
+  assert.equal(importMeasurements(db, found), 0, 'twice adds nothing');
   assert.equal(getMeasurements(db, 'blood_pressure')[0]?.second, 76);
+  const own = ownMeasures(db);
+  assert.deepEqual(
+    own.map(({ name, unit }) => [name, unit]),
+    [
+      ['Mood', ''],
+      ['Sleep', 'hours'],
+    ],
+  );
+  assert.equal(getMeasurements(db, own[1]!.id).length, 2);
 });
 
 test('measurements from any other list', () => {

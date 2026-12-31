@@ -11,8 +11,6 @@ appId: io.github.jaekts.openfitness
     element: Skip for now
 - tapOn: Skip for now
 - tapOn: Food(, tab.*)?
-- tapOn: 'Meal: .*'
-- tapOn: Lunch
 
 # One line for chicken breast, also when it's typed in a hurry. No brands, because nobody asked for them.
 - tapOn: Search foods
@@ -44,8 +42,8 @@ appId: io.github.jaekts.openfitness
     centerElement: true
 - assertVisible: From USDA’s FoodData Central, where it’s called .*
 - takeScreenshot: 72-raw
-- tapOn: Add to lunch
-- assertVisible: 'Added to lunch: Chicken breast, raw'
+- tapOn: Add to (breakfast|lunch|dinner|snacks)
+- assertVisible: 'Added to .*: Chicken breast, raw'
 
 # From then on it opens raw
 - tapOn: Search foods

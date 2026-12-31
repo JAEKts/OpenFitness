@@ -75,6 +75,13 @@ appId: io.github.jaekts.openfitness
 - waitForAnimationToEnd
 - takeScreenshot: check
 - tapOn: Back
+- openLink: openfitness:///report
+# Right under the drawing, so all of it is in the picture
+- scrollUntilVisible:
+    element: Sets a week for each muscle
+- waitForAnimationToEnd
+- takeScreenshot: report
+- tapOn: Back
 - openLink: openfitness:///workouts?view=exercises
 - tapOn: Bench Press \(Barbell\), Chest.*
 - assertVisible: One-rep max

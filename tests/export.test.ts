@@ -10,12 +10,14 @@ import { countLogged } from '../src/db/export.ts';
 import { type FileKind, makeFile } from '../src/db/export-file.ts';
 import { pastWorkouts } from '../src/db/history.ts';
 import { importWorkouts, planImport } from '../src/db/import.ts';
+import { saveMeasurement } from '../src/db/measurements.ts';
 import { setWeightUnit } from '../src/db/profile.ts';
 import { getExercises } from '../src/db/sets.ts';
 import { getSummary } from '../src/db/summary.ts';
 import type { Db } from '../src/db/types.ts';
 import { readCsv, writeCsv } from '../src/lib/csv.ts';
 import { startOfLast } from '../src/lib/dates.ts';
+import type { MeasureKind, MeasureUnit } from '../src/lib/measures.ts';
 import { fitText, textWidth, wrapText } from '../src/lib/pdf.ts';
 import { readWorkouts } from '../src/lib/read-workouts.ts';
 import { showSet } from '../src/lib/set-summary.ts';
@@ -223,7 +225,7 @@ test('tables have a row for each day, food and set', () => {
   const { name, data } = make(db, 'csv');
   assert.equal(name, 'openfitness-2026-03-31.zip');
   const files = unzip(data);
-  assert.deepEqual(Object.keys(files), ['days.csv', 'food.csv', 'workouts.csv', 'about.txt']);
+  assert.deepEqual(Object.keys(files), ['days.csv', 'food.csv', 'workouts.csv', 'measurements.csv', 'about.txt']);
   assert.ok(files['days.csv']!.startsWith('\uFEFFDate,'), 'spreadsheets see that it’s UTF-8');
 
   const table = (file: string) => {
@@ -247,6 +249,36 @@ test('tables have a row for each day, food and set', () => {
   assert.equal(food[1]!['Food'], "'=Shake", 'a spreadsheet would run that as a formula');
   assert.equal(food[1]!['Dietary fiber (g)'], '', 'unknown isn’t zero');
   assert.equal(writeCsv([['a;b', -5, null, 1 / 3]], ';'), '"a;b";-5;;0.3333333\r\n');
+});
+
+test('measurements are in every kind of file', () => {
+  const { db } = month();
+  const take = (kind: MeasureKind, day: number, value: number, unit: MeasureUnit, second: number | null = null) =>
+    saveMeasurement(db, kind, on(day), { value, second, unit });
+  take('waist', 1, 35, 'in');
+  take('waist', 15, 88, 'cm');
+  take('body_fat', 3, 18.4, '%');
+  take('neck', 3, 15.5, 'in');
+  take('heart_rate', 4, 58, 'bpm');
+  for (const [i, upper] of [124, 118, 121].entries()) take('blood_pressure', 5 + i, upper, 'mmHg', 80);
+
+  const rows = readCsv(unzip(make(db, 'csv').data)['measurements.csv']!.replace('\uFEFF', ''));
+  assert.equal(rows.length, 1 + 8);
+  assert.deepEqual([rows[1]![0], ...rows[1]!.slice(2)], [on(1), 'Waist', '35', '', 'in']);
+  assert.deepEqual(rows.at(-2)!.slice(2), ['Blood pressure', '121', '80', 'mmHg']);
+
+  const summary = wordsOf(text(make(db, 'pdf').data)).join('\n');
+  assert.match(summary, /Measurements/);
+  assert.match(summary, /121\/80 mmHg/, 'the average of 124, 118 and 121');
+
+  const { entry } = JSON.parse(text(make(db, 'json').data)) as { entry: { resource: Record<string, unknown> }[] };
+  const found = entry.map(({ resource }) => JSON.stringify(resource));
+  const has = (...parts: string[]) => found.some((resource) => parts.every((part) => resource.includes(part)));
+  assert.ok(has('"8280-0"', '"value":35', '"[in_i]"'));
+  assert.ok(has('"41982-0"', '"value":18.4', '"%"'));
+  assert.ok(has('"code":"neck"', 'Neck circumference'));
+  assert.ok(has('"8867-4"', '"40443-4"', '"/min"', 'StructureDefinition/heartrate'));
+  assert.ok(has('"85354-9"', '"8480-6"', '"value":124', '"8462-4"', '"mm[Hg]"', 'StructureDefinition/bp'));
 });
 
 test('other apps get their own layouts, and what goes out comes back in', () => {
@@ -391,7 +423,7 @@ test('a password locks the other files too', () => {
   const { db } = month();
   const password = 'long "enough"';
   for (const [kind, name, inside] of [
-    ['csv', 'openfitness-2026-03-31.zip', ['days.csv', 'food.csv', 'workouts.csv', 'about.txt']],
+    ['csv', 'openfitness-2026-03-31.zip', ['days.csv', 'food.csv', 'workouts.csv', 'measurements.csv', 'about.txt']],
     ['json', 'openfitness-fhir-2026-03-31.zip', ['openfitness-2026-03-31.json']],
     ['phr', 'openfitness-2026-03-31.sphr', ['openfitness-2026-03-31.phr']],
   ] as const) {

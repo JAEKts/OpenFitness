@@ -29,7 +29,7 @@ import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { foodsText } from '@/lib/portions';
 import { summarise } from '@/lib/set-summary';
-import { partsOf, type TodayPart } from '@/lib/today-parts';
+import { type TodayPart, todayParts } from '@/lib/parts';
 import { showWeight, type Units } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
@@ -188,7 +188,7 @@ export default function Today() {
             <Rule />
           </>
         )}
-        {partsOf(settings.todayParts).map((part) => (
+        {todayParts.shown(settings.todayParts).map((part) => (
           <Fragment key={part}>{parts[part]}</Fragment>
         ))}
       </View>

@@ -9,10 +9,10 @@ import { appVersion } from '@/lib/about-app';
 import { dayInText, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
+import { progressNames, progressParts, todayNames, todayParts } from '@/lib/parts';
 import { showRest } from '@/lib/rest';
 import { type Settings, themeNames } from '@/lib/settings';
 import { capital, withAnd } from '@/lib/text';
-import { partNames, partsOf } from '@/lib/today-parts';
 import { showHeight, type Units } from '@/lib/units';
 import { useQuery } from '@/state/database';
 import { useSettings } from '@/state/settings';
@@ -52,8 +52,9 @@ export default function SettingsPage() {
       label: 'Today',
       detail:
         capital(
-          partsOf(own.todayParts)
-            .map((part) => partNames[part].toLowerCase())
+          todayParts
+            .shown(own.todayParts)
+            .map((part) => todayNames[part].toLowerCase())
             .join(', '),
         ) || 'Only calories and macros',
       to: '/settings/today',
@@ -69,6 +70,20 @@ export default function SettingsPage() {
       label: 'Food',
       detail: meals.map(({ name }) => name).join(', '),
       to: '/settings/food',
+    },
+    {
+      icon: 'stats-chart-outline',
+      label: 'Progress',
+      detail:
+        own.progressParts === null
+          ? 'What it shows, and in what order'
+          : capital(
+              progressParts
+                .shown(own.progressParts)
+                .map((part) => progressNames[part].toLowerCase())
+                .join(', '),
+            ) || 'Only what stands out',
+      to: '/settings/progress',
     },
     { icon: 'contrast-outline', label: 'Appearance', detail: themeNames[own.theme], to: '/settings/appearance' },
     {

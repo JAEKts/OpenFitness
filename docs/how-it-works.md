@@ -56,6 +56,12 @@ The goal for water starts at 3 liters for men and 2.2 for women. That's what peo
 - **Programs.** They're the app's own. Each one trains every big muscle at least twice a week, with several sets. [A comparison of 178 studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC10579494/) found that any lifting beats none, that heavier weights did best for strength, and that several sets did best for muscle. So the big lifts come first with fewer reps, and the smaller ones after them with more. They're in [`src/lib/programs.ts`](../src/lib/programs.ts).
 - **More weight.** With 6 to 8 reps to aim for, you keep a weight until you get to 8 in every set. Then the app suggests the next one: a smallest plate more on each side, or 5 lb or 2.5 kg for dumbbells and machines. Sets with different weights don't count, and nothing goes up by itself.
 
+## Reports, a goal weight and measurements
+
+- **A month or a year.** One that's still going is next to the same days of the one before. The records are the ones you set in that time, with your best set. A set counts fully for the main muscle of an exercise, and half for the ones that help.
+- **When you'd be at a weight.** Your plan's pace is a percentage of your weight, so each week is that much of what you weigh by then. "At how it's going" does the same with the last four weeks. Within half a percent, you're there. More than two years away, it doesn't guess.
+- **Measurements.** They don't change your targets or what the app thinks you burn. Body fat from a scale can be off by a lot, so what counts is where it goes over months.
+
 ## Where the food comes from
 
 A search shows one line for each everyday food, such as chicken breast, raw or cooked. [`data/foods.txt`](../data/foods.txt) says which entry of USDA's that is, and the numbers are USDA's own. The rest of its list, with dozens of other kinds of chicken breast, is one tap further. If no everyday food fits, the app looks through packaged food too and then asks Open Food Facts, which also has food from restaurants. The search says where every food comes from, and a food's own page has the name that USDA lists it under.

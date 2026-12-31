@@ -7,7 +7,7 @@ import { everyday, searchExercises } from '../src/lib/exercise-search.ts';
 import { isRow } from '../src/lib/is-row.ts';
 import { editNumber, placeDigits, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
 import { fromClock, fromTime, toClock, toTime } from '../src/lib/clock.ts';
-import { allParts, partsOf, toSetting } from '../src/lib/today-parts.ts';
+import { todayParts } from '../src/lib/parts.ts';
 import { glassOf, goalOf, showWater, toMl } from '../src/lib/water.ts';
 import { amountText, oneOf, stepQuantity, usualPortion } from '../src/lib/portions.ts';
 import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
@@ -322,11 +322,12 @@ test('a time as it’s typed, and as the diary keeps it', () => {
 });
 
 test('Today shows the usual parts, until someone picks their own', () => {
-  assert.deepEqual(partsOf(null), ['nutrients', 'meals', 'workout', 'weight', 'note']);
-  assert.deepEqual(partsOf('weight,meals,moon'), ['weight', 'meals'], 'without what this version doesn’t know');
-  assert.deepEqual(partsOf(''), []);
-  assert.deepEqual(allParts('weight,meals'), ['weight', 'meals', 'nutrients', 'water', 'workout', 'note']);
-  assert.equal(toSetting(partsOf(null)), null);
+  const { shown, listed, toSetting } = todayParts;
+  assert.deepEqual(shown(null), ['nutrients', 'meals', 'workout', 'weight', 'note']);
+  assert.deepEqual(shown('weight,meals,moon'), ['weight', 'meals'], 'without what this version doesn’t know');
+  assert.deepEqual(shown(''), []);
+  assert.deepEqual(listed('weight,meals'), ['weight', 'meals', 'nutrients', 'water', 'workout', 'note']);
+  assert.equal(toSetting(shown(null)), null);
   assert.equal(toSetting(['meals']), 'meals');
 });
 

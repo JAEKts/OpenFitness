@@ -31,6 +31,12 @@ export default function DataSettings() {
       />
       <Rule />
       <LinkRow label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
+      <Rule />
+      <LinkRow
+        label="Import measurements"
+        detail="From Hevy, or any list with a date and a number"
+        onPress={() => openPage('/import-measurements')}
+      />
     </Page>
   );
 }
@@ -38,14 +44,14 @@ export default function DataSettings() {
 /** Copies that the app saves by itself, for anyone who'd forget to. */
 function OwnCopies() {
   const theme = useTheme();
-  const { db } = useDatabases();
+  const data = useDatabases();
   const save = useSave();
   const { copies, copyFolder, lastCopy } = useSettings();
   const problem = useCopyProblem();
 
   async function start(changes: Partial<Settings>) {
     save(({ db }) => changeSettings(db, changes));
-    await saveOwnCopy(db, save); // right away, so you see that it works
+    await saveOwnCopy(data, save); // right away, so you see that it works
   }
 
   async function choose(next: Settings['copies']) {
@@ -85,7 +91,7 @@ function OwnCopies() {
           ) : (
             lastCopy !== null && <Txt>The last one was saved {dayInText(lastCopy)}.</Txt>
           )}
-          <Button look="outlined" label="Save one now" onPress={() => saveOwnCopy(db, save)} />
+          <Button look="outlined" label="Save one now" onPress={() => saveOwnCopy(data, save)} />
         </>
       )}
     </Section>

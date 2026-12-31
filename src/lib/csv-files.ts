@@ -2,6 +2,7 @@ import { dayTotals, type DoneWorkout, type Logged } from '../db/export.ts';
 import { writeCsv } from './csv.ts';
 import { addDays, type Day } from './dates.ts';
 import { hevyName } from './exercise-names.ts';
+import { measures } from './measures.ts';
 import { amountText } from './portions.ts';
 import { groupBy } from './scale.ts';
 import { smooth } from './trend.ts';
@@ -15,6 +16,7 @@ export function makeCsvFiles(data: Logged): Record<string, string> {
     'days.csv': forSpreadsheets(daysTable(data)),
     'food.csv': forSpreadsheets(foodTable(data)),
     'workouts.csv': writeCsv(hevyTable(data)),
+    'measurements.csv': forSpreadsheets(measurementsTable(data)),
     'about.txt': about(data),
   };
 }
@@ -108,6 +110,15 @@ function foodTable({ food, nutrients }: Logged) {
   ];
 }
 
+/** One row for each measurement. A blood pressure has two numbers. */
+const measurementsTable = ({ measurements }: Logged) => [
+  ['Date', 'Time', 'Measurement', 'Value', 'Lower number', 'Unit'],
+  ...measurements.map(({ day, at, kind, value, second, unit }) => [
+    ...[day, clock(new Date(at)), measures[kind].name, value, second],
+    unit === 'bpm' ? 'beats a minute' : unit,
+  ]),
+];
+
 const clock = (at: Date) => `${two(at.getHours())}:${two(at.getMinutes())}`;
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const minutes = ({ startedAt, finishedAt }: DoneWorkout) =>
@@ -191,6 +202,7 @@ const about = ({ from, to, unit }: Logged) =>
     'days.csv: one row a day, with body weight, food, targets, what the app thinks you burned, and training.',
     'food.csv: one row for each food, with every nutrient.',
     'workouts.csv: one row for each set, with the same columns as an export from Hevy. Most other apps read these.',
+    'measurements.csv: one row for each one, such as your waist. Body weight is in days.csv.',
     '',
     `Body weight and the weights in days.csv and workouts.csv are in ${unit}.`,
     'An empty cell means that it isn’t known, which is not the same as zero.',

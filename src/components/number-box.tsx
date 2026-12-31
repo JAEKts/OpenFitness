@@ -1,11 +1,13 @@
 import { type Ref, useImperativeHandle, useRef, useState } from 'react';
 import {
   Platform,
+  Pressable,
   StyleSheet,
   TextInput,
   type TextInputInstance,
-  type TextStyle,
   useWindowDimensions,
+  View,
+  type ViewStyle,
 } from 'react-native';
 
 import { editNumber, placeDigits, readClock, readNumber, showClock } from '@/lib/numbers';
@@ -30,7 +32,8 @@ type Props = {
   /** For a row of boxes: the keyboard's button then goes on to the next one, and this moves it there. */
   onNext?: () => void;
   ref?: Ref<TextInputInstance>;
-  style?: TextStyle;
+  /** Its place on the page, such as how wide it is. */
+  style?: ViewStyle;
 };
 
 /** The letters grow with the phone's text size up to here. They start out big. */
@@ -88,7 +91,7 @@ export function NumberBox({
   const [room, setRoom] = useState<number | null>(null);
   const zoom = Math.min(useWindowDimensions().fontScale, mostZoom);
   const fits = room === null ? size : room / (Math.max(widthOf(text || faint), 0.667) * zoom);
-  return (
+  const input = (
     <TextInput
       ref={box}
       {...spoken(label, text, faint)}
@@ -119,15 +122,28 @@ export function NumberBox({
           borderColor: theme.edge,
         },
         settled && styles.settled,
-        style,
       ]}
     />
+  );
+  if (Platform.OS !== 'android') return <View style={style}>{input}</View>;
+  // On Android, a box with its text in the middle keeps every swipe that starts on it to itself, and the page stays
+  // where it is. So until someone types in it, what's around it takes the touches.
+  return (
+    <Pressable
+      accessible={false}
+      focusable={false}
+      pointerEvents={draft === null ? 'box-only' : 'box-none'}
+      onPress={() => box.current?.focus()}
+      style={style}>
+      {input}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   box: {
     fontFamily: display,
+    flexGrow: 1,
     minHeight: 48,
     minWidth: 0,
     paddingHorizontal: 8,

@@ -5,6 +5,9 @@ appId: io.github.jaekts.openfitness
 ---
 - runFlow: steps/month-of-data.yaml
 - tapOn: Settings
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
 - tapOn: Your data, .*
 - scrollUntilVisible:
     element: Export, .*

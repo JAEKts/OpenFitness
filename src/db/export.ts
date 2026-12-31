@@ -8,6 +8,7 @@ import type { WeighIn } from './body.ts';
 import { getBurn } from './burn.ts';
 import type { Goal } from './goals.ts';
 import { loggedDays } from './logged-days.ts';
+import { type Measurement, measurementsIn } from './measurements.ts';
 import { type About, getAbout, getUnits } from './profile.ts';
 import { targetHistory, type Targets } from './targets.ts';
 import { dayTargets, getTrainingPlan } from './training-plan.ts';
@@ -74,8 +75,9 @@ export type Logged = {
   workouts: DoneWorkout[];
   notes: { day: Day; note: string }[];
   water: { day: Day; ml: number }[];
+  measurements: Measurement[];
   /** The goals and targets you had in that time, oldest first. */
-  goals: (Goal & { id: string; from: Day; until: Day | null })[];
+  goals: (Goal & { id: string; from: Day; until: Day | null; targetKg: number | null })[];
   targets: (Targets & { from: Day })[];
   trainingDays: number[] | null;
   targetOn: (day: Day) => Targets | null;
@@ -133,8 +135,9 @@ export function getLogged(db: Db, from: Day, to: Day, now: Day = today()): Logge
       to,
     ),
     water: waterByDay(db, from, to),
+    measurements: measurementsIn(db, from, to),
     goals: db.getAllSync(
-      `SELECT id, kind, rate_pct_week AS rate, starts_on AS "from", ends_on AS until FROM goal
+      `SELECT id, kind, rate_pct_week AS rate, starts_on AS "from", ends_on AS until, target_kg AS targetKg FROM goal
        WHERE deleted_at IS NULL AND starts_on <= ? AND coalesce(ends_on, ?) >= ? ORDER BY starts_on, created_at`,
       to,
       to,

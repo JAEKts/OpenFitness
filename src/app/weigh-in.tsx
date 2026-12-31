@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
-import { Button, Header, Page, Txt } from '@/components/ui';
+import { Button, Header, LinkRow, Page, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn, removeWeighIn, restoreWeighIn, saveWeighIn } from '@/db/body';
 import { getWeightUnit } from '@/db/profile';
 import { dayInText } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
+import { openPage } from '@/lib/open-page';
 import { convertWeight, showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
@@ -62,6 +63,11 @@ export default function WeighIn() {
             }}
           />
         )}
+        <LinkRow
+          label="Measurements"
+          detail="Waist, body fat, photos and more"
+          onPress={() => openPage('/measurements')}
+        />
       </View>
     </Page>
   );

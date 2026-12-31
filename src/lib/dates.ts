@@ -66,10 +66,11 @@ export function shortDate(day: Day, now: Day = today()): string {
 
 const english = {
   full: { day: 'numeric', month: 'long', year: 'numeric' },
+  short: { day: 'numeric', month: 'short', year: 'numeric' },
   day: { day: 'numeric', month: 'short' },
   month: { month: 'short' },
 } as const;
-/** "December 25, 2026", "Dec 25" or "Dec", for text that's in English on every phone. The UK puts the day first. */
+/** "December 25, 2026", "Dec 25, 2026", "Dec 25" or "Dec", for text that's in English on every phone. The UK puts the day first. */
 export const englishDate = (day: Day, style: keyof typeof english, isUs: boolean): string =>
   midday(day).toLocaleDateString(isUs ? 'en-US' : 'en-GB', english[style]);
 

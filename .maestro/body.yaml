@@ -1,0 +1,168 @@
+# The month in numbers, a weight to get to, a tape around the waist, photos of yourself, a copy that has those in
+# it, and another order for Progress. The phone's back camera sees a made-up room.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- tapOn: Progress(, tab.*)?
+- tapOn: Your .*, .* records, food and weight
+- takeScreenshot: 161-report
+- scrollUntilVisible:
+    element: Sets a week for each muscle
+    centerElement: true
+- takeScreenshot: 162-muscles
+- scrollUntilVisible:
+    element: Share as text
+- tapOn: Year
+- takeScreenshot: 163-year
+- tapOn: Back
+
+# A weight to get to
+- scrollUntilVisible:
+    element: Goal weight, .*
+    centerElement: true
+- tapOn: Goal weight, .*
+- tapOn: Goal weight in pounds
+- inputText: '220'
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Save
+- assertVisible: 'Goal weight: 220 lb, .*'
+- takeScreenshot: 164-goal-weight
+
+# A tape around the waist
+- scrollUntilVisible:
+    element: Measurements, .*
+    centerElement: true
+- tapOn: Measurements, .*
+- tapOn: Waist, .*
+- tapOn: Waist in inches
+- inputText: '34.5'
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Save
+- assertVisible: Saved 34.5 in
+- takeScreenshot: 165-waist
+- tapOn: Back
+- assertVisible: Waist, 34.5 in, Today
+- tapOn: Choose what to measure
+- tapOn: Neck
+- tapOn: Close
+- assertVisible: Neck, Not measured yet
+
+# A photo, which gets moved to a month ago. Maestro has already allowed the app everything it can ask for.
+- scrollUntilVisible:
+    element: Photos, .*
+    centerElement: true
+- tapOn: Photos, .*
+- tapOn: Take a photo
+- tapOn: Timer, 10 seconds
+- assertVisible: Timer, 3 seconds
+- extendedWaitUntil: # the camera takes a moment
+    visible:
+      text: Take the photo
+      enabled: true
+    timeout: 30000
+- takeScreenshot: 166-camera
+- tapOn: Take the photo
+- extendedWaitUntil:
+    visible: Take it again
+    timeout: 40000
+- takeScreenshot: 167-taken
+- tapOn: Save
+- tapOn: Today, front
+- tapOn: Change the day
+- tapOn: Month before
+- tapOn:
+    text: (Mon|Tue|Wed|Thu|Fri|Sat|Sun), .*
+    index: 10
+- assertNotVisible: Taken on which day\?
+- takeScreenshot: 168-photo
+- tapOn: Back
+
+# Another one, with the first one over it, and then both side by side
+- tapOn: Take a photo
+- assertVisible: Hide the last photo
+- extendedWaitUntil:
+    visible:
+      text: Take the photo
+      enabled: true
+    timeout: 30000
+- takeScreenshot: 169-last-photo
+- tapOn: Take the photo
+- extendedWaitUntil:
+    visible: Take it again
+    timeout: 40000
+- tapOn: Save
+- tapOn: Compare two days
+- assertVisible: .* later.*
+- takeScreenshot: 170-compare
+- tapOn: Back
+- takeScreenshot: 171-photos
+- tapOn: Back
+- tapOn: Back
+
+# A copy with the photos in it. Then one gets deleted, and comes back from that copy.
+- back # to Today, which is also a word on this page
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
+- tapOn: Your data, .*
+- assertVisible: With your 2 photos in it, .*
+- tapOn: Save a copy
+- extendedWaitUntil:
+    visible: Use this folder
+    timeout: 30000
+- tapOn: Use this folder
+- tapOn: Allow
+- extendedWaitUntil:
+    visible: Saved openfitness-.* and 2 photos\.
+    timeout: 30000
+- takeScreenshot: 172-saved
+- tapOn: Back
+- tapOn: Back
+- tapOn: Progress(, tab.*)?
+- scrollUntilVisible:
+    element: Photos, 2, the last from today
+    centerElement: true
+- tapOn: Photos, 2, the last from today
+- tapOn: Today, front
+- tapOn: Delete
+- tapOn: Delete photo
+- assertNotVisible: Today, front
+- tapOn: Back
+- back # to Today, which is also a word on this page
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
+- tapOn: Your data, .*
+- tapOn: Restore a copy
+- extendedWaitUntil:
+    visible: openfitness-20.*\.db
+    timeout: 30000
+- tapOn: openfitness-20.*\.db
+- extendedWaitUntil:
+    visible: Replace everything in the app\?
+    timeout: 30000
+- tapOn: Replace everything
+- extendedWaitUntil:
+    visible: Restored .* and 2 photos\.
+    timeout: 30000
+- tapOn: Back
+- tapOn: Back
+- tapOn: Progress(, tab.*)?
+- scrollUntilVisible:
+    element: Photos, 2, the last from today
+    centerElement: true
+- tapOn: Photos, 2, the last from today
+- takeScreenshot: 173-back-again
+- tapOn: Back
+
+# Progress without the month
+- scrollUntilVisible:
+    element: Choose what Progress shows
+    direction: UP
+- tapOn: Choose what Progress shows
+- tapOn: The month so far
+- tapOn: Back
+- assertNotVisible: Your .*, .* records, food and weight
+- takeScreenshot: 174-progress

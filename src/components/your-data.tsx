@@ -3,18 +3,21 @@ import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Sheet } from '@/components/sheet';
-import { Button, Notices, Txt } from '@/components/ui';
+import { Button, CheckRow, Notices, Txt } from '@/components/ui';
+import { countPhotos } from '@/db/photos';
+import { changeSettings } from '@/db/settings';
 import { dayInText, today } from '@/lib/dates';
 import { pickBytes, saveFile } from '@/lib/files';
 import { showNumber } from '@/lib/numbers';
 import { withAnd } from '@/lib/text';
 import { type Contents, getContents, openCopy } from '@/state/backup';
-import { useBackup, useQuery } from '@/state/database';
+import { useBackup, useQuery, useSave } from '@/state/database';
+import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme';
 
-/** "3 workouts, 41 foods and 6 weigh-ins" */
-function describe({ workouts, foods, weighIns }: Contents): string {
-  const parts = Object.entries({ workout: workouts, food: foods, 'weigh-in': weighIns })
+/** "3 workouts, 41 foods, 6 weigh-ins and 12 photos" */
+function describe({ workouts, foods, weighIns }: Contents, photos = 0): string {
+  const parts = Object.entries({ workout: workouts, food: foods, 'weigh-in': weighIns, photo: photos })
     .filter(([, n]) => n > 0)
     .map(([word, n]) => `${showNumber(n)} ${word}${n === 1 ? '' : 's'}`);
   return withAnd(parts.join(', ')) || 'nothing logged yet';
@@ -27,9 +30,11 @@ function describe({ workouts, foods, weighIns }: Contents): string {
 export function YourData({ newPhone = false }: { newPhone?: boolean }) {
   const theme = useTheme();
   const backup = useBackup();
-  const now = useQuery(({ db }) => getContents(db), []);
+  const save = useSave();
+  const { copyPhotos } = useSettings();
+  const { now, photos } = useQuery((data) => ({ now: getContents(data.db), photos: countPhotos(data.photos) }), []);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
-  const [found, setFound] = useState<{ copy: SQLiteDatabase; contents: Contents } | null>(null);
+  const [found, setFound] = useState<{ copy: SQLiteDatabase; contents: Contents; photos: number } | null>(null);
   const empty = now.lastDay === null;
 
   const attempt = async (task: () => Promise<void>) => {
@@ -45,7 +50,7 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
     attempt(async () => {
       const file = `openfitness-${today()}.db`;
       if (await saveFile(file, 'application/octet-stream', await backup.make())) {
-        setNote({ text: `Saved ${file} with ${describe(now)}.`, bad: false });
+        setNote({ text: `Saved ${file} with ${describe(now, copyPhotos ? photos : 0)}.`, bad: false });
       }
     });
 
@@ -54,7 +59,7 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
       const bytes = await pickBytes();
       if (!bytes) return;
       const copy = await openCopy(bytes);
-      setFound({ copy, contents: getContents(copy) });
+      setFound({ copy, contents: getContents(copy), photos: countPhotos(copy) });
     });
 
   function forget() {
@@ -67,7 +72,7 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
       if (!found) return;
       setFound(null);
       await backup.restore(found.copy).finally(() => found.copy.closeAsync());
-      setNote({ text: `Restored ${describe(found.contents)}.`, bad: false });
+      setNote({ text: `Restored ${describe(found.contents, found.photos)}.`, bad: false });
     });
 
   return (
@@ -84,6 +89,14 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
               : 'You pick the folder, such as Documents.'}{' '}
             If your phone makes backups of its own, they can include what you log.
           </Txt>
+          {photos > 0 && (
+            <CheckRow
+              label={photos === 1 ? 'With your photo in it' : `With your ${showNumber(photos)} photos in it`}
+              detail="A copy has no password, so anyone who gets it can open it"
+              checked={copyPhotos}
+              onChange={(on) => save(({ db }) => changeSettings(db, { copyPhotos: on }))}
+            />
+          )}
           <Button look="outlined" label="Save a copy" onPress={saveCopy} />
         </>
       )}
@@ -99,9 +112,10 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
         title={empty ? 'Restore this copy?' : 'Replace everything in the app?'}
         text={
           found
-            ? `The copy has ${describe(found.contents)}` +
+            ? `The copy has ${describe(found.contents, found.photos)}` +
               (found.contents.lastDay ? `, the latest from ${dayInText(found.contents.lastDay)}.` : '.') +
-              (empty ? '' : ` The app has ${describe(now)}, which will be gone.`)
+              (empty ? '' : ` The app has ${describe(now, found.photos > 0 ? photos : 0)}, which will be gone.`) +
+              (photos > 0 && found.photos === 0 ? ' Your photos stay, since there are none in the copy.' : '')
             : ''
         }>
         <Button label={empty ? 'Restore it' : 'Replace everything'} onPress={restore} />

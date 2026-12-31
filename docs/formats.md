@@ -17,25 +17,29 @@ What you log is yours. Whatever goes into this app can come out again, in a form
 | Strong | `.csv`, in its newest layout and three older ones | Strong's Settings > Export Data |
 | Strong | The text of a workout you share | Pasted, one or several at a time |
 | Hevy | `.csv` | Hevy's Settings > Export & Import Data > Export Data > Export Workouts |
+| Hevy | `.csv` with your measurements | The same place > Export Measurements |
+| Anything else | `.csv` with a column for the date and one for each measurement, such as `waist (in)` | A spreadsheet of your own |
 | OpenFitness | A full copy, or either of its own workout files | Settings > Your data |
 
-Reading the same file twice adds nothing the second time, and neither does reading a workout from Strong that Hevy had taken over. Exercises are matched by name with the ones the app knows, and one that it doesn't know becomes your own. The code is in [`src/lib/strong.ts`](../src/lib/strong.ts), [`src/lib/hevy.ts`](../src/lib/hevy.ts) and [`src/lib/exercise-names.ts`](../src/lib/exercise-names.ts).
+Reading the same file twice adds nothing the second time, and neither does reading a workout from Strong that Hevy had taken over. Exercises are matched by name with the ones the app knows, and one that it doesn't know becomes your own. For measurements, a day that has one already keeps its own. The code is in [`src/lib/strong.ts`](../src/lib/strong.ts), [`src/lib/hevy.ts`](../src/lib/hevy.ts), [`src/lib/exercise-names.ts`](../src/lib/exercise-names.ts) and [`src/lib/read-measurements.ts`](../src/lib/read-measurements.ts).
 
 ## A full copy
 
 `openfitness-2026-12-30.db` is the app's own database with everything in it, and restoring it puts all of it back. It's an SQLite 3 file, so [DB Browser for SQLite](https://sqlitebrowser.org) and most programming languages open it. [`src/db/schema.ts`](../src/db/schema.ts) explains every table and column.
 
+Your photos are in it as well, as JPEGs in the table `photo`, unless you leave them out. They'd fill up the backup that your phone makes by itself, so on the phone they have a file of their own that it skips. Without a copy, a lost phone means lost photos.
+
 The app can also save one by itself, every day or every week, in a folder you pick. Those are called `openfitness-auto-2026-12-30.db`, and it keeps the latest five.
 
-A copy has no password. Keep it somewhere only you can open.
+A copy has no password. Keep it somewhere only you can open, or leave the photos out.
 
 ## The summary
 
-`openfitness-2026-12-30.pdf` has two pages, or a few more if there's a lot to list: body weight, food, energy burned, training, other nutrients next to the US Daily Values, and the foods with the most calories. It says how many days it's based on, and the days that [look wrong](how-it-works.md#how-your-real-burn-is-worked-out) are left out of the averages. It's on US Letter paper if you use pounds and on A4 if you use kilograms.
+`openfitness-2026-12-30.pdf` has two pages, or a few more if there's a lot to list: body weight, measurements, food, energy burned, training, other nutrients next to the US Daily Values, and the foods with the most calories. It says how many days it's based on, and the days that [look wrong](how-it-works.md#how-your-real-burn-is-worked-out) are left out of the averages. It's on US Letter paper if you use pounds and on A4 if you use kilograms.
 
 ## CSV files
 
-`openfitness-2026-12-30.zip` has four files. The first two are for spreadsheets and an AI, and start with a mark that tells Excel they're UTF-8. An empty cell means that it isn't known, which is not the same as zero. Weights are in your own unit, and the heading says which.
+`openfitness-2026-12-30.zip` has five files. `days.csv`, `food.csv` and `measurements.csv` are for spreadsheets and an AI, and start with a mark that tells Excel they're UTF-8. An empty cell means that it isn't known, which is not the same as zero. Weights are in your own unit, and the heading says which.
 
 **`days.csv`** has a row for each day with something on it:
 
@@ -65,6 +69,8 @@ A copy has no password. Keep it somewhere only you can open.
 | Has more of | Nutrients that an ingredient of a recipe doesn't list, so the real amount is higher |
 
 **`workouts.csv`** has a row for each set, with the columns that Hevy exports: `title`, `start_time`, `end_time`, `description`, `exercise_title`, `superset_id`, `exercise_notes`, `set_index`, `set_type`, `weight_kg` or `weight_lbs`, `reps`, `distance_km` or `distance_miles`, `duration_seconds` and `rpe`. OpenFitness reads it too.
+
+**`measurements.csv`** has a row for each measurement, with its date, time, name, value and unit. A blood pressure has its second number under "Lower number". Body weight is in `days.csv`.
 
 **`about.txt`** says the same as this page in a few lines, for an AI that only gets the file.
 

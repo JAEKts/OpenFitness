@@ -3,6 +3,7 @@ import type * as fhir from 'fhir/r4';
 import { type DoneExercise, type DoneSet, type DoneWorkout, dayTotals, type Logged } from '../db/export.ts';
 import { macroCodes } from '../db/foods.ts';
 import type { Day } from './dates.ts';
+import { type MeasureKind, measures } from './measures.ts';
 import { amountText } from './portions.ts';
 import { groupBy } from './scale.ts';
 import type { WeightUnit } from './units.ts';
@@ -38,6 +39,18 @@ const device = (code: string, display: string, text: string, also: fhir.Coding[]
   coding: [{ system: deviceCodes, code, display }, ...also],
   text,
 });
+/** LOINC has a code for these two that says how they were measured. The others have codes of our own. */
+const measureCodes: Partial<Record<MeasureKind, fhir.CodeableConcept>> = {
+  body_fat: loinc('41982-0', 'Percentage of body fat Measured'),
+  waist: loinc('8280-0', 'Waist Circumference at umbilicus by Tape measure'),
+};
+/** Any program knows the first one, and the second one adds that it was at rest. */
+const withResting: fhir.CodeableConcept = {
+  coding: [
+    { system: loincCodes, code: '8867-4', display: 'Heart rate' },
+    { system: loincCodes, code: '40443-4', display: 'Heart rate --resting' },
+  ],
+};
 const quantity = (value: number, unit: string, code = unit): Quantity => ({
   value: Number(value.toPrecision(7)),
   unit,
@@ -156,6 +169,37 @@ export function toFhir(data: Logged, person: string, name: string, on: Day): fhi
     );
   }
 
+  for (const { id, at, kind, value, second, unit } of data.measurements) {
+    const rest = { category: vitalSign, effectiveDateTime: at };
+    const profile = (name: string) => ({ meta: { profile: [`http://hl7.org/fhir/StructureDefinition/${name}`] } });
+    const pressure = (mmHg: number) => quantity(mmHg, 'mmHg', 'mm[Hg]');
+    resources.push(
+      kind === 'blood_pressure'
+        ? observe(toId(id), loinc('85354-9', 'Blood pressure panel with all children optional'), {
+            ...profile('bp'),
+            ...rest,
+            component: [
+              { code: loinc('8480-6', 'Systolic blood pressure'), valueQuantity: pressure(value) },
+              { code: loinc('8462-4', 'Diastolic blood pressure'), valueQuantity: pressure(second ?? 0) },
+            ],
+          })
+        : kind === 'heart_rate'
+          ? observe(toId(id), withResting, {
+              ...profile('heartrate'),
+              ...rest,
+              valueQuantity: quantity(value, 'beats/min', '/min'),
+            })
+          : observe(
+              toId(id),
+              measureCodes[kind] ?? own(kind.replace('_', '-'), `${measures[kind].name} circumference`),
+              {
+                ...rest,
+                valueQuantity: quantity(value, unit, unit === 'in' ? '[in_i]' : unit),
+              },
+            ),
+    );
+  }
+
   // Release 4 has nothing for one food, so each day is one observation, and its text says what was eaten.
   for (const [day, items] of groupBy(food, ({ day }) => day)) {
     const lines = items.map(({ meal, name, brand, portion, quantity, amount, unit }) =>
@@ -178,7 +222,7 @@ export function toFhir(data: Logged, person: string, name: string, on: Day): fhi
     );
   }
 
-  for (const { id, kind, rate, from, until } of goals) {
+  for (const { id, kind, rate, from, until, targetKg } of goals) {
     const text = { gain: 'Gain weight', maintain: 'Stay at the same weight', lose: 'Lose weight' }[kind];
     resources.push({
       resourceType: 'Goal',
@@ -191,6 +235,9 @@ export function toFhir(data: Logged, person: string, name: string, on: Day): fhi
       target: [
         { measure: loinc('90734-5', 'Body weight change goal'), detailCodeableConcept: { text } },
         { measure: own('weight-change', 'Change of body weight'), detailQuantity: quantity(rate, '% a week', '%/wk') },
+        ...(targetKg === null
+          ? []
+          : [{ measure: loinc('29463-7', 'Body weight'), detailQuantity: weigh(targetKg, 'kg') }]),
       ],
     } satisfies fhir.Goal);
   }

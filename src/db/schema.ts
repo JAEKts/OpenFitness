@@ -603,4 +603,24 @@ ALTER TABLE template_exercise ADD COLUMN reps_to INTEGER CHECK (reps_to >= reps_
 ALTER TABLE workout_exercise ADD COLUMN reps_from INTEGER CHECK (reps_from > 0);
 ALTER TABLE workout_exercise ADD COLUMN reps_to INTEGER CHECK (reps_to >= reps_from);
 `,
+  /* 12: measurements, and a weight to get to */ `
+-- Body weight stays in body_entry. The kinds are in src/lib/measures.ts.
+CREATE TABLE measurement (
+  id          TEXT PRIMARY KEY,
+  log_date    TEXT NOT NULL CHECK (log_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  kind        TEXT NOT NULL,
+  value       REAL NOT NULL CHECK (value > 0),
+  second      REAL CHECK (second > 0),   -- the lower number of a blood pressure
+  unit        TEXT NOT NULL CHECK (unit IN ('cm','in','%','mmHg','bpm')),
+  measured_at TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at  TEXT
+) STRICT;
+CREATE INDEX measurement_kind_date ON measurement(kind, log_date);
+CREATE TRIGGER measurement_touch AFTER UPDATE ON measurement WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE measurement SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
+
+ALTER TABLE goal ADD COLUMN target_kg REAL CHECK (target_kg > 0); -- null for just a pace
+`,
 ];

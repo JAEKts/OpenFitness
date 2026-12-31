@@ -12,10 +12,10 @@ export function getGoal(db: Db): Goal | null {
   );
 }
 
-/** The goal and the day it began, for drawing its pace. */
-export function getGoalWithStart(db: Db): { rate: number; from: Day } | null {
-  return db.getFirstSync<{ rate: number; from: Day }>(
-    `SELECT rate_pct_week AS rate, starts_on AS "from" FROM goal
+/** The goal and the day it began, for drawing its pace, and the weight to get to. */
+export function getGoalWithStart(db: Db): { rate: number; from: Day; targetKg: number | null } | null {
+  return db.getFirstSync<{ rate: number; from: Day; targetKg: number | null }>(
+    `SELECT rate_pct_week AS rate, starts_on AS "from", target_kg AS targetKg FROM goal
      WHERE ends_on IS NULL AND deleted_at IS NULL ORDER BY starts_on DESC, created_at DESC LIMIT 1`,
   );
 }
@@ -24,6 +24,7 @@ export function getGoalWithStart(db: Db): { rate: number; from: Day } | null {
 export function setGoal(db: Db, day: Day, rate: number) {
   const current = getGoal(db);
   if (current?.rate === rate) return;
+  const targetKg = getGoalWithStart(db)?.targetKg ?? null;
   db.runSync(
     `UPDATE goal SET ends_on = ?, deleted_at = CASE WHEN starts_on = ? THEN ? END
      WHERE ends_on IS NULL AND deleted_at IS NULL`,
@@ -32,5 +33,18 @@ export function setGoal(db: Db, day: Day, rate: number) {
     now(),
   );
   const kind: GoalKind = rate > 0 ? 'gain' : rate < 0 ? 'lose' : 'maintain';
-  db.runSync('INSERT INTO goal (id, kind, rate_pct_week, starts_on) VALUES (?, ?, ?, ?)', newId(db), kind, rate, day);
+  db.runSync(
+    'INSERT INTO goal (id, kind, rate_pct_week, starts_on, target_kg) VALUES (?, ?, ?, ?, ?)',
+    newId(db),
+    kind,
+    rate,
+    day,
+    targetKg,
+  );
+}
+
+/** The weight to get to, in kilograms. Null for just a pace. */
+export function setGoalWeight(db: Db, day: Day, targetKg: number | null) {
+  if (getGoal(db) === null) setGoal(db, day, 0);
+  db.runSync('UPDATE goal SET target_kg = ? WHERE ends_on IS NULL AND deleted_at IS NULL', targetKg);
 }

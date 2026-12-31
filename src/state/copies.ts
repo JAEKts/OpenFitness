@@ -1,4 +1,3 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
@@ -7,7 +6,7 @@ import { today } from '@/lib/dates';
 import { saveAndTidy } from '@/lib/files';
 import { isCopyDue } from '@/lib/settings';
 import { makeCopy } from '@/state/backup';
-import { useDatabases, useSave } from '@/state/database';
+import { type Databases, useDatabases, useSave } from '@/state/database';
 import { settings } from '@/state/settings';
 import { say } from '@/state/toast';
 
@@ -33,13 +32,13 @@ export const useCopyProblem = (): string | null =>
 
 let isSaving = false;
 /** Saves a copy in the folder you picked. */
-export async function saveOwnCopy(db: SQLiteDatabase, save: ReturnType<typeof useSave>) {
+export async function saveOwnCopy(data: Databases, save: ReturnType<typeof useSave>) {
   const { copyFolder } = settings();
   if (isSaving || copyFolder === null) return;
   isSaving = true;
   try {
-    const data = await makeCopy(db);
-    saveAndTidy(copyFolder, `openfitness-auto-${today()}.db`, 'application/octet-stream', data, isOwn, kept);
+    const copy = await makeCopy(data);
+    saveAndTidy(copyFolder, `openfitness-auto-${today()}.db`, 'application/octet-stream', copy, isOwn, kept);
     save(({ db }) => changeSettings(db, { lastCopy: today() }));
     setProblem(null);
   } catch (error) {
@@ -52,11 +51,11 @@ export async function saveOwnCopy(db: SQLiteDatabase, save: ReturnType<typeof us
 
 /** Saves a copy when it's time for one: a moment after the app opens, or when you come back to it. */
 export function AutoCopies() {
-  const { db } = useDatabases();
+  const data = useDatabases();
   const save = useSave();
   useEffect(() => {
     const check = () => {
-      if (isCopyDue(settings(), today())) saveOwnCopy(db, save);
+      if (isCopyDue(settings(), today())) saveOwnCopy(data, save);
     };
     const timer = setTimeout(check, 3000);
     const listener = AppState.addEventListener('change', (state) => state === 'active' && check());
@@ -65,6 +64,6 @@ export function AutoCopies() {
       listener.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- "save" is another one each time, and does the same
-  }, [db]);
+  }, [data]);
   return null;
 }

@@ -12,9 +12,8 @@ appId: io.github.jaekts.openfitness
       - extendedWaitUntil:
           visible: Set up OpenFitness
           timeout: 90000
-      - scrollUntilVisible:
-          element: Restore a copy from another phone
-          centerElement: true
+      - scrollUntilVisible: # right below it, so that it isn't behind the phone's own buttons
+          element: Skip for now
       - tapOn: Restore a copy from another phone
       - extendedWaitUntil:
           visible: Show roots

@@ -16,7 +16,7 @@ import { currentWorkout } from '@/db/workouts';
 import { dayInText } from '@/lib/dates';
 import { buzz } from '@/lib/feedback';
 import { openPage } from '@/lib/open-page';
-import { partsOf } from '@/lib/today-parts';
+import { todayParts } from '@/lib/parts';
 import { showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
@@ -73,7 +73,7 @@ function Choices({ onClose }: { onClose: () => void }) {
   );
   // The foods stay where they are while you tap one after the other.
   const [{ meal, foods, weighIn, unit, running, note, canCopy }] = useState(loaded);
-  const drinks = partsOf(useSettings().todayParts).includes('water');
+  const drinks = todayParts.shown(useSettings().todayParts).includes('water');
   /** The diary's entry for each food that was added here. */
   const [added, setAdded] = useState<Record<string, string>>({});
 

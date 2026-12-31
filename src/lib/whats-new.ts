@@ -8,6 +8,20 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.8',
+    day: '2026-12-31',
+    changes: [
+      'A report for every month and year: workouts, records, food and weight',
+      'The muscles you trained, drawn on a body',
+      'A weight to get to, and when you’d be there',
+      'Measurements such as your waist, body fat and blood pressure, which you can bring over from Hevy',
+      'Photos of yourself, with a timer and the last one over it to stand the same way, and two days side by side',
+      'Your own choice of what Progress shows, and in what order',
+      'Measurements in the files for a doctor, a spreadsheet and health records',
+      'A page now scrolls when your finger starts on a box with a number',
+    ],
+  },
+  {
     name: '0.7',
     day: '2026-12-31',
     changes: [

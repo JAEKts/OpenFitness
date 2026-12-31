@@ -6,6 +6,7 @@ import type { Units, WeightUnit } from '../lib/units.ts';
 import { getBurn } from './burn.ts';
 import { getGoal, type Goal } from './goals.ts';
 import { loggedDays } from './logged-days.ts';
+import { type Measurement, measurementsIn } from './measurements.ts';
 import { type About, getAbout, getNetCarbs, getUnits } from './profile.ts';
 import { type FoodDay, foodDays, setsByMuscle, weighIns } from './progress.ts';
 import type { Targets } from './targets.ts';
@@ -47,6 +48,7 @@ export type Summary = {
   topFoods: { name: string; brand: string | null; times: number; kcal: number }[];
   burn: { kcal: number; low: number; high: number; equation: number; days: number } | null;
   training: { workouts: number; minutes: number | null; lifts: Lift[]; muscles: { muscle: string; sets: number }[] };
+  measurements: Measurement[];
 };
 
 /** What a US label has to list, next to calories and the big three: fiber, saturated fat, sugar, and so on. */
@@ -94,6 +96,7 @@ export function getSummary(db: Db, from: Day, to: Day, now: Day = today()): Summ
         ? { kcal: burn.burn, low: burn.low, high: burn.high, equation, days: estimates.length }
         : null,
     training: { ...workoutsIn(db, from, to), lifts: liftsIn(db, from, to), muscles: setsByMuscle(db, from, to) },
+    measurements: measurementsIn(db, from, to),
   };
 }
 

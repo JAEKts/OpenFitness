@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -11,24 +11,33 @@ import {
   TrainingCharts,
   WeightChart,
 } from '@/components/charts';
-import { Button, Header, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Button, Header, IconButton, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
 import { type Burn, getBurn } from '@/db/burn';
 import { possibleKeyLifts } from '@/db/exercises';
 import { getGoalWithStart } from '@/db/goals';
 import { type LoggedDay, loggedDays } from '@/db/logged-days';
-import { getNetCarbs, getWeightUnit } from '@/db/profile';
+import { latestMeasurements } from '@/db/measurements';
+import { getPhotos } from '@/db/photos';
+import { getNetCarbs, getUnits, getWeightUnit } from '@/db/profile';
 import { firstDay, foodDays, keyLiftBests, setsByMuscle, trainingDays, weighIns } from '@/db/progress';
+import { reportToShow, spanOf, trainingIn } from '@/db/report';
 import { targetHistory } from '@/db/targets';
 import { targetsByDay } from '@/db/training-plan';
 import { checkDays, checkNeeds } from '@/lib/burn';
-import { addDays, dayNumber, shortDate, today } from '@/lib/dates';
+import { addDays, dayInText, dayNumber, shortDate, today } from '@/lib/dates';
+import { arrival } from '@/lib/goal-weight';
+import { lengthUnit, measures, showMeasure } from '@/lib/measures';
+import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
+import { type ProgressPart, progressParts } from '@/lib/parts';
+import { periodName } from '@/lib/report-text';
 import { startOf, stepFor } from '@/lib/scale';
 import { standsOut } from '@/lib/stands-out';
 import { strengthLine } from '@/lib/strength';
 import { smooth, weeklyChange } from '@/lib/trend';
+import { showWeight, type WeightUnit } from '@/lib/units';
 import { useListQuery } from '@/state/database';
-import { useFirstWeekday } from '@/state/settings';
+import { useFirstWeekday, useSettings } from '@/state/settings';
 
 const ranges = [
   { value: 'month', label: '4 weeks', days: 28 },
@@ -43,8 +52,9 @@ export default function Progress() {
   const [range, setRange] = useState<Range>('quarter');
   const to = today();
   const weekStart = useFirstWeekday();
+  const settings = useSettings();
   const data = useListQuery(
-    ({ db }) => {
+    ({ db, photos }) => {
       const first = firstDay(db) ?? to;
       const wanted = range === 'all' ? first : addDays(to, 1 - ranges.find(({ value }) => value === range)!.days);
       // From your first day on, but never less than four weeks, so a new chart isn't one wide bar.
@@ -52,6 +62,8 @@ export default function Progress() {
       const shortest = addDays(to, 1 - ranges[0].days);
       const span = { from: from < shortest ? from : shortest, to };
       const net = getNetCarbs(db);
+      const units = getUnits(db);
+      const period = reportToShow(db, to);
       const weights = weighIns(db).filter(({ day }) => day <= to);
       const step = stepFor(dayNumber(to) - dayNumber(span.from) + 1);
       const logged = loggedDays(db, to);
@@ -75,11 +87,15 @@ export default function Progress() {
         hasLifts: possibleKeyLifts(db).length > 0,
         training: trainingDays(db, startOf(span.from, 'month', 0), to),
         muscles: setsByMuscle(db, span.from, to),
+        report: { period, workouts: trainingIn(db, spanOf(period)).workouts, isRunning: spanOf(period).to >= to },
+        measured: latestMeasurements(db),
+        photos: getPhotos(photos),
+        length: lengthUnit(units.weight, units.height),
       };
     },
     [range, to, weekStart],
   );
-  const { span, unit, targets, weights, trend, burn, goal } = data;
+  const { span, unit, targets, weights, trend, burn, goal, report } = data;
   const steps = foodSteps(data.food, span).filter(({ start }) => start >= startOf(span.from, span.step, weekStart));
   const strength = strengthLine(data.lifts, (day) => startOf(day, 'week', weekStart));
 
@@ -100,11 +116,122 @@ export default function Progress() {
       latest && before && latest.day >= addDays(to, -checkDays) ? (latest.value / before.value) * 100 - 100 : null,
   });
 
+  const parts: Record<ProgressPart, ReactNode> = {
+    report: (
+      <>
+        <LinkRow
+          label={`Your ${periodName(report.period)}`}
+          detail={
+            report.workouts === 0
+              ? 'Workouts, records, food and weight, by month or year'
+              : `${showNumber(report.workouts)} ${report.workouts === 1 ? 'workout' : 'workouts'}${report.isRunning ? ' so far' : ''}, and records, food and weight`
+          }
+          onPress={() => openPage({ pathname: '/report', params: { period: report.period } })}
+        />
+        <Rule />
+      </>
+    ),
+    together: (
+      <View style={styles.section}>
+        <Timeline
+          span={span}
+          strength={strength}
+          steps={steps}
+          targets={data.barTargets}
+          trend={trend}
+          estimates={burn.estimates}
+          unit={unit}
+        />
+        {data.hasLifts && (
+          <Button
+            look="plain"
+            icon="barbell-outline"
+            label={data.lifts.length > 0 ? 'Change your key lifts' : 'Pick your key lifts to see your strength'}
+            onPress={() => openPage('/key-lifts')}
+          />
+        )}
+      </View>
+    ),
+    burn: (
+      <Section title="Your real burn">
+        <BurnStatus burn={burn} />
+        {burn.estimates.length > 0 && (
+          <BurnChart span={span} estimates={burn.estimates} food={data.food} targets={targets} />
+        )}
+        <LeftOut odd={data.odd} />
+      </Section>
+    ),
+    weight: (
+      <Section title="Body weight">
+        {trend.some(({ day }) => day >= span.from) ? (
+          <WeightChart span={span} weighIns={weights} trend={trend} unit={unit} goal={goal} />
+        ) : (
+          <Txt quiet>Your weigh-ins show up here, with a line through the daily swings.</Txt>
+        )}
+        <GoalWeight goal={goal} now={trend.at(-1)?.value ?? null} weekly={weekly} unit={unit} />
+      </Section>
+    ),
+    body: (
+      <>
+        <Rule />
+        <LinkRow
+          label="Measurements"
+          detail={
+            data.measured
+              .slice(0, 3)
+              .map((one) => `${measures[one.kind].name} ${showMeasure(one, data.length)}`)
+              .join(', ') || 'Waist, body fat, blood pressure and more'
+          }
+          onPress={() => openPage('/measurements')}
+        />
+        <Rule />
+        <LinkRow
+          label="Photos"
+          detail={
+            data.photos.length === 0
+              ? 'Take one now and then, and put them side by side'
+              : `${data.photos.length === 1 ? 'One' : data.photos.length}, the last from ${dayInText(data.photos[0]!.day)}`
+          }
+          onPress={() => openPage('/photos')}
+        />
+      </>
+    ),
+    food: (
+      <Section title="Calories and macros">
+        {steps.length > 0 ? (
+          <FoodCharts
+            span={span}
+            steps={steps}
+            targets={data.barTargets}
+            carbsName={data.net ? 'Net carbs' : 'Carbs'}
+          />
+        ) : (
+          <Txt quiet>What you eat shows up here, next to your targets.</Txt>
+        )}
+      </Section>
+    ),
+    training: (
+      <Section title="Training">
+        {data.training.length > 0 ? (
+          <TrainingCharts span={span} days={data.training} muscles={data.muscles} unit={unit} />
+        ) : (
+          <Txt quiet>Your workouts show up here, with the sets each muscle got.</Txt>
+        )}
+      </Section>
+    ),
+  };
+
   return (
     <Page
       header={
         <>
-          <Header title="Progress" />
+          <Header title="Progress">
+            <IconButton
+              label="Choose what Progress shows"
+              icon="options-outline"
+              onPress={() => openPage('/settings/progress')}
+            />
+          </Header>
           <Segments options={ranges.map(({ value, label }) => ({ value, label }))} value={range} onChange={setRange} />
         </>
       }>
@@ -118,66 +245,52 @@ export default function Progress() {
         </View>
       ) : (
         <>
-          <View style={styles.section}>
-            {line && <Txt kind="section">{line}</Txt>}
-            <Timeline
-              span={span}
-              strength={strength}
-              steps={steps}
-              targets={data.barTargets}
-              trend={trend}
-              estimates={burn.estimates}
-              unit={unit}
-            />
-            {data.hasLifts && (
-              <Button
-                look="plain"
-                icon="barbell-outline"
-                label={data.lifts.length > 0 ? 'Change your key lifts' : 'Pick your key lifts to see your strength'}
-                onPress={() => openPage('/key-lifts')}
-              />
-            )}
-          </View>
-
-          <Section title="Your real burn">
-            <BurnStatus burn={burn} />
-            {burn.estimates.length > 0 && (
-              <BurnChart span={span} estimates={burn.estimates} food={data.food} targets={targets} />
-            )}
-            <LeftOut odd={data.odd} />
-          </Section>
-
-          <Section title="Body weight">
-            {trend.some(({ day }) => day >= span.from) ? (
-              <WeightChart span={span} weighIns={weights} trend={trend} unit={unit} goal={goal} />
-            ) : (
-              <Txt quiet>Your weigh-ins show up here, with a line through the daily swings.</Txt>
-            )}
-          </Section>
-
-          <Section title="Calories and macros">
-            {steps.length > 0 ? (
-              <FoodCharts
-                span={span}
-                steps={steps}
-                targets={data.barTargets}
-                carbsName={data.net ? 'Net carbs' : 'Carbs'}
-              />
-            ) : (
-              <Txt quiet>What you eat shows up here, next to your targets.</Txt>
-            )}
-          </Section>
-
-          <Section title="Training">
-            {data.training.length > 0 ? (
-              <TrainingCharts span={span} days={data.training} muscles={data.muscles} unit={unit} />
-            ) : (
-              <Txt quiet>Your workouts show up here, with the sets each muscle got.</Txt>
-            )}
-          </Section>
+          {line && (
+            <Txt kind="section" style={styles.stands}>
+              {line}
+            </Txt>
+          )}
+          {progressParts.shown(settings.progressParts).map((part) => (
+            <Fragment key={part}>{parts[part]}</Fragment>
+          ))}
         </>
       )}
     </Page>
+  );
+}
+
+type GoalWeightProps = {
+  goal: { rate: number; targetKg: number | null } | null;
+  /** The trend now, in kilograms. */
+  now: number | null;
+  /** How much a week it went up lately, in kilograms. */
+  weekly: number | null;
+  unit: WeightUnit;
+};
+
+/** The weight to get to, and when. */
+function GoalWeight({ goal, now, weekly, unit }: GoalWeightProps) {
+  if (now === null) return null;
+  const targetKg = goal?.targetKg ?? null;
+  let detail = 'Pick one, and see when you’d get there';
+  if (goal && targetKg !== null) {
+    const when = arrival({ from: now, to: targetKg, today: today() }, goal.rate, weekly && (weekly / now) * 100);
+    const { planned, real } = when.kind === 'reached' ? { planned: null, real: null } : when;
+    detail =
+      when.kind === 'reached'
+        ? 'You’re there'
+        : real
+          ? `Around ${shortDate(real)} at how it’s going${planned ? `, or ${shortDate(planned)} at your plan’s pace` : ''}`
+          : planned
+            ? `Around ${shortDate(planned)} at your plan’s pace`
+            : 'Your plan doesn’t go there. You can change it in your targets';
+  }
+  return (
+    <LinkRow
+      label={targetKg === null ? 'Goal weight' : `Goal weight: ${showWeight(targetKg, 'kg', unit)}`}
+      detail={detail}
+      onPress={() => openPage('/goal-weight')}
+    />
   );
 }
 
@@ -259,4 +372,5 @@ function LeftOut({ odd }: { odd: LoggedDay[] }) {
 
 const styles = StyleSheet.create({
   section: { gap: 10, paddingVertical: 20 },
+  stands: { paddingTop: 20 },
 });

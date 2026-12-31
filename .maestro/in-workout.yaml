@@ -29,6 +29,16 @@ appId: io.github.jaekts.openfitness
 - tapOn: Add warm-up sets
 - assertVisible: Just the bar
 - takeScreenshot: 113-warm-ups
+
+# A swipe that starts on a box to type in scrolls the page as well
+- swipe:
+    from:
+      text: Set 1 weight in lb
+    direction: UP
+- assertNotVisible: Just the bar
+- scrollUntilVisible:
+    element: Just the bar
+    direction: UP
 - tapOn: Set 1 options
 - assertVisible: 'Each side: .*'
 - takeScreenshot: 114-plates

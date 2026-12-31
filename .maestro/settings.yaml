@@ -10,6 +10,9 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 92-black
 - tapOn: Back
 - assertVisible: Appearance, Black
+- scrollUntilVisible:
+    element: Accessibility, .*
+    centerElement: true
 - tapOn: Accessibility, .*
 - tapOn: High contrast, .*
 - tapOn: Colors that are easier to tell apart, .*
@@ -17,6 +20,9 @@ appId: io.github.jaekts.openfitness
 - tapOn: Back
 - assertVisible: Accessibility, High contrast and clearer colors
 
+- scrollUntilVisible:
+    element: Units, .*
+    centerElement: true
 - tapOn: Units, .*
 - tapOn: Kilometers
 - tapOn: Centimeters
@@ -24,8 +30,15 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 94-units
 - tapOn: Back
 - assertVisible: Units, Pounds, kilometers, centimeters
+- scrollUntilVisible:
+    element: About you, .*
+    direction: UP
+    centerElement: true
 - assertVisible: About you, .* cm
 
+- scrollUntilVisible:
+    element: Workouts, .*
+    centerElement: true
 - tapOn: Workouts, .*
 - tapOn: Longer rest
 - tapOn: Play a sound, .*
@@ -35,6 +48,9 @@ appId: io.github.jaekts.openfitness
 - assertVisible: Workouts, Rest for 2:15
 
 # A copy that the app saves by itself, the first one right away
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
 - tapOn: Your data, .*
 - scrollUntilVisible:
     element: Every day
@@ -69,6 +85,9 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 98-restarted
 - tapOn: Settings
 - assertVisible: Appearance, Black
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
 - assertVisible: Your data, Last copy today
 
 # And gone after this

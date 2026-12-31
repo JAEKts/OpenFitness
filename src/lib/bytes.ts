@@ -11,6 +11,14 @@ export function joinBytes(...parts: Uint8Array[]): Uint8Array {
   return all;
 }
 
+/** A JPEG as an address that an Image can show. */
+export function pictureUri(jpeg: Uint8Array): string {
+  let text = '';
+  // In pieces of a multiple of three bytes, so that each of them comes out as whole letters
+  for (let at = 0; at < jpeg.length; at += 8184) text += btoa(String.fromCharCode(...jpeg.subarray(at, at + 8184)));
+  return `data:image/jpeg;base64,${text}`;
+}
+
 export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 /**

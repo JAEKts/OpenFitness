@@ -38,6 +38,11 @@ export const choices = {
   copies: ['off', 'day', 'week'],
   /** Shows when you ate something, and fills in the time for you. */
   eatenTimes: [false, true],
+  /** The camera for photos of yourself, and how many seconds it waits. */
+  photoCamera: ['front', 'back'],
+  photoTimer: [10, 3, 0],
+  /** Whether copies have the photos in them. */
+  copyPhotos: [true, false],
 } as const;
 
 type Choices = { [K in keyof typeof choices]: (typeof choices)[K][number] };
@@ -50,13 +55,16 @@ export type Settings = Choices & {
   /** The plates you have, such as "45,25,10". Null for the ones that most gyms have. */
   platesLb: string | null;
   platesKg: string | null;
-  /** What Today shows under the calories, in order: see src/lib/today-parts.ts. */
+  /** What Today shows under the calories and what Progress shows, in order: see src/lib/parts.ts. */
   todayParts: string | null;
+  progressParts: string | null;
   /** How much to drink in a day, and what one press of plus adds, in milliliters. Null for the usual. */
   waterGoal: string | null;
   waterGlass: string | null;
   /** What the exercise list is narrowed down to: see src/lib/equipment.ts. Null for everything. */
   equipment: string | null;
+  /** The measurements someone keeps track of: see src/lib/measures.ts. Null for the usual ones. */
+  measures: string | null;
 };
 
 export const themeNames: Record<Settings['theme'], string> = {
@@ -74,9 +82,11 @@ export const defaults: Settings = {
   platesLb: null,
   platesKg: null,
   todayParts: null,
+  progressParts: null,
   waterGoal: null,
   waterGlass: null,
   equipment: null,
+  measures: null,
 };
 
 /** Reads what was saved, leaving out what this version of the app doesn't know. */

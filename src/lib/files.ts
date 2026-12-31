@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform, Share } from 'react-native';
 
+import { type Day, toDay } from '@/lib/dates';
 import { stepOut } from '@/state/lock';
 
 /** Android would start at the top of the storage, which apps can't save in. Documents is fine. */
@@ -18,13 +19,20 @@ export const listFolder: string | undefined =
     ? `${Paths.document.uri.replace(/\/*$/, '')}/../no_backup/lists`
     : new Directory(Paths.cache, 'lists').uri;
 
+/** Where the photos are: a place that Android leaves out of its backup as well, or there'd be no room for the rest. */
+export const photoFolder: string | undefined =
+  Platform.OS === 'android' ? `${Paths.document.uri.replace(/\/*$/, '')}/../no_backup/photos` : undefined;
+
 /**
- * Unpacking a list leaves a second copy behind, and so does saving a file on an iPhone. Up to 0.2.7, the
- * food list was kept somewhere else.
+ * Unpacking a list leaves a second copy behind, and so does saving a file on an iPhone. The camera makes a file
+ * for each photo, which stays when the app is closed at the wrong moment. Up to 0.2.7, the food list was kept
+ * somewhere else.
  */
 export function removeLeftovers() {
   try {
-    const copies = Paths.cache.list().filter(({ name }) => /^(ExponentAsset-.*\.db|openfitness-.*)$/.test(name));
+    const copies = Paths.cache
+      .list()
+      .filter(({ name }) => /^(ExponentAsset-.*\.db|openfitness-.*|photo-.*\.jpg)$/.test(name));
     for (const copy of [...copies, new File(Paths.document, 'SQLite', 'reference.db')]) {
       if (copy.exists) copy.delete();
     }
@@ -47,6 +55,27 @@ export async function pickBytes(): Promise<Uint8Array | null> {
   // during that never shows up.
   if (Platform.OS === 'ios') await new Promise((resolve) => setTimeout(resolve, 700));
   return result.bytes();
+}
+
+/** Lets you pick pictures. `day` is when each was last changed, which is mostly the day it was taken. */
+export async function pickPictures(): Promise<{ uri: string; day: Day | null }[]> {
+  const { canceled, result } = await stepOut(() => File.pickFileAsync({ mimeTypes: ['image/*'], multipleFiles: true }));
+  if (canceled) return [];
+  return result.map(({ uri, lastModified }) => ({ uri, day: lastModified ? toDay(new Date(lastModified)) : null }));
+}
+
+/** Deletes a file that was only there in between. */
+export function dropFile(uri: string) {
+  const file = new File(uri);
+  if (file.exists) file.delete();
+}
+
+/** Saves a few files in a folder you pick. False if you change your mind. */
+export async function saveFiles(type: string, files: { name: string; read: () => Uint8Array }[]): Promise<boolean> {
+  const folder = await pickFolder();
+  if (folder === null) return false;
+  for (const { name, read } of files) new Directory(folder).createFile(name, type).write(read());
+  return true;
 }
 
 /** Saves a file where you pick. False if you change your mind. */

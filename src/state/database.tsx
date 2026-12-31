@@ -6,16 +6,17 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { endSetup, needsSetup } from '@/db/profile';
+import { setUpPhotos } from '@/db/photos';
 import { getSettings } from '@/db/settings';
 import { setUp, startEmpty } from '@/db/setup';
 import type { Db } from '@/db/types';
-import { listFolder, removeLeftovers } from '@/lib/files';
+import { listFolder, photoFolder, removeLeftovers } from '@/lib/files';
 import { unitForRegion } from '@/lib/units';
 import { makeCopy, putBack } from '@/state/backup';
 import { refreshSettings } from '@/state/settings';
 
-/** `db` is everything the user logs. `ref` is the built-in list of foods and exercises. */
-export type Databases = { db: SQLiteDatabase; ref: Db };
+/** `db` is everything the user logs. `ref` is the built-in list of foods and exercises. `photos` only has those. */
+export type Databases = { db: SQLiteDatabase; ref: Db; photos: SQLiteDatabase };
 
 /** Opens one of the built-in lists, unpacking it again whenever the app brings a new one. */
 async function openList(name: string, asset: number): Promise<SQLiteDatabase> {
@@ -66,11 +67,14 @@ async function openAll(): Promise<Databases> {
 
   const ref = await openList('reference.db', require('../../assets/reference.db'));
   const db = await openDatabaseAsync('user.db'); // not named after the app, so renaming the app can't lose it
-  prepare({ db, ref });
-  return { db, ref };
+  const photos = await openDatabaseAsync('photos.db', undefined, photoFolder);
+  const data = { db, ref, photos };
+  prepare(data);
+  return data;
 }
 
-function prepare({ db, ref }: Databases) {
+function prepare({ db, ref, photos }: Databases) {
+  setUpPhotos(photos);
   db.execSync('PRAGMA journal_mode = WAL');
   const locale = getLocales()[0];
   setUp(db, ref, unitForRegion(locale?.measurementSystem, locale?.regionCode));
@@ -159,9 +163,9 @@ function refresh({ db }: Databases) {
 export function useBackup() {
   const data = useDatabases();
   return {
-    make: () => makeCopy(data.db),
+    make: () => makeCopy(data),
     restore: async (copy: SQLiteDatabase) => {
-      await putBack(data.db, copy);
+      await putBack(data, copy);
       prepare(data); // the copy can be from an older version of the app
       if (needsSetup(data.db)) endSetup(data.db); // whoever made it has started already
       refresh(data);
@@ -170,11 +174,12 @@ export function useBackup() {
     erase: async () => {
       const blank = await openDatabaseAsync(':memory:', { useNewConnection: true });
       startEmpty(blank);
-      await putBack(data.db, blank).finally(() => blank.closeAsync());
+      await putBack(data, blank).finally(() => blank.closeAsync());
       prepare(data);
       refresh(data);
       // What was there would otherwise stay in the file until something is written over it.
       data.db.execSync('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);');
+      data.photos.execSync('DELETE FROM photo; VACUUM;');
     },
   };
 }

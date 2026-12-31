@@ -84,6 +84,20 @@
   </picture>
 </p>
 
+## Progress
+
+- A report for every month and year, with the muscles you trained
+- A weight to get to, and when you'd be there
+- Measurements, and photos that only the app has
+- Your own choice of what shows
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/report-dark.png">
+    <img src="docs/pictures/report.png" width="264" alt="A month's report: the muscles that got trained, drawn on a body from the front and the back">
+  </picture>
+</p>
+
 ## Your real burn
 
 What you eat and don't gain is what you burned. OpenFitness keeps a running estimate, leaves out days that look wrong, and checks your target against it every four weeks. [How it works](docs/how-it-works.md)

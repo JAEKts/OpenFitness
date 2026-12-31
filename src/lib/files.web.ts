@@ -1,12 +1,26 @@
+import { type Day, toDay } from './dates';
+
 /** The same as files.ts, for trying the app in a browser. */
-function pick(): Promise<File | null> {
+function pickSome(multiple: boolean): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.addEventListener('change', () => resolve(input.files?.[0] ?? null));
-    input.addEventListener('cancel', () => resolve(null));
+    input.multiple = multiple;
+    input.addEventListener('change', () => resolve([...(input.files ?? [])]));
+    input.addEventListener('cancel', () => resolve([]));
     input.click();
   });
+}
+const pick = async (): Promise<File | null> => (await pickSome(false))[0] ?? null;
+
+export async function pickPictures(): Promise<{ uri: string; day: Day | null }[]> {
+  const files = await pickSome(true);
+  return files.map((file) => ({ uri: URL.createObjectURL(file), day: toDay(new Date(file.lastModified)) }));
+}
+export const dropFile = (uri: string) => URL.revokeObjectURL(uri);
+export async function saveFiles(type: string, files: { name: string; read: () => Uint8Array }[]): Promise<boolean> {
+  for (const { name, read } of files) await saveFile(name, type, read());
+  return true;
 }
 
 export const pickText = async (): Promise<string | null> => (await pick())?.text() ?? null;
@@ -31,5 +45,6 @@ export function saveAndTidy() {}
 
 /** The browser has one place for databases, and leaves no copies behind. */
 export const listFolder: string | undefined = undefined;
+export const photoFolder: string | undefined = undefined;
 export function removeLeftovers() {}
 export const shareText = (message: string): Promise<unknown> => navigator.clipboard.writeText(message);

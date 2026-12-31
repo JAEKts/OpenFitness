@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 
+import { BodyMap } from '@/components/body-map';
 import { type Mark, type Reading, type Row, TimeChart } from '@/components/time-chart';
 import { Txt } from '@/components/ui';
 import type { FoodDay, TrainingDay } from '@/db/progress';
@@ -12,7 +13,7 @@ import { average, daysIn, groupBy, startOf, type Step, stepsBetween, ticks } fro
 import type { Point } from '@/lib/trend';
 import { capital } from '@/lib/text';
 import { convertWeight, type WeightUnit } from '@/lib/units';
-import { useTheme, useZoom } from '@/theme';
+import { gutter, useTheme, useZoom } from '@/theme';
 
 /** The dates every chart on the page covers. */
 export type Span = { from: Day; to: Day; step: Step; /** 0 for Sunday. */ weekStart: number };
@@ -434,8 +435,7 @@ type TrainingProps = {
 
 /** How often you trained, how much you lifted, and which muscles got the sets. */
 export function TrainingCharts({ span, days, muscles, unit }: TrainingProps) {
-  const theme = useTheme();
-  const zoom = useZoom();
+  const { width } = useWindowDimensions();
   const step: Step = span.step === 'month' ? 'month' : 'week';
   const starts = stepsBetween(span.from, span.to, step, span.weekStart);
   const groups = groupBy(days, ({ day }) => startOf(day, step, span.weekStart));
@@ -465,36 +465,47 @@ export function TrainingCharts({ span, days, muscles, unit }: TrainingProps) {
       (value) => `${showNumber(value)} ${unit}`,
     ),
   ];
-  const weeks = Math.max(1, (dayNumber(span.to) - dayNumber(span.from) + 1) / 7);
-  const most = Math.max(...muscles.map(({ sets }) => sets), 1);
   return (
     <View>
       <TimeChart {...span} step={step} rows={rows} spoken={`This ${step}: ${spoken(rows)}`} />
       {muscles.length > 0 && (
-        <View style={styles.muscles}>
-          <Txt style={styles.strong}>Sets a week for each muscle</Txt>
-          {muscles.map(({ muscle, sets }) => (
-            <View
-              key={muscle}
-              accessible
-              accessibilityLabel={`${capital(muscle)}, ${showNumber(sets / weeks, 1)} sets a week`}
-              style={styles.muscle}>
-              <Txt kind="small" style={{ width: 92 * zoom }}>
-                {capital(muscle)}
-              </Txt>
-              <View style={styles.track}>
-                <View style={[styles.bar, { width: `${(sets / most) * 100}%`, backgroundColor: theme.ink }]} />
-              </View>
-              <Txt kind="small" style={[styles.sets, { minWidth: 34 * zoom }]}>
-                {showNumber(sets / weeks, 1)}
-              </Txt>
-            </View>
-          ))}
-          <Txt kind="small" quiet>
-            A set counts fully for the main muscle, and half for the ones that help.
+        <>
+          <BodyMap muscles={muscles} width={width - 2 * gutter} />
+          <MuscleList muscles={muscles} weeks={Math.max(1, (dayNumber(span.to) - dayNumber(span.from) + 1) / 7)} />
+        </>
+      )}
+    </View>
+  );
+}
+
+/** How many sets every muscle gets in a week, the most first. */
+export function MuscleList({ muscles, weeks }: { muscles: TrainingProps['muscles']; weeks: number }) {
+  const theme = useTheme();
+  const zoom = useZoom();
+  const most = Math.max(...muscles.map(({ sets }) => sets), 1);
+  return (
+    <View style={styles.muscles}>
+      <Txt style={styles.strong}>Sets a week for each muscle</Txt>
+      {muscles.map(({ muscle, sets }) => (
+        <View
+          key={muscle}
+          accessible
+          accessibilityLabel={`${capital(muscle)}, ${showNumber(sets / weeks, 1)} sets a week`}
+          style={styles.muscle}>
+          <Txt kind="small" style={{ width: 92 * zoom }}>
+            {capital(muscle)}
+          </Txt>
+          <View style={styles.track}>
+            <View style={[styles.bar, { width: `${(sets / most) * 100}%`, backgroundColor: theme.ink }]} />
+          </View>
+          <Txt kind="small" style={[styles.sets, { minWidth: 34 * zoom }]}>
+            {showNumber(sets / weeks, 1)}
           </Txt>
         </View>
-      )}
+      ))}
+      <Txt kind="small" quiet>
+        A set counts fully for the main muscle, and half for the ones that help.
+      </Txt>
     </View>
   );
 }

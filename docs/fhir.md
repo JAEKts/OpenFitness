@@ -18,8 +18,13 @@ Settings > Your data > Export > Health records writes what you logged as [FHIR](
 | Your age | Observation | LOINC 30525-0 | Years, on the day of the export. The app doesn't ask for your birthday, so the file has none |
 | Your height | Observation | LOINC 8302-2 | cm |
 | A weigh-in | Observation, with FHIR's own [body weight profile](https://hl7.org/fhir/R4/bodyweight.html) | LOINC 29463-7 | lb or kg, as you typed it |
+| A blood pressure | Observation, with FHIR's own [blood pressure profile](https://hl7.org/fhir/R4/bp.html) | LOINC 85354-9, with 8480-6 and 8462-4 | mmHg |
+| A resting heart rate | Observation, with FHIR's own [heart rate profile](https://hl7.org/fhir/R4/heartrate.html) | LOINC 8867-4 and 40443-4 | Beats a minute |
+| Your body fat | Observation | LOINC 41982-0 | % |
+| Your waist | Observation | LOINC 8280-0 | in or cm, as you typed it |
+| Any other place you measure | Observation | `neck`, `shoulders`, `chest`, `hips`, and `arm`, `forearm`, `thigh` or `calf` with `-left` or `-right` | in or cm, as you typed it |
 | A day of food | Observation | LOINC 75284-0 | A component for each [nutrient](#nutrients). The text lists every food with its meal and portion, because Release 4 has no record for a single food |
-| Your weight goal | Goal | LOINC 90734-5 and `weight-change` | "Gain weight", "Stay at the same weight" or "Lose weight", and % of your weight a week |
+| Your weight goal | Goal | LOINC 90734-5 and `weight-change` | "Gain weight", "Stay at the same weight" or "Lose weight", and % of your weight a week. If you picked a weight to get to, that too, with LOINC 29463-7 |
 | Your daily targets | Goal | The codes for nutrients | kcal and g a day |
 | Your training days | CarePlan | | Days of the week |
 | What you burn | Observation | LOINC 41979-6 | kcal a day, with `burn-low` and `burn-high`. [How it's worked out](how-it-works.md#how-your-real-burn-is-worked-out) |
@@ -43,7 +48,7 @@ The parts of a set:
 | Superset | `superset` | A number. Exercises of one workout with the same number were done in turns |
 | Rest after the set | `rest` | Seconds |
 
-Templates, recipes and settings stay out. [A full copy](formats.md#a-full-copy) has them.
+Templates, recipes, photos and settings stay out. [A full copy](formats.md#a-full-copy) has them.
 
 ## Reading the files
 

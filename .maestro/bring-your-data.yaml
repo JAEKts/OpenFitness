@@ -42,6 +42,9 @@ appId: io.github.jaekts.openfitness
 # The same from Hevy, which the file picker shows next to the other one
 - tapOn: Today
 - tapOn: Settings
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
 - tapOn: Your data, .*
 - scrollUntilVisible:
     element: Import from Strong or Hevy
@@ -65,6 +68,9 @@ appId: io.github.jaekts.openfitness
 # A copy of everything, in the phone's Documents folder
 - tapOn: Today
 - tapOn: Settings
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
 - tapOn: Your data, .*
 - tapOn: Save a copy
 - extendedWaitUntil:
@@ -94,6 +100,9 @@ appId: io.github.jaekts.openfitness
 # And get it back
 - tapOn: Today
 - tapOn: Settings
+- scrollUntilVisible:
+    element: Your data, .*
+    centerElement: true
 - tapOn: Your data, .*
 - tapOn: Restore a copy
 # The phone opens the folder used last, which is where the copy went.
@@ -124,7 +133,7 @@ appId: io.github.jaekts.openfitness
     visible: Set up OpenFitness
     timeout: 90000
 - scrollUntilVisible:
-    element: Restore a copy from another phone
+    element: Skip for now
 - tapOn: Restore a copy from another phone
 - extendedWaitUntil:
     visible: openfitness-.*\.db

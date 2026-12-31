@@ -1,5 +1,6 @@
-import { addEntry, removeEntry } from '@/db/diary';
+import { addEntry, removeEntry, setEatenAt } from '@/db/diary';
 import type { Amount } from '@/db/foods';
+import { logApart } from '@/db/recipes';
 import { getMeals, later, mealInText } from '@/db/meals';
 import { dayInText } from '@/lib/dates';
 import { buzz } from '@/lib/feedback';
@@ -21,12 +22,21 @@ export function useLogFood() {
   const { day } = useLogTarget();
   const save = useSave();
   const where = useWhere();
-  return function logFood(food: { id: string; name: string }, amount: Amount, mealId: string) {
-    const { entry, meal } = save(({ db, ref }) => ({
-      entry: addEntry(db, ref, day, mealId, food.id, amount),
-      meal: getMeals(db, day).find(({ id }) => id === mealId),
-    }));
+  return function logFood(
+    food: { id: string; name: string; isApart?: boolean },
+    amount: Amount,
+    mealId: string,
+    eatenAt: string | null = null,
+  ): string[] {
+    const { entries, meal } = save(({ db, ref }) => {
+      const entries = food.isApart
+        ? logApart(db, ref, food.id, day, mealId)
+        : [addEntry(db, ref, day, mealId, food.id, amount)];
+      if (eatenAt !== null) entries.forEach((id) => setEatenAt(db, id, eatenAt));
+      return { entries, meal: getMeals(db, day).find(({ id }) => id === mealId) };
+    });
     buzz();
-    say(`Added to ${where(meal)}: ${food.name}`, () => save(({ db }) => removeEntry(db, entry)));
+    say(`Added to ${where(meal)}: ${food.name}`, () => save(({ db }) => entries.forEach((id) => removeEntry(db, id))));
+    return entries;
   };
 }

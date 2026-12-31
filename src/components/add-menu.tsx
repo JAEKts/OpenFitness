@@ -7,7 +7,7 @@ import { FoodRow } from '@/components/food-row';
 import { Sheet } from '@/components/sheet';
 import { type IconName, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
-import { addEntry, getEntries, removeEntry } from '@/db/diary';
+import { addEntry, getEntries, lastDayWithFood, removeEntry } from '@/db/diary';
 import { type FoodResult, recentFoods, usualFoods } from '@/db/foods';
 import { getMeals, later, mealAt, mealInText } from '@/db/meals';
 import { getNote } from '@/db/notes';
@@ -16,9 +16,11 @@ import { currentWorkout } from '@/db/workouts';
 import { dayInText } from '@/lib/dates';
 import { buzz } from '@/lib/feedback';
 import { openPage } from '@/lib/open-page';
+import { partsOf } from '@/lib/today-parts';
 import { showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
+import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme';
 
 type Props = { open: boolean; onClose: () => void };
@@ -64,12 +66,14 @@ function Choices({ onClose }: { onClose: () => void }) {
         unit: getWeightUnit(db),
         running: isToday ? currentWorkout(db) : null,
         note: getNote(db, day),
+        canCopy: lastDayWithFood(db, day) !== null,
       };
     },
     [day],
   );
   // The foods stay where they are while you tap one after the other.
-  const [{ meal, foods, weighIn, unit, running, note }] = useState(loaded);
+  const [{ meal, foods, weighIn, unit, running, note, canCopy }] = useState(loaded);
+  const drinks = partsOf(useSettings().todayParts).includes('water');
   /** The diary's entry for each food that was added here. */
   const [added, setAdded] = useState<Record<string, string>>({});
 
@@ -154,7 +158,23 @@ function Choices({ onClose }: { onClose: () => void }) {
             }
           />
         )}
+        {drinks && (
+          <Line
+            icon="water-outline"
+            label="Water"
+            detail={null}
+            onPress={() => go(() => openPage({ pathname: '/water', params: { day } }))}
+          />
+        )}
         <Line icon="create-outline" label="Note" detail={note} onPress={() => go(() => openPage('/note'))} />
+        {canCopy && (
+          <Line
+            icon="copy-outline"
+            label="Copy from another day"
+            detail={null}
+            onPress={() => go(() => openPage('/pick-foods'))}
+          />
+        )}
       </View>
     </>
   );

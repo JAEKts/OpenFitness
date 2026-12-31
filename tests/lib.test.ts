@@ -6,6 +6,9 @@ import { addDays, dayLabel, mealForHour, toDay, workoutName } from '../src/lib/d
 import { everyday, searchExercises } from '../src/lib/exercise-search.ts';
 import { isRow } from '../src/lib/is-row.ts';
 import { editNumber, placeDigits, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
+import { fromClock, fromTime, toClock, toTime } from '../src/lib/clock.ts';
+import { allParts, partsOf, toSetting } from '../src/lib/today-parts.ts';
+import { glassOf, goalOf, showWater, toMl } from '../src/lib/water.ts';
 import { amountText, oneOf, stepQuantity, usualPortion } from '../src/lib/portions.ts';
 import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
 import { groups, isIn } from '../src/lib/muscles.ts';
@@ -300,4 +303,37 @@ test('a time comes out as it’s typed, one digit after the other', () => {
   assert.equal(placeDigits('6:1'), '0:61', 'taking the last one away again');
   assert.equal(placeDigits('0:0'), '');
   assert.equal(showClock(readClock('0:90')!), '1:30', 'and it’s a real time once you leave the box');
+});
+
+test('a time as it’s typed, and as the diary keeps it', () => {
+  const minutes = fromTime('17:30');
+  assert.equal(minutes, 1050);
+  assert.deepEqual(toClock(minutes, true), { typed: 330, half: 'pm' });
+  assert.deepEqual(toClock(minutes, false), { typed: 1050, half: 'pm' });
+  assert.deepEqual(toClock(5, true), { typed: 725, half: 'am' }, 'five past midnight is 12:05 AM');
+  for (const time of ['00:00', '00:05', '09:07', '12:00', '12:30', '17:30', '23:59']) {
+    for (const twelve of [true, false]) {
+      assert.equal(toTime(fromClock(toClock(fromTime(time), twelve), twelve)!), time);
+    }
+  }
+  assert.equal(fromClock({ typed: 13 * 60, half: 'am' }, true), null, 'there’s no 13:00 AM');
+  assert.equal(fromClock({ typed: 24 * 60, half: 'am' }, false), null);
+  assert.equal(fromClock({ typed: null, half: 'am' }), null);
+});
+
+test('Today shows the usual parts, until someone picks their own', () => {
+  assert.deepEqual(partsOf(null), ['nutrients', 'meals', 'workout', 'weight', 'note']);
+  assert.deepEqual(partsOf('weight,meals,moon'), ['weight', 'meals'], 'without what this version doesn’t know');
+  assert.deepEqual(partsOf(''), []);
+  assert.deepEqual(allParts('weight,meals'), ['weight', 'meals', 'nutrients', 'water', 'workout', 'note']);
+  assert.equal(toSetting(partsOf(null)), null);
+  assert.equal(toSetting(['meals']), 'meals');
+});
+
+test('water goes by fluid ounces or milliliters', () => {
+  assert.deepEqual([showWater(3000, 'lb'), showWater(3000, 'kg')], ['101 fl oz', '3,000 ml']);
+  assert.equal(Math.round(toMl(8, 'lb')), 237);
+  const own = { waterGoal: '2500', waterGlass: null };
+  assert.deepEqual([goalOf(own, 'female'), goalOf({ ...own, waterGoal: null }, 'female')], [2500, 2200]);
+  assert.equal(glassOf(own, 'kg'), 250);
 });

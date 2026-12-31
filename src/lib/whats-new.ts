@@ -8,6 +8,20 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.6',
+    day: '2026-12-31',
+    changes: [
+      'Hold a food on Today to pick several, and copy, move or remove them together',
+      'Copy a meal or a whole day from another day',
+      'Save foods you often have together, and log them with one tap',
+      'Foods that log themselves on the days you choose, such as a vitamin every morning',
+      'Water, with a goal for the day',
+      'The time you ate, if you turn it on',
+      'Your own choice of what Today shows, and in what order',
+      'Fixed: a plank asked how many more reps you could have done',
+    ],
+  },
+  {
     name: '0.5',
     day: '2026-12-31',
     changes: [

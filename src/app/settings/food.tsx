@@ -1,26 +1,24 @@
 import { Section } from '@/components/section';
 import { CheckRow, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getMeals } from '@/db/meals';
-import { allNutrients } from '@/db/nutrients';
 import { getNetCarbs, getOnlineLookup, setNetCarbs, setOnlineLookup } from '@/db/profile';
+import { getRepeats } from '@/db/repeats';
+import { changeSettings } from '@/db/settings';
 import { openPage } from '@/lib/open-page';
-import { pinned } from '@/lib/settings';
 import { useQuery, useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 
 export default function FoodSettings() {
   const save = useSave();
-  const { onToday } = useSettings();
-  const { meals, net, online, shown } = useQuery(
+  const { eatenTimes } = useSettings();
+  const { meals, net, online, repeats } = useQuery(
     ({ db }) => ({
       meals: getMeals(db),
       net: getNetCarbs(db),
       online: getOnlineLookup(db),
-      shown: allNutrients(db)
-        .filter(({ code }) => pinned(onToday).includes(code))
-        .map(({ name }) => name),
+      repeats: getRepeats(db),
     }),
-    [onToday],
+    [],
   );
 
   return (
@@ -28,9 +26,9 @@ export default function FoodSettings() {
       <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => openPage('/meals')} />
       <Rule />
       <LinkRow
-        label="Nutrients on Today"
-        detail={shown.length === 0 ? 'Only calories and macros' : shown.join(', ')}
-        onPress={() => openPage('/settings/on-today')}
+        label="Foods that repeat"
+        detail={repeats.length === 0 ? 'None yet' : repeats.map(({ name }) => name).join(', ')}
+        onPress={() => openPage('/repeats')}
       />
       <Rule />
       <Section title="Carbs">
@@ -43,6 +41,15 @@ export default function FoodSettings() {
           onChange={(next) => save(({ db }) => setNetCarbs(db, next === 'net'))}
         />
         <Txt quiet>Net carbs leave out fiber. Your target stays the same number either way.</Txt>
+      </Section>
+      <Rule />
+      <Section title="When you ate">
+        <CheckRow
+          label="Show a time for each food"
+          detail="It’s filled in as you log. You can change it on the food’s page."
+          checked={eatenTimes}
+          onChange={(on) => save(({ db }) => changeSettings(db, { eatenTimes: on }))}
+        />
       </Section>
       <Rule />
       <Section title="Food that isn’t in the app’s lists">

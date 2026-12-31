@@ -1,5 +1,6 @@
 import type { Day } from '../lib/dates.ts';
 import type { FoodUnit } from '../lib/portions.ts';
+import { addEntry } from './diary.ts';
 import { type Amount, keepFood, macroColumns, type Macros, newestVersion, partialColumn, sameAmount } from './foods.ts';
 import { moveEntries } from './own-foods.ts';
 import { newId, type Db } from './types.ts';
@@ -27,6 +28,8 @@ export type Recipe = {
   id: string;
   name: string;
   servings: number;
+  /** Logging it logs each of its foods, for what you often have together but don't mix. */
+  isApart: boolean;
   /** What the finished dish weighs, in grams. Null until someone has weighed it. */
   cookedWeight: number | null;
   /** What goes in, added up, with a milliliter as a gram. Null when some of it has no known weight. */
@@ -51,8 +54,8 @@ export function createRecipe(db: Db, name: string): string {
 /** The newest version of a recipe, whichever version `id` is. */
 export function getRecipe(db: Db, id: string): Recipe | null {
   const newest = newestVersion(db, id);
-  const recipe = db.getFirstSync<Omit<Recipe, 'rawWeight' | 'ingredients'>>(
-    `SELECT f.id, f.name, r.servings, r.cooked_weight AS cookedWeight
+  const recipe = db.getFirstSync<Omit<Recipe, 'rawWeight' | 'ingredients' | 'isApart'> & { apart: number }>(
+    `SELECT f.id, f.name, r.servings, r.is_apart AS apart, r.cooked_weight AS cookedWeight
      FROM recipe r JOIN food f ON f.id = r.food_id WHERE f.id = ? AND f.deleted_at IS NULL`,
     newest,
   );
@@ -61,7 +64,8 @@ export function getRecipe(db: Db, id: string): Recipe | null {
     `${ingredientRows} WHERE i.recipe_id = ? GROUP BY i.id ORDER BY i.position`,
     newest,
   );
-  return { ...recipe, ingredients, rawWeight: addWeights(ingredients) };
+  const { apart, ...rest } = recipe;
+  return { ...rest, isApart: apart === 1, ingredients, rawWeight: addWeights(ingredients) };
 }
 
 const ingredientRows = `
@@ -134,8 +138,8 @@ function copyRecipe(db: Db, oldId: string): string {
     oldId,
   );
   db.runSync(
-    `INSERT INTO recipe (food_id, servings, cooked_weight, instructions)
-     SELECT ?, servings, cooked_weight, instructions FROM recipe WHERE food_id = ?`,
+    `INSERT INTO recipe (food_id, servings, cooked_weight, instructions, is_apart)
+     SELECT ?, servings, cooked_weight, instructions, is_apart FROM recipe WHERE food_id = ?`,
     id,
     oldId,
   );
@@ -332,4 +336,43 @@ export function setCookedWeight(db: Db, recipeId: string, grams: number | null, 
 export function renameRecipe(db: Db, recipeId: string, name: string) {
   const id = newestVersion(db, recipeId);
   db.runSync('UPDATE food SET name = ? WHERE id = ? OR replaced_by = ?', name, id, id);
+}
+
+/** Whether logging it logs each of its foods. Then it's always all of it, so there's nothing to divide or weigh. */
+export function setApart(db: Db, recipeId: string, apart: boolean, today: Day) {
+  change(db, recipeId, today, (id) =>
+    db.runSync(
+      `UPDATE recipe SET is_apart = ?1, servings = CASE WHEN ?1 = 1 THEN 1 ELSE servings END,
+              cooked_weight = CASE WHEN ?1 = 1 THEN NULL ELSE cooked_weight END WHERE food_id = ?2`,
+      apart ? 1 : 0,
+      id,
+    ),
+  );
+}
+
+/** Saves foods from the diary under a name, to log them together with one tap. */
+export function saveTogether(db: Db, name: string, entryIds: string[]): string {
+  const id = createRecipe(db, name);
+  db.runSync('UPDATE recipe SET is_apart = 1 WHERE food_id = ?', id);
+  entryIds.forEach((entry, position) =>
+    db.runSync(
+      `INSERT INTO recipe_item (id, recipe_id, food_id, portion_id, quantity, amount, position)
+       SELECT ?, ?, food_id, portion_id, quantity, amount, ? FROM diary_entry WHERE id = ?`,
+      newId(db),
+      id,
+      position,
+      entry,
+    ),
+  );
+  workOut(db, id);
+  return id;
+}
+
+/** Logs foods of a recipe one by one: all of them, or only the ones you picked. Returns the new entries' ids. */
+export function logApart(db: Db, ref: Db, recipeId: string, day: Day, mealId: string, only?: string[]): string[] {
+  return getRecipe(db, recipeId)!
+    .ingredients.filter(({ id }) => only === undefined || only.includes(id))
+    .map(({ foodId, portionId, quantity, amount }) =>
+      addEntry(db, ref, day, mealId, foodId, { portionId, quantity, amount }),
+    );
 }

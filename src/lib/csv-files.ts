@@ -33,7 +33,8 @@ const sources: Record<string, string> = {
 };
 
 /** One row a day, with everything side by side. */
-function daysTable({ from, to, unit, weighIns, food, workouts, notes, targetOn, counting, burned, nutrients }: Logged) {
+function daysTable(logged: Logged) {
+  const { from, to, unit, weighIns, food, workouts, notes, water, targetOn, counting, burned, nutrients } = logged;
   const weights = new Map(weighIns.map(({ day, value, unit: its }) => [day, convertWeight(value, its, unit)]));
   const trend = new Map(
     smooth([...weights].map(([day, value]) => ({ day, value }))).map(({ day, value }) => [day, value]),
@@ -42,12 +43,13 @@ function daysTable({ from, to, unit, weighIns, food, workouts, notes, targetOn, 
   const trained = groupBy(workouts, ({ day }) => day);
   const burns = new Map(burned.map((estimate) => [estimate.day, estimate]));
   const noted = new Map(notes.map(({ day, note }) => [day, note]));
+  const drunk = new Map(water.map(({ day, ml }) => [day, Math.round(ml)]));
   const main = [208, 203, 205, 291, 204]; // calories, protein, carbs, fiber, fat
 
   const rows: (string | number | null)[][] = [
     [
       ...['Date', `Body weight (${unit})`, `Weight trend (${unit})`],
-      ...['Eaten (kcal)', 'Protein (g)', 'Carbs (g)', 'Fiber (g)', 'Fat (g)', 'Counts for averages'],
+      ...['Eaten (kcal)', 'Protein (g)', 'Carbs (g)', 'Fiber (g)', 'Fat (g)', 'Counts for averages', 'Water (ml)'],
       ...['Target (kcal)', 'Target protein (g)', 'Target carbs (g)', 'Target fat (g)'],
       ...['Burned (kcal)', 'Burned at least', 'Burned at most'],
       ...['Workouts', 'Minutes', 'Working sets', `Weight lifted (${unit})`, 'Note'],
@@ -61,11 +63,12 @@ function daysTable({ from, to, unit, weighIns, food, workouts, notes, targetOn, 
     const working = sets.filter(({ type }) => type !== 'warmup');
     const target = targetOn(day);
     const burn = burns.get(day);
-    if (!weights.has(day) && !items && done.length === 0 && !noted.has(day)) continue;
+    if (!weights.has(day) && !items && done.length === 0 && !noted.has(day) && !drunk.has(day)) continue;
     rows.push([
       ...[day, weights.get(day) ?? null, trend.get(day) ?? null],
       ...main.map((code) => totals?.get(code)?.amount ?? null),
       items ? (counting.has(day) ? 'yes' : 'no') : null,
+      drunk.get(day) ?? null,
       ...(target ? [target.kcal, target.protein, target.carbs, target.fat] : [null, null, null, null]),
       ...(burn ? [Math.round(burn.burn), Math.round(burn.low), Math.round(burn.high)] : [null, null, null]),
       done.length,
@@ -88,12 +91,12 @@ function daysTable({ from, to, unit, weighIns, food, workouts, notes, targetOn, 
 function foodTable({ food, nutrients }: Logged) {
   return [
     [
-      ...['Date', 'Time logged', 'Meal', 'Food', 'Brand', 'Portion', 'Amount', 'Unit', 'Source'],
+      ...['Date', 'Time logged', 'Time eaten', 'Meal', 'Food', 'Brand', 'Portion', 'Amount', 'Unit', 'Source'],
       ...nutrients.map(({ name, unit }) => `${name} (${units[unit] ?? unit})`),
       'Has more of',
     ],
     ...food.map((item) => [
-      ...[item.day, clock(new Date(item.at)), item.meal, item.name, item.brand],
+      ...[item.day, clock(new Date(item.at)), item.eatenAt, item.meal, item.name, item.brand],
       amountText(item.portion, item.quantity, item.amount, item.unit),
       ...[item.amount, item.unit, sources[item.source] ?? item.source],
       ...nutrients.map(({ code }) => item.nutrients.get(code)?.amount ?? null),

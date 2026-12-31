@@ -5,15 +5,28 @@ import { StyleSheet, View } from 'react-native';
 import { TextBox } from '@/components/text-box';
 import { Button, Header, Page, Txt } from '@/components/ui';
 import { addMeal, getMeals, renameMeal } from '@/db/meals';
-import { createRecipe, getRecipe, renameRecipe } from '@/db/recipes';
+import { createRecipe, getRecipe, renameRecipe, saveTogether } from '@/db/recipes';
 import { createTemplate, getTemplate, getTemplates, renameTemplate, templateFromWorkout } from '@/db/templates';
 import { getWorkout, renameWorkout } from '@/db/workouts';
 import { goBack } from '@/lib/go-back';
 import { useQuery, useSave } from '@/state/database';
+import { say } from '@/state/toast';
 
-/** What gets the name. `id` is the workout, template, recipe or meal, except for a new one. */
+/**
+ * What gets the name. `id` is the workout, template, recipe or meal, except for a new one. For foods to log
+ * `together`, it's their entries in the diary, with commas in between.
+ */
 type Params = {
-  of: 'new-template' | 'template-from' | 'template' | 'workout' | 'new-recipe' | 'recipe' | 'new-meal' | 'meal';
+  of:
+    | 'new-template'
+    | 'template-from'
+    | 'template'
+    | 'workout'
+    | 'new-recipe'
+    | 'recipe'
+    | 'new-meal'
+    | 'meal'
+    | 'together';
   id?: string;
 };
 
@@ -26,12 +39,14 @@ const words = {
   recipe: { title: 'Rename recipe', button: 'Save' },
   'new-meal': { title: 'New meal', button: 'Add meal' },
   meal: { title: 'Rename meal', button: 'Save' },
+  together: { title: 'Save these foods', button: 'Save' },
 };
 const examples = {
   template: 'Such as Push, Pull or Legs',
   recipe: 'Such as Chili or Overnight oats',
   workout: 'Name',
   meal: 'Such as After training',
+  together: 'Such as Usual breakfast',
 };
 type Kind = keyof typeof examples;
 
@@ -48,6 +63,7 @@ export default function Name() {
         template: () => getTemplate(db, id),
         recipe: () => getRecipe(db, id),
         meal: () => meals.find((meal) => meal.id === id),
+        together: () => null,
       }[kind];
       const others = kind === 'template' ? getTemplates(db) : kind === 'meal' ? meals : [];
       return {
@@ -63,6 +79,12 @@ export default function Name() {
 
   function confirm() {
     if (name === '' || clash) return;
+    if (kind === 'together') {
+      save(({ db }) => saveTogether(db, name, id.split(',')));
+      say(`Saved ${name}. It’s in Food, with your recipes.`);
+      goBack();
+      return;
+    }
     if (of === kind) {
       const rename = { workout: renameWorkout, template: renameTemplate, recipe: renameRecipe, meal: renameMeal }[kind];
       save(({ db }) => rename(db, id, name));
@@ -101,6 +123,7 @@ export default function Name() {
           style={styles.box}
         />
         {clash && <Txt quiet>You already have a {kind} with this name.</Txt>}
+        {kind === 'together' && <Txt quiet>Then you can log them together with one tap.</Txt>}
         <Button label={words[of].button} disabled={name === '' || clash} onPress={confirm} />
       </View>
     </Page>

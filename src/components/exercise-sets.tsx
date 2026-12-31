@@ -28,7 +28,7 @@ import {
   setEffort,
   setRest,
 } from '@/db/sets';
-import { effortChoices } from '@/lib/effort';
+import { effortChoices, hasEffort } from '@/lib/effort';
 import { hintsFor, withHint } from '@/lib/hints';
 import { openPage } from '@/lib/open-page';
 import { barFor, bars, warmUpSets } from '@/lib/plates';
@@ -322,7 +322,7 @@ export function ExerciseSets(props: Props) {
           }}
         />
         <Txt quiet>Warm-ups don’t count towards your totals and records.</Txt>
-        {row?.set.done && settings.effort !== 'off' && (
+        {row?.set.done && hasEffort(settings.effort, exercise.tracking) && (
           <>
             <Txt kind="section" heading>
               {settings.effort === 'left' ? 'Reps you had left' : 'RPE'}

@@ -4,11 +4,23 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ClockField } from '@/components/clock-field';
 import { FoodNutrients } from '@/components/food-nutrients';
 import { MacroRow } from '@/components/macro-row';
 import { NumberBox } from '@/components/number-box';
-import { Big, Button, Choice, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
-import { addTotals, changeEntry, changeFood, getEntry, lastAmount, removeEntry, restoreEntry } from '@/db/diary';
+import { Sheet } from '@/components/sheet';
+import { Big, Button, Choice, Header, IconButton, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Weekdays } from '@/components/weekdays';
+import {
+  addTotals,
+  changeEntry,
+  changeFood,
+  getEntry,
+  lastAmount,
+  removeEntry,
+  restoreEntry,
+  setEatenAt,
+} from '@/db/diary';
 import { type Food, getFood, isFavorite, newestVersion, scaleMacros, setFavorite, usdaName, waysOf } from '@/db/foods';
 import { getMeals, later } from '@/db/meals';
 import { getNetCarbs } from '@/db/profile';
@@ -20,7 +32,9 @@ import {
   removeIngredient,
   restoreIngredient,
 } from '@/db/recipes';
+import { repeatLike, repeatOf, setWeekdays as changeWeekdays, startRepeat, stopRepeat } from '@/db/repeats';
 import type { Db } from '@/db/types';
+import { fromClock, fromTime, minutesOf, toClock, toTime } from '@/lib/clock';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { misfitText } from '@/lib/label';
@@ -28,9 +42,11 @@ import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { type FoodUnit, stepQuantity, usualPortion } from '@/lib/portions';
 import { capital } from '@/lib/text';
+import { weekdaysText } from '@/lib/weekdays';
 import { useQuery, useSave } from '@/state/database';
 import { useLogFood, useWhere } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
+import { useFirstWeekday, useSettings } from '@/state/settings';
 import { say } from '@/state/toast';
 import { gutter, useTheme } from '@/theme';
 
@@ -95,17 +111,28 @@ function Amount(params: Params & { foodId: string }) {
         start: weighed ?? chosen ?? last ?? { portionId: portion?.id ?? null, quantity: portion ? 1 : 100 },
         // Raw or cooked, for food that weighs something else once it's cooked.
         both: itemId === undefined ? waysOf(ref, foodId) : null,
+        eatenAt: entry?.eatenAt ?? null,
+        repeat: entryId === undefined ? null : repeatOf(db, entryId),
       };
     },
     [foodId, entryId, itemId, recipeId, weight, asked],
   );
   // Keep what it opened with. Otherwise removing an entry would blank this page on its way out.
-  const [{ food, official, meal: firstMeal, meals, recipe, net, start, both }] = useState(loaded);
+  const [{ food, official, meal: firstMeal, meals, recipe, net, start, both, eatenAt, repeat }] = useState(loaded);
+  const { eatenTimes } = useSettings();
+  const weekStart = useFirstWeekday();
 
   const [portionId, setPortionId] = useState(start.portionId);
   const [quantity, setQuantity] = useState<number | null>(start.quantity);
   const [mealId, setMealId] = useState(firstMeal);
   const isNew = entryId === undefined && itemId === undefined;
+  const hasMeal = recipeId === undefined && itemId === undefined;
+  /** New food gets the time it is now, if times are shown at all. On another day, nobody knows. */
+  const [clock, setClock] = useState(() =>
+    toClock(eatenAt ? fromTime(eatenAt) : isNew && target.isToday ? minutesOf(new Date()) : null),
+  );
+  const [weekdays, setWeekdays] = useState<number[]>(repeat?.weekdays ?? []);
+  const [asking, setAsking] = useState<'repeat' | 'always' | null>(null);
   const hasStar = useQuery(({ db }) => isFavorite(db, foodId), [foodId]);
 
   if (!food) {
@@ -132,17 +159,29 @@ function Amount(params: Params & { foodId: string }) {
     router.setParams({ food: id, weight: byWeight && quantity ? String(quantity) : undefined });
   }
 
-  function confirm() {
+  /** `always` also changes how it repeats from now on. That's asked when it isn't clear. */
+  function confirm(always?: boolean) {
     if (!quantity) return;
     const chosen = { portionId, quantity, amount };
+    const minutes = eatenTimes ? fromClock(clock) : null;
+    const time = minutes === null ? null : toTime(minutes);
+    const changed =
+      repeat && (repeat.portionId !== portionId || repeat.quantity !== quantity || repeat.mealId !== mealId);
+    if (changed && weekdays.length > 0 && always === undefined) return setAsking('always');
     if (isNew && recipeId === undefined) {
-      logFood({ id: foodId, name: food!.name }, chosen, mealId);
+      const [entry] = logFood({ id: foodId, name: food!.name }, chosen, mealId, time);
+      if (weekdays.length > 0) save(({ db }) => startRepeat(db, entry!, weekdays, today()));
       target.countLogged();
     } else {
       save(({ db, ref }) => {
         if (entryId !== undefined) {
           if (getEntry(db, entryId)?.foodId !== foodId) changeFood(db, ref, entryId, foodId);
           changeEntry(db, entryId, mealId, chosen);
+          if (eatenTimes) setEatenAt(db, entryId, time);
+          if (!repeat && weekdays.length > 0) startRepeat(db, entryId, weekdays, today());
+          if (repeat && weekdays.length === 0) stopRepeat(db, repeat.id);
+          if (repeat && weekdays.length > 0) changeWeekdays(db, repeat.id, weekdays);
+          if (repeat && always) repeatLike(db, repeat.id, entryId);
         } else if (itemId !== undefined) changeIngredient(db, itemId, chosen, today());
         else addIngredient(db, ref, recipeId!, foodId, chosen, today());
       });
@@ -168,7 +207,6 @@ function Amount(params: Params & { foodId: string }) {
   }
 
   const button = !isNew ? 'Save changes' : `Add to ${recipe ?? where(meals.find(({ id }) => id === mealId))}`;
-  const hasMeal = recipe === null && itemId === undefined;
   const mealChoice = hasMeal && (
     <>
       <Txt kind="section" heading style={styles.heading}>
@@ -227,7 +265,7 @@ function Amount(params: Params & { foodId: string }) {
           </View>
         </View>
         <MacroRow totals={addTotals([macros], net)} net={net} />
-        <Button label={button} disabled={!quantity} onPress={confirm} />
+        <Button label={button} disabled={!quantity} onPress={() => confirm()} />
       </View>
       <Rule />
 
@@ -238,6 +276,18 @@ function Amount(params: Params & { foodId: string }) {
         {!isNew && firstMeal === later.id && mealChoice}
         <Portions food={food} chosen={portionId} onChoose={choosePortion} />
         {(isNew || firstMeal !== later.id) && mealChoice}
+        {hasMeal && eatenTimes && (
+          <View style={styles.time}>
+            <ClockField label="Time" spoken="Time in hours and minutes" value={clock} onChange={setClock} />
+          </View>
+        )}
+        {hasMeal && (
+          <View style={styles.repeat}>
+            <Rule />
+            <LinkRow label="Repeat" detail={weekdaysText(weekdays, weekStart)} onPress={() => setAsking('repeat')} />
+            <Rule />
+          </View>
+        )}
         <FoodNutrients id={foodId} amount={amount} day={target.day} />
         <Origin food={food} official={official} isEarlier={!target.isToday} />
         {!isNew && (
@@ -251,6 +301,27 @@ function Amount(params: Params & { foodId: string }) {
           </View>
         )}
       </ScrollView>
+      <Sheet
+        open={asking === 'repeat'}
+        onClose={() => setAsking(null)}
+        title="Repeat it on"
+        text="From tomorrow on, it’s in your diary by itself on these days. You can still change or remove it there.">
+        <Weekdays chosen={weekdays} onChange={setWeekdays} />
+        <Button
+          look="outlined"
+          label={weekdays.length === 7 ? 'Never' : 'Every day'}
+          onPress={() => setWeekdays(weekdays.length === 7 ? [] : [0, 1, 2, 3, 4, 5, 6])}
+        />
+        <Button label="Done" onPress={() => setAsking(null)} />
+      </Sheet>
+      <Sheet
+        open={asking === 'always'}
+        onClose={() => setAsking(null)}
+        title="Every time from now on?"
+        text={`${food.name} repeats. This can change just this day, or the next ones too.`}>
+        <Button label="From now on" onPress={() => confirm(true)} />
+        <Button look="outlined" label="Just this day" onPress={() => confirm(false)} />
+      </Sheet>
     </Page>
   );
 }
@@ -360,6 +431,8 @@ const styles = StyleSheet.create({
   portion: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
+  time: { paddingTop: 16 },
+  repeat: { paddingTop: 18 },
   origin: { gap: 10, paddingTop: 24 },
   remove: { marginTop: 28 },
   pressed: { opacity: 0.6 },

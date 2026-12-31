@@ -12,6 +12,7 @@ import { openPage } from '@/lib/open-page';
 import { showRest } from '@/lib/rest';
 import { type Settings, themeNames } from '@/lib/settings';
 import { capital, withAnd } from '@/lib/text';
+import { partNames, partsOf } from '@/lib/today-parts';
 import { showHeight, type Units } from '@/lib/units';
 import { useQuery } from '@/state/database';
 import { useSettings } from '@/state/settings';
@@ -45,6 +46,17 @@ export default function SettingsPage() {
       label: 'Daily targets',
       detail: targets ? `${showNumber(targets.kcal)} kcal` : 'Not set',
       to: '/targets',
+    },
+    {
+      icon: 'today-outline',
+      label: 'Today',
+      detail:
+        capital(
+          partsOf(own.todayParts)
+            .map((part) => partNames[part].toLowerCase())
+            .join(', '),
+        ) || 'Only calories and macros',
+      to: '/settings/today',
     },
     {
       icon: 'barbell-outline',

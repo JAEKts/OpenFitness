@@ -121,14 +121,15 @@ export function Button({ label, icon, look = 'filled', disabled, ...props }: But
 
 type IconButtonProps = Omit<PressableProps, 'children' | 'style'> & { label: string; icon: IconName; color?: string };
 
-export function IconButton({ label, icon, color, ...props }: IconButtonProps) {
+export function IconButton({ label, icon, color, disabled, ...props }: IconButtonProps) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       {...props}
-      style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.5 : 1 }]}>
+      style={({ pressed }) => [styles.iconButton, { opacity: disabled ? 0.3 : pressed ? 0.5 : 1 }]}>
       <Ionicons name={icon} size={24} color={color ?? theme.ink} />
     </Pressable>
   );
@@ -179,10 +180,17 @@ export function Segments<T extends string>({
 }) {
   const theme = useTheme();
   const row = useRef<ScrollViewInstance>(null);
-  const lefts = useRef(new Map<T, number>());
-  /** Brings a tab into sight, with a bit of the one before it. */
-  const showTab = (tab: T, animated: boolean) =>
-    row.current?.scrollTo({ x: Math.max(0, (lefts.current.get(tab) ?? 0) - 56), animated });
+  const tabs = useRef(new Map<T, { x: number; width: number }>());
+  const seen = useRef({ x: 0, width: 0 });
+  /** Scrolls just far enough to show all of a tab, and a bit of the one next to it. */
+  const showTab = (tab: T, animated: boolean) => {
+    const place = tabs.current.get(tab);
+    const { x, width } = seen.current;
+    if (!place || width === 0) return;
+    const end = place.x + place.width;
+    if (place.x < x) row.current?.scrollTo({ x: Math.max(0, place.x - 40), animated });
+    else if (end > x + width) row.current?.scrollTo({ x: end - width + 40, animated });
+  };
   return (
     // It scrolls sideways when large letters or a narrow phone leave too little room.
     <ScrollView
@@ -191,6 +199,14 @@ export function Segments<T extends string>({
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       accessibilityRole="tablist"
+      scrollEventThrottle={16}
+      onScroll={({ nativeEvent }) => {
+        seen.current.x = nativeEvent.contentOffset.x;
+      }}
+      onLayout={({ nativeEvent }) => {
+        seen.current.width = nativeEvent.layout.width;
+        showTab(value, false);
+      }}
       style={[styles.segments, { borderColor: theme.line }]}
       contentContainerStyle={styles.segmentRow}>
       {options.map((option) => {
@@ -201,7 +217,7 @@ export function Segments<T extends string>({
             accessibilityRole="tab"
             aria-selected={chosen}
             onLayout={({ nativeEvent }) => {
-              lefts.current.set(option.value, nativeEvent.layout.x);
+              tabs.current.set(option.value, nativeEvent.layout);
               if (chosen) showTab(option.value, false);
             }}
             onPress={() => {

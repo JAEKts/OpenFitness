@@ -546,4 +546,41 @@ INSERT INTO nutrient (id, tag, name, unit, category, position) VALUES
 ALTER TABLE exercise ADD COLUMN note TEXT;
 ALTER TABLE exercise ADD COLUMN bar_kg REAL CHECK (bar_kg > 0); -- null = the usual one for its equipment
 `,
+  /* 10: recipes that log each food by itself, foods that log themselves, water, and the time you ate */ `
+ALTER TABLE recipe ADD COLUMN is_apart INTEGER NOT NULL DEFAULT 0 CHECK (is_apart IN (0,1));
+
+CREATE TABLE repeat_food (
+  id         TEXT PRIMARY KEY,
+  meal_id    TEXT NOT NULL REFERENCES meal(id),
+  food_id    TEXT NOT NULL REFERENCES food(id),
+  portion_id TEXT REFERENCES food_portion(id),
+  quantity   REAL NOT NULL CHECK (quantity > 0),
+  amount     REAL NOT NULL CHECK (amount > 0),
+  eaten_at   TEXT CHECK (eaten_at GLOB '[0-2][0-9]:[0-5][0-9]'),
+  weekdays   INTEGER NOT NULL CHECK (weekdays BETWEEN 1 AND 127), -- a bit for each day, the lowest for Sunday
+  filled_to  TEXT NOT NULL,                 -- the latest day that has been seen to, whether it was one of those or not
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at TEXT
+) STRICT;
+CREATE TRIGGER repeat_food_touch AFTER UPDATE ON repeat_food WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE repeat_food SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
+ALTER TABLE diary_entry ADD COLUMN repeat_id TEXT REFERENCES repeat_food(id); -- what logged it, if you didn't
+CREATE UNIQUE INDEX diary_entry_one_repeat_a_day ON diary_entry(repeat_id, log_date) WHERE repeat_id IS NOT NULL;
+
+-- By the clock where you were, such as 18:30. Null when you didn't say.
+ALTER TABLE diary_entry ADD COLUMN eaten_at TEXT CHECK (eaten_at GLOB '[0-2][0-9]:[0-5][0-9]');
+
+CREATE TABLE water (
+  id         TEXT PRIMARY KEY,
+  log_date   TEXT NOT NULL CHECK (log_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  ml         REAL NOT NULL CHECK (ml > 0),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at TEXT
+) STRICT;
+CREATE INDEX water_date ON water(log_date);
+CREATE TRIGGER water_touch AFTER UPDATE ON water WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE water SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
+`,
 ];

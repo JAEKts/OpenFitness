@@ -1,5 +1,5 @@
 import { addDays, type Day } from '../lib/dates.ts';
-import { amountText, type FoodUnit } from '../lib/portions.ts';
+import { amountText, foodsText, type FoodUnit } from '../lib/portions.ts';
 import { plain, stem } from '../lib/text.ts';
 import { later } from './meals.ts';
 import type { Db } from './types.ts';
@@ -55,6 +55,8 @@ export type FoodResult = {
   per: string;
   /** How much that is, for food you've had before or typed in, so one tap can log it. */
   usual?: Amount;
+  /** A recipe that logs its foods one by one. */
+  isApart?: boolean;
   /** Its barcode, or its number at Open Food Facts when it has none. */
   code?: string | null;
 };
@@ -96,6 +98,8 @@ export function foodCount(ref: Db): number {
 
 type OwnRow = {
   id: string;
+  /** For a recipe that logs its foods one by one, how many those are. */
+  apart: number | null;
   kind: FoodKind;
   source: string;
   name: string;
@@ -125,12 +129,21 @@ const rowsWith = (had = 'TRUE') => `
     FROM diary_entry d JOIN food old ON old.id = d.food_id
     WHERE d.deleted_at IS NULL AND ${had} GROUP BY 1)
   SELECT f.id, f.kind, f.source, f.name, f.brand, coalesce(f.barcode, f.source_ref) AS code, f.basis_unit AS unit,
+         (SELECT count(i.id) FROM recipe r LEFT JOIN recipe_item i ON i.recipe_id = r.food_id
+          WHERE r.food_id = f.id AND r.is_apart = 1 GROUP BY r.food_id) AS apart,
          (SELECT per_100 FROM food_nutrient WHERE food_id = f.id AND nutrient_id = 208) AS per100,
          p.id AS firstId, p.name AS first, p.amount AS size, last.lastFood, last.portionId, last.quantity, last.amount
   FROM food f
   LEFT JOIN food_portion p ON p.food_id = f.id AND p.position = 0
   LEFT JOIN last ON last.id = f.id`;
 const ownRows = rowsWith();
+
+const ownKinds: Record<FoodKind, string | null> = {
+  recipe: 'Recipe',
+  custom: 'Your own food',
+  generic: null,
+  branded: null,
+};
 
 /** A food goes by what you had last time, or by one of its first portion, or by 100 g. */
 function toResult(db: Db, row: OwnRow): FoodResult {
@@ -149,11 +162,15 @@ function toResult(db: Db, row: OwnRow): FoodResult {
   return {
     id,
     name,
-    detail: brand ?? (kind === 'recipe' ? 'Recipe' : kind === 'custom' ? 'Your own food' : null),
+    detail: brand ?? (row.apart !== null ? 'Saved together' : ownKinds[kind]),
     source: source === 'open_food_facts' ? 'Open Food Facts' : source !== 'user' ? 'USDA' : brand && 'your own food',
     kcal: per100 === null ? null : (per100 * usual.amount) / 100,
-    per: amountText(usual.portionId === null ? null : portion, usual.quantity, usual.amount, unit),
+    per:
+      row.apart !== null
+        ? foodsText(row.apart)
+        : amountText(usual.portionId === null ? null : portion, usual.quantity, usual.amount, unit),
     usual,
+    isApart: row.apart !== null,
     code,
   };
 }

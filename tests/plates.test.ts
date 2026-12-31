@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { effortChoices, showEffort, speakEffort } from '../src/lib/effort.ts';
+import { effortChoices, hasEffort, showEffort, speakEffort } from '../src/lib/effort.ts';
 import { barFor, gymPlates, listPlates, platesFor, warmUpSets } from '../src/lib/plates.ts';
 import { mix } from '../src/lib/palette.ts';
 import { clipPaths, crossedPath, farEdgePath, filledPath } from '../src/lib/paths.ts';
@@ -75,6 +75,9 @@ test('effort reads as RPE or as reps left', () => {
     effortChoices.left.map(({ label }) => label),
     ['0', '1', '2', '3', '4+'],
   );
+  assert.ok(hasEffort('left', 'weight_reps') && hasEffort('rpe', 'duration'));
+  assert.ok(!hasEffort('left', 'duration'), 'a plank has no reps');
+  assert.ok(!hasEffort('off', 'weight_reps'));
 });
 
 test('a plate fills up from the bottom, inside its round corners', () => {

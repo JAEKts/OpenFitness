@@ -111,15 +111,18 @@ test('a database from before packaged food keeps everything in it', () => {
       VALUES ('e1', '2026-12-20', 'lunch', 'fdc:1', 'fdc:1:0', 2, 316, '2026-12-20T18:00:00.000Z');`);
   const everything = () =>
     ['food', 'food_portion', 'food_nutrient', 'diary_entry'].map((table) => db.getAllSync(`SELECT * FROM ${table}`));
-  const [foods, ...others] = everything();
+  const [foods, portions, nutrients, entries] = everything();
 
   setUp(db, ref, 'kg');
-  const [foodsNow, ...othersNow] = everything();
-  assert.deepEqual(
-    foodsNow,
-    foods!.map((food) => ({ ...(food as object), source_year: null })),
-  );
-  assert.deepEqual(othersNow, others);
+  // The same as before, next to what's new since.
+  const withNew = (rows: unknown[] | undefined, added: object) =>
+    rows!.map((row) => ({ ...(row as object), ...added }));
+  assert.deepEqual(everything(), [
+    withNew(foods, { source_year: null }),
+    portions,
+    nutrients,
+    withNew(entries, { repeat_id: null, eaten_at: null }),
+  ]);
   assert.deepEqual(db.getAllSync('PRAGMA foreign_key_check'), []);
   assert.equal(
     db.getFirstSync<{ foreign_keys: number }>('PRAGMA foreign_keys')!.foreign_keys,

@@ -12,6 +12,7 @@ import { type About, getAbout, getUnits } from './profile.ts';
 import { targetHistory, type Targets } from './targets.ts';
 import { dayTargets, getTrainingPlan } from './training-plan.ts';
 import { type Db, newId } from './types.ts';
+import { waterByDay } from './water.ts';
 
 export type Nutrient = { code: number; name: string; unit: string };
 /** How much of a nutrient. `partial` means there's more, because a food or an ingredient doesn't say. */
@@ -20,6 +21,8 @@ export type EatenFood = {
   id: string;
   day: Day;
   at: string;
+  /** When it was eaten, as "18:30", if they said so. */
+  eatenAt: string | null;
   meal: string;
   name: string;
   brand: string | null;
@@ -70,6 +73,7 @@ export type Logged = {
   nutrients: Nutrient[];
   workouts: DoneWorkout[];
   notes: { day: Day; note: string }[];
+  water: { day: Day; ml: number }[];
   /** The goals and targets you had in that time, oldest first. */
   goals: (Goal & { id: string; from: Day; until: Day | null })[];
   targets: (Targets & { from: Day })[];
@@ -128,6 +132,7 @@ export function getLogged(db: Db, from: Day, to: Day, now: Day = today()): Logge
       from,
       to,
     ),
+    water: waterByDay(db, from, to),
     goals: db.getAllSync(
       `SELECT id, kind, rate_pct_week AS rate, starts_on AS "from", ends_on AS until FROM goal
        WHERE deleted_at IS NULL AND starts_on <= ? AND coalesce(ends_on, ?) >= ? ORDER BY starts_on, created_at`,
@@ -151,7 +156,7 @@ export function getLogged(db: Db, from: Day, to: Day, now: Day = today()): Logge
 
 function eaten(db: Db, from: Day, to: Day): Pick<Logged, 'food' | 'nutrients'> {
   const rows = db.getAllSync<Omit<EatenFood, 'nutrients'> & { foodId: string }>(
-    `SELECT d.id, d.log_date AS day, d.logged_at AS at, m.name AS meal, d.food_id AS foodId, f.name, f.brand, f.source,
+    `SELECT d.id, d.log_date AS day, d.logged_at AS at, d.eaten_at AS eatenAt, m.name AS meal, d.food_id AS foodId, f.name, f.brand, f.source,
             p.name AS portion, d.quantity, d.amount, f.basis_unit AS unit
      FROM diary_entry d
      JOIN food f ON f.id = d.food_id

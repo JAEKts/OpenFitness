@@ -36,6 +36,8 @@ export const choices = {
   hideInRecents: [false, true],
   /** How often the app saves a copy of everything by itself. */
   copies: ['off', 'day', 'week'],
+  /** Shows when you ate something, and fills in the time for you. */
+  eatenTimes: [false, true],
 } as const;
 
 type Choices = { [K in keyof typeof choices]: (typeof choices)[K][number] };
@@ -48,6 +50,11 @@ export type Settings = Choices & {
   /** The plates you have, such as "45,25,10". Null for the ones that most gyms have. */
   platesLb: string | null;
   platesKg: string | null;
+  /** What Today shows under the calories, in order: see src/lib/today-parts.ts. */
+  todayParts: string | null;
+  /** How much to drink in a day, and what one press of plus adds, in milliliters. Null for the usual. */
+  waterGoal: string | null;
+  waterGlass: string | null;
 };
 
 export const themeNames: Record<Settings['theme'], string> = {
@@ -64,6 +71,9 @@ export const defaults: Settings = {
   onToday: null,
   platesLb: null,
   platesKg: null,
+  todayParts: null,
+  waterGoal: null,
+  waterGlass: null,
 };
 
 /** Reads what was saved, leaving out what this version of the app doesn't know. */

@@ -5,12 +5,12 @@ import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-nativ
 import { MacroRow } from '@/components/macro-row';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
-import { Big, Button, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
+import { Big, Button, CheckRow, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
 import { addTotals } from '@/db/diary';
 import { getFood, scaleMacros } from '@/db/foods';
 import { removeFood } from '@/db/own-foods';
 import { getNetCarbs } from '@/db/profile';
-import { getRecipe, type Ingredient, setCookedWeight, setServings } from '@/db/recipes';
+import { getRecipe, type Ingredient, setApart, setCookedWeight, setServings } from '@/db/recipes';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { showNumber } from '@/lib/numbers';
@@ -41,7 +41,7 @@ export default function RecipePage() {
     );
   }
 
-  const { ingredients, servings, cookedWeight, rawWeight } = recipe;
+  const { ingredients, servings, cookedWeight, rawWeight, isApart } = recipe;
   const serving = food.portions[0]!;
   const macros = scaleMacros(food.per100, serving.amount);
   const totals = addTotals([macros], net);
@@ -65,7 +65,11 @@ export default function RecipePage() {
               {macros.kcal === null ? '–' : showNumber(macros.kcal)}
               {totals.kcal.atLeast && '+'}
             </Big>
-            <Txt quiet>kcal in a serving{food.unit === 'g' && ` of ${weight(serving.amount)}`}</Txt>
+            <Txt quiet>
+              {isApart
+                ? 'kcal together'
+                : `kcal in a serving${food.unit === 'g' ? ` of ${weight(serving.amount)}` : ''}`}
+            </Txt>
           </View>
           <MacroRow totals={totals} net={net} />
         </>
@@ -77,13 +81,26 @@ export default function RecipePage() {
         ))}
         <Button
           icon="add"
-          label="Add an ingredient"
+          label={isApart ? 'Add a food' : 'Add an ingredient'}
           look={ingredients.length === 0 ? 'filled' : 'outlined'}
           onPress={() => openPage({ pathname: '/add-ingredient', params: { recipe: recipe.id } })}
         />
       </View>
 
-      {ingredients.length > 0 && (
+      <Rule />
+      <CheckRow
+        label="Log each food by itself"
+        detail="For what you often have together, but don’t mix into one dish"
+        checked={isApart}
+        onChange={(on) => save(({ db }) => setApart(db, id, on, today()))}
+      />
+      {ingredients.length > 0 && isApart && (
+        <Button
+          label="Log these foods"
+          onPress={() => openPage({ pathname: '/pick-foods', params: { recipe: recipe.id } })}
+        />
+      )}
+      {ingredients.length > 0 && !isApart && (
         <>
           <Rule />
           <View style={styles.section}>

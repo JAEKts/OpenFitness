@@ -1,13 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
 import { CheckRow, Txt } from '@/components/ui';
+import { Weekdays } from '@/components/weekdays';
 import type { Targets } from '@/db/targets';
 import { showNumber } from '@/lib/numbers';
 import { isTooMuch, targetsFor, type TrainingPlan } from '@/lib/training-days';
-import { weekdayName, weekFrom } from '@/lib/weekdays';
-import { useFirstWeekday } from '@/state/settings';
-import { useTheme } from '@/theme';
 
 /** Whether a plan can be saved: at least one training day and one rest day, and enough left to eat. */
 export const planFits = (plan: TrainingPlan, kcal: number): boolean =>
@@ -25,16 +23,7 @@ type Props = {
 
 /** More to eat on the days you train, taken from the days you don't. */
 export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChange }: Props) {
-  const theme = useTheme();
-  const week = weekFrom(useFirstWeekday());
   const { weekdays, extra } = plan;
-  const toggle = (weekday: number) =>
-    onChange({
-      ...plan,
-      weekdays: weekdays.includes(weekday)
-        ? weekdays.filter((other) => other !== weekday)
-        : [...weekdays, weekday].sort(),
-    });
   const [training, rest] = [true, false].map((trains) => targetsFor(targets, plan, trains));
   const describe = (day: Targets) => `${showNumber(day.kcal)} kcal, ${showNumber(day.carbs)} g ${carbsName}`;
 
@@ -48,30 +37,7 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
       />
       {isOn && (
         <>
-          <View style={styles.week}>
-            {week.map((weekday) => {
-              const chosen = weekdays.includes(weekday);
-              return (
-                <Pressable
-                  key={weekday}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={weekdayName(weekday, 'long')}
-                  aria-checked={chosen}
-                  onPress={() => toggle(weekday)}
-                  style={[
-                    styles.day,
-                    { borderColor: chosen ? theme.ink : theme.edge },
-                    chosen && { backgroundColor: theme.ink },
-                  ]}>
-                  <Text
-                    maxFontSizeMultiplier={1.2}
-                    style={[styles.letter, { color: chosen ? theme.ground : theme.ink }]}>
-                    {weekdayName(weekday, 'narrow')}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Weekdays chosen={weekdays} onChange={(next) => onChange({ ...plan, weekdays: next })} />
           <View style={styles.line}>
             <Txt style={styles.grow}>Extra on training days</Txt>
             <NumberBox
@@ -100,9 +66,6 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
 
 const styles = StyleSheet.create({
   section: { gap: 12, paddingVertical: 20 },
-  week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, height: 48, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  letter: { fontSize: 16, fontWeight: '700' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   grow: { flex: 1 },
   box: { width: 88 },

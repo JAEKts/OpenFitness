@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePickedBarHeight } from '@/components/picked-bar';
 import { Txt } from '@/components/ui';
 import { useWorkoutBar, workoutBarHeight } from '@/components/workout-bar';
 import { useRestBarHeight } from '@/state/rest';
@@ -19,10 +20,15 @@ function usePlace() {
   const { bottom } = useSafeAreaInsets();
   const hasWorkoutBar = useWorkoutBar() !== null;
   const restBar = useRestBarHeight();
+  const pickedBar = usePickedBarHeight();
   const tabs = tabBarHeight(useZoom());
   const isOnTabs = segments[0] === '(tabs)';
-  const taken = isOnTabs ? tabs + (hasWorkoutBar ? workoutBarHeight : 0) : segments[0] === 'workout' ? restBar : 0;
   const isToday = isOnTabs && segments.length === 1;
+  const taken = isOnTabs
+    ? tabs + (hasWorkoutBar ? workoutBarHeight : 0) + (isToday ? pickedBar : 0)
+    : segments[0] === 'workout'
+      ? restBar
+      : 0;
   // The keyboard covers all of that.
   const above = useIsTyping() ? 0 : bottom + taken;
   return { marginBottom: above + 16, paddingRight: gutter + (isToday ? 56 + 12 : 0) };

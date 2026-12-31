@@ -46,6 +46,7 @@ A copy has no password. Keep it somewhere only you can open.
 | Weight trend | The same without most of the daily swings |
 | Eaten, Protein, Carbs, Fiber, Fat | The day's total |
 | Counts for averages | "no" for today, and for days so far from your usual that something is probably missing |
+| Water | What you drank, if you keep track of it |
 | Target, Target protein, Target carbs, Target fat | What you aimed for that day, training days included |
 | Burned, Burned at least, Burned at most | What the app thinks you burn a day, and its likely range |
 | Workouts, Minutes | How many you finished, and how long they took together |

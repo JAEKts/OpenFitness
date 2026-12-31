@@ -1,7 +1,16 @@
 import type { Day, Month } from '../lib/dates.ts';
 import type { FoodUnit } from '../lib/portions.ts';
-import { type Amount, keepFood, macroCodes, macroColumns, type Macros, partialColumn, sameAmount } from './foods.ts';
-import { later, openLater } from './meals.ts';
+import {
+  type Amount,
+  keepFood,
+  macroCodes,
+  macroColumns,
+  type Macros,
+  newestVersion,
+  partialColumn,
+  sameAmount,
+} from './foods.ts';
+import { getMeals, later, openLater } from './meals.ts';
 import { newId, now, type Db } from './types.ts';
 
 export type Entry = Macros & {
@@ -17,11 +26,17 @@ export type Entry = Macros & {
   amount: number;
   unit: FoodUnit;
   loggedAt: string;
+  /** By the clock, such as "18:30". Null when you didn't say. */
+  eatenAt: string | null;
+  /** It logged itself, or it's the one that the others come from. */
+  repeats: 0 | 1;
 };
 
 const entryColumns = `
   SELECT d.id, d.meal_id AS mealId, d.food_id AS foodId, f.name, f.brand, f.basis_unit AS unit,
          d.portion_id AS portionId, p.name AS portion, d.quantity, d.amount, d.logged_at AS loggedAt,
+         d.eaten_at AS eatenAt,
+         EXISTS (SELECT 1 FROM repeat_food r WHERE r.id = d.repeat_id AND r.deleted_at IS NULL) AS repeats,
          ${macroColumns('n', 'd.amount / 100')}, ${partialColumn('n')}
   FROM diary_entry d
   JOIN food f ON f.id = d.food_id
@@ -81,6 +96,13 @@ export const daysWithFood = (db: Db, month: Month): Day[] =>
     )
     .map(({ day }) => day);
 
+/** The latest day before this one that has food on it. */
+export const lastDayWithFood = (db: Db, before: Day): Day | null =>
+  db.getFirstSync<{ day: Day | null }>(
+    'SELECT max(log_date) AS day FROM diary_entry WHERE log_date < ? AND deleted_at IS NULL',
+    before,
+  )!.day;
+
 /** Returns the new entry's id. */
 export function addEntry(db: Db, ref: Db, day: Day, mealId: string, foodId: string, amount: Amount): string {
   keepFood(db, ref, foodId);
@@ -130,4 +152,52 @@ export function removeEntry(db: Db, id: string) {
 /** Takes that back. */
 export function restoreEntry(db: Db, id: string) {
   db.runSync('UPDATE diary_entry SET deleted_at = NULL WHERE id = ?', id);
+}
+
+/** When you ate it, as "18:30". */
+export function setEatenAt(db: Db, id: string, time: string | null) {
+  db.runSync('UPDATE diary_entry SET eaten_at = ? WHERE id = ?', time, id);
+}
+
+/** Puts entries on another day, in another meal, or both. Returns where they were, for `putBack`. */
+export function moveAll(db: Db, ids: string[], { day, mealId }: { day?: Day; mealId?: string }): Place[] {
+  if (mealId === later.id) openLater(db);
+  return ids.map((id) => {
+    const before = db.getFirstSync<Place>(
+      'SELECT id, log_date AS day, meal_id AS mealId FROM diary_entry WHERE id = ?',
+      id,
+    )!;
+    // On another day, it isn't the one that logged itself there anymore.
+    db.runSync(
+      `UPDATE diary_entry SET repeat_id = CASE WHEN log_date = ?2 THEN repeat_id END, log_date = ?2, meal_id = ?3
+       WHERE id = ?1`,
+      id,
+      day ?? before.day,
+      mealId ?? before.mealId,
+    );
+    return before;
+  });
+}
+
+type Place = { id: string; day: Day; mealId: string };
+export function putBack(db: Db, places: Place[]) {
+  for (const { id, day, mealId } of places) {
+    db.runSync('UPDATE diary_entry SET log_date = ?, meal_id = ? WHERE id = ?', day, mealId, id);
+  }
+}
+
+/**
+ * Logs entries once more on another day, each in its own meal unless you say which one. If a food was changed since,
+ * it's the new version of it. Returns the new entries' ids.
+ */
+export function copyEntries(db: Db, ref: Db, ids: string[], day: Day, mealId?: string): string[] {
+  const meals = new Set(getMeals(db).map((meal) => meal.id));
+  return ids.flatMap((id) => {
+    const entry = getEntry(db, id);
+    if (!entry) return [];
+    const food = newestVersion(db, entry.foodId);
+    const amount = sameAmount(db, entry, entry.foodId, food) ?? entry;
+    const meal = mealId ?? (meals.has(entry.mealId) ? entry.mealId : later.id);
+    return [addEntry(db, ref, day, meal, amount === entry ? entry.foodId : food, amount)];
+  });
 }

@@ -39,6 +39,7 @@
 - Your own foods and recipes
 - Calorie and macro targets for training and rest days
 - Vitamins, minerals and fats against what you need
+- Copied meals, foods that repeat, and water
 
 <p align="center">
   <picture>

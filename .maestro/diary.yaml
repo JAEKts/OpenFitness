@@ -1,0 +1,101 @@
+# Several foods at once: picked on Today and copied, saved to log together, and brought over from another day. Then a
+# food that repeats, water, the time of a meal, and another order for Today.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+
+# Hold one food, tap another, and copy both to dinner
+- scrollUntilVisible:
+    element: Trail mix, .*
+    centerElement: true
+- longPressOn: Trail mix, .*
+- assertVisible: 1 food
+- takeScreenshot: 131-picking
+- tapOn: Lunch, .*
+- assertVisible: '[2-9] foods'
+- tapOn: Copy to another day or meal
+- tapOn: Dinner
+- takeScreenshot: 132-copy
+- tapOn: Copy
+- assertVisible: 'Copied [2-9] foods to dinner, today'
+- extendedWaitUntil:
+    notVisible: Undo # until then it can be in front of the food to hold
+    timeout: 15000
+
+# Save the same foods, to log them together
+- scrollUntilVisible:
+    element: Breakfast, .*
+    direction: UP
+    centerElement: true
+- longPressOn:
+    text: Trail mix, .*
+    index: 0
+- tapOn: Save them, to log them together
+- inputText: Usual snack
+- tapOn: Save
+- tapOn: Food(, tab.*)?
+- tapOn: Recipes
+- assertVisible: Usual snack, Saved together, 1 food, .*
+- tapOn: Usual snack, .*
+- takeScreenshot: 133-saved-together
+- tapOn: Add 1 food to .*
+
+# Everything from the day before
+- tapOn: Today(, tab.*)?
+- tapOn: Day before
+- tapOn: Add to yesterday
+- scrollUntilVisible:
+    element: Copy from another day
+- tapOn: Copy from another day
+- assertVisible: From which day.*
+- takeScreenshot: 134-from-another-day
+- scrollUntilVisible:
+    element: Add [0-9]+ foods to yesterday
+- tapOn: Add [0-9]+ foods to yesterday
+- assertVisible: Added [0-9]+ foods to yesterday
+
+# Water, and times for food
+- tapOn: Settings
+- tapOn: Today, .*
+- tapOn: Water
+- tapOn: Move Water up
+- tapOn: Move Water up
+- takeScreenshot: 135-parts-of-today
+- tapOn: Back
+- scrollUntilVisible:
+    element: Food, .*
+    centerElement: true
+- tapOn: Food, .*
+- scrollUntilVisible:
+    element: Show a time for each food, .*
+    centerElement: true
+- tapOn: Show a time for each food, .*
+- tapOn: Back
+- tapOn: Back
+- tapOn: Go to today
+- scrollUntilVisible:
+    element: Add 8 fl oz of water
+    centerElement: true
+- tapOn: Add 8 fl oz of water
+- assertVisible: Water, 8 of 101 fl oz
+- tapOn: Water, 8 of 101 fl oz
+- takeScreenshot: 136-water
+- tapOn: Back
+
+# A food that repeats, with its time
+- scrollUntilVisible:
+    element: Trail mix, .*
+    direction: UP
+    centerElement: true
+- tapOn:
+    text: Trail mix, .*
+    index: 0
+- runFlow: { file: steps/down-to.yaml, env: { TO: 'Repeat, .*' } }
+- tapOn: Repeat, .*
+- tapOn: Every day
+- takeScreenshot: 137-repeat
+- tapOn: Done
+- assertVisible: Repeat, Every day
+- tapOn: Save changes
+- assertVisible: Trail mix, .*, repeats
+- takeScreenshot: 138-today

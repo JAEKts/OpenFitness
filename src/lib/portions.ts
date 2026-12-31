@@ -70,3 +70,5 @@ export function stepQuantity(quantity: number, up: boolean, byWeight: boolean): 
   if (up) return quantity < 1 ? Math.floor(quantity * 4) / 4 + 0.25 : Math.floor(quantity) + 1;
   return quantity > 1 ? Math.ceil(quantity) - 1 : Math.max(Math.ceil(quantity * 4) / 4 - 0.25, 0.25);
 }
+
+export const foodsText = (count: number) => (count === 1 ? '1 food' : `${showNumber(count)} foods`);

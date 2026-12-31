@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { getMeals, later, mealAt } from '@/db/meals';
 import { type Day, today } from '@/lib/dates';
 import { useQuery } from '@/state/database';
+import { useRepeats } from '@/state/repeats';
 
 type LogTarget = {
   day: Day;
@@ -58,7 +59,9 @@ export function LogTargetProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const day = chosenDay ?? today();
+  const currentDay = today();
+  useRepeats(currentDay);
+  const day = chosenDay ?? currentDay;
   const setDay = (next: Day) => setChosenDay(next === today() ? null : next);
   const meals = useQuery(({ db }) => getMeals(db), []);
   // It can be deleted in the meantime.

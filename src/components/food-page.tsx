@@ -156,7 +156,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
   const isEmpty = sections.every(({ data }) => data.length === 0);
   const canEdit = search === '' && (kind === 'custom' || kind === 'recipe');
   /** One tap logs what you had last time. In a recipe, that isn't how much goes in. */
-  const canAdd = recipe === undefined && !canEdit;
+  const canAdd = (food: FoodResult) => recipe === undefined && (!canEdit || food.isApart);
 
   async function pick(food: FoodResult) {
     const match = matches.find(({ code }) => food.id === `online:${code}`);
@@ -166,6 +166,10 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
       const { name, brand, code } = match;
       const label = { name, brand: brand ?? '', barcode: barcodeOf(code) ?? '' };
       return openPage({ pathname: '/food-form', params: { ...label, ...into } });
+    }
+    // What's logged one by one has a page to pick from. In a recipe, it's an ingredient like any other.
+    if (food.isApart && recipe === undefined) {
+      return openPage({ pathname: '/pick-foods', params: { recipe: food.id } });
     }
     // Food from a list is copied first, like any food that gets logged.
     const id = match?.food ? keepOnline(match.food) : food.id.startsWith('product:') ? await keep(food.code!) : food.id;
@@ -177,7 +181,8 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
     recent: `Search ${showNumber(count)} foods, or scan a barcode. What you log will show up here.`,
     favorite: 'Tap the star where you pick an amount, and the food is always here.',
     custom: 'Type in a label once, and the food is here from then on. Scanning its barcode finds it too.',
-    recipe: 'Add up the ingredients once, weigh the finished dish, and log your plate in grams.',
+    recipe:
+      'Add up the ingredients once, weigh the finished dish, and log your plate in grams. Or save foods you often have together, and log them with one tap.',
   }[kind];
   if (search) empty = `Nothing matches “${search}”. You can type in its label, and it’s here from then on.`;
   if (count === 0) {
@@ -222,9 +227,9 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               // The other headings name one source. Yours can be from any of them.
               showSource={search !== '' && section.key === 'own'}
               onPress={() => pick(item)}
-              onAdd={canAdd && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
+              onAdd={canAdd(item) && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
               onEdit={
-                !canEdit
+                !canEdit || canAdd(item)
                   ? undefined
                   : () =>
                       kind === 'recipe'
@@ -262,7 +267,7 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
               style={[
                 styles.heading,
                 { backgroundColor: theme.ground },
-                (canEdit || (canAdd && section.key === 'own')) && styles.besideButton,
+                (canEdit || (recipe === undefined && section.key === 'own')) && styles.besideButton,
               ]}>
               <Txt kind="small" heading={section.title !== ''} style={styles.source}>
                 {section.title}

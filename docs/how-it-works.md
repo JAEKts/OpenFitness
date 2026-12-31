@@ -43,6 +43,8 @@ A number with a plus means there's more: one of the foods doesn't say how much i
 
 "Foods with a lot of it" are the everyday foods with the most of a nutrient for their calories, in a portion of about 100 g.
 
+The goal for water starts at 3 liters for men and 2.2 for women. That's what people who drink enough get from [drinks alone](https://www.nationalacademies.org/read/10925/chapter/6), next to the water in their food. It's an average, not a minimum, and thirst is a good guide for most people.
+
 ## Records, plates and warm-ups
 
 - **Records.** A set is one when it beats your heaviest weight, your best one-rep max, your most reps without added weight, or your longest time or distance. The first time you do an exercise never counts. The one-rep max is an estimate from sets of up to 12, by Epley's formula: the weight times 1 plus a thirtieth for each rep.

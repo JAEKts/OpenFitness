@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ExerciseSets } from '@/components/exercise-sets';
 import { Txt } from '@/components/ui';
 import type { Holder, LoggedExercise, LoggedSet } from '@/db/sets';
+import { hasEffort } from '@/lib/effort';
 import { nextSet } from '@/lib/rest';
 import { blocksOf } from '@/lib/supersets';
 import type { Units } from '@/lib/units';
@@ -27,9 +28,11 @@ export function ExerciseBlocks({ holder, id, exercises, last, units, onTick }: P
   const { effort } = useSettings();
   /** The set that was ticked last. */
   const [ticked, setTicked] = useState<string | null>(null);
-  const set = exercises.flatMap(({ sets }) => sets).find(({ id }) => id === ticked);
+  const exercise = exercises.find(({ sets }) => sets.some(({ id }) => id === ticked));
+  const set = exercise?.sets.find(({ id }) => id === ticked);
   // How hard it was comes first, and then the page goes on to the next set.
-  const asked = set && effort !== 'off' && set.type !== 'warmup' && set.rpe === null ? set.id : null;
+  const isAsked = exercise && set && hasEffort(effort, exercise.tracking) && set.type !== 'warmup' && set.rpe === null;
+  const asked = isAsked ? set.id : null;
   const next = set && !asked ? nextSet(exercises, set.id) : null;
   const blocks = blocksOf(exercises);
 

@@ -1,8 +1,14 @@
+import { setFields, type Tracking } from './tracking.ts';
+
 /**
  * How hard a set was. It's kept as RPE, the rate of perceived exertion, where 10 is all you had. Counting the reps
  * you had left is the other way to say it: RPE 8 is two reps left.
  */
 export type EffortAs = 'off' | 'rpe' | 'left';
+
+/** Whether sets of an exercise have one. A plank or a run has no reps that could be left. */
+export const hasEffort = (as: EffortAs, tracking: Tracking): as is Exclude<EffortAs, 'off'> =>
+  as === 'rpe' || (as === 'left' && setFields[tracking].includes('reps'));
 
 /** What there is to pick, from hard to easy, with the RPE that each one stands for. */
 export const effortChoices: Record<Exclude<EffortAs, 'off'>, { rpe: number; label: string }[]> = {

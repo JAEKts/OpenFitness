@@ -122,4 +122,5 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 120-stopwatch
 - tapOn: Stop the clock and tick set 1
 - assertNotVisible: Stop the clock and tick set 1
+- assertNotVisible: How many more reps could you have done\? # a plank has none
 - takeScreenshot: 121-timed

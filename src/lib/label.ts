@@ -12,6 +12,37 @@ export const labelLines = [
   { code: 203, name: 'Protein', unit: 'g' },
 ] as const;
 
+/** What else can be on one: the rest of what every US label has, and then what makers may add. */
+export const moreLabelLines = [
+  { code: 605, name: 'Trans fat', unit: 'g' },
+  { code: 601, name: 'Cholesterol', unit: 'mg' },
+  { code: 539, name: 'Added sugars', unit: 'g' },
+  { code: 328, name: 'Vitamin D', unit: 'mcg' },
+  { code: 301, name: 'Calcium', unit: 'mg' },
+  { code: 303, name: 'Iron', unit: 'mg' },
+  { code: 306, name: 'Potassium', unit: 'mg' },
+  { code: 320, name: 'Vitamin A', unit: 'mcg' },
+  { code: 401, name: 'Vitamin C', unit: 'mg' },
+  { code: 323, name: 'Vitamin E', unit: 'mg' },
+  { code: 430, name: 'Vitamin K', unit: 'mcg' },
+  { code: 404, name: 'Thiamin (B1)', unit: 'mg' },
+  { code: 405, name: 'Riboflavin (B2)', unit: 'mg' },
+  { code: 406, name: 'Niacin (B3)', unit: 'mg' },
+  { code: 410, name: 'Pantothenic acid (B5)', unit: 'mg' },
+  { code: 415, name: 'Vitamin B6', unit: 'mg' },
+  { code: 435, name: 'Folate (B9)', unit: 'mcg' },
+  { code: 418, name: 'Vitamin B12', unit: 'mcg' },
+  { code: 421, name: 'Choline', unit: 'mg' },
+  { code: 312, name: 'Copper', unit: 'mg' },
+  { code: 304, name: 'Magnesium', unit: 'mg' },
+  { code: 315, name: 'Manganese', unit: 'mg' },
+  { code: 305, name: 'Phosphorus', unit: 'mg' },
+  { code: 317, name: 'Selenium', unit: 'mcg' },
+  { code: 309, name: 'Zinc', unit: 'mg' },
+  { code: 262, name: 'Caffeine', unit: 'mg' },
+  { code: 221, name: 'Alcohol', unit: 'g' },
+] as const;
+
 /**
  * What protein, carbs and fat add up to, when the label's calories are too far from that to be
  * rounding. It means there's a typo, or something the label doesn't show: sugar alcohols and some

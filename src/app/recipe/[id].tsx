@@ -67,7 +67,7 @@ export default function RecipePage() {
             </Big>
             <Txt quiet>kcal in a serving{food.unit === 'g' && ` of ${weight(serving.amount)}`}</Txt>
           </View>
-          <LoadedBar totals={totals} carbsName={net ? 'net carbs' : 'carbs'} height={60} />
+          <LoadedBar totals={totals} carbsName={net ? 'net carbs' : 'carbs'} height={44} />
         </>
       )}
 

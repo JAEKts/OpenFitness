@@ -35,9 +35,7 @@ appId: io.github.jaekts.openfitness
 
 # 200 g of it, weighed raw. The weight stays when you switch.
 - tapOn: Chicken breast, Cooked, [0-9]+ calories in 100 g
-- scrollUntilVisible:
-    element: Weigh it in grams
-    centerElement: true
+- runFlow: { file: steps/down-to.yaml, env: { TO: Weigh it in grams } }
 - tapOn: Weigh it in grams
 - tapOn: Raw
 - assertVisible: Weigh it in grams

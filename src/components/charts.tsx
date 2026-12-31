@@ -327,6 +327,38 @@ export function WeightChart({ span, weighIns, trend, unit, goal }: WeightProps) 
   );
 }
 
+type NutrientProps = {
+  title: string;
+  span: Span;
+  days: { day: Day; amount: number }[];
+  /** What to get, or else what to stay under. */
+  target: number | null;
+  show: (value: number) => string;
+};
+
+/** One nutrient on each day, against what someone needs. */
+export function NutrientChart({ title, span, days, target, show }: NutrientProps) {
+  const bars = days.map(({ day, amount }) => ({ at: noon(day), value: amount, faint: day === span.to }));
+  const line = [dayNumber(span.from), dayNumber(span.to) + 1].map((at) => ({ at, value: target ?? 0 }));
+  const row = barRow(
+    {
+      title,
+      height: 110,
+      tick: (value) => showNumber(value, 1),
+      marks: [
+        { kind: 'bars', colour: 'quiet', bars },
+        ...(target === null ? [] : [{ kind: 'line', dashed: true, colour: 'ink', points: line } as const]),
+      ],
+      read: (day) => {
+        const found = day === null ? days.at(-1) : days.find((one) => one.day === day);
+        return found ? { text: show(found.amount) } : null;
+      },
+    },
+    3,
+  );
+  return <TimeChart {...span} rows={[row]} spoken={spoken([row])} hint />;
+}
+
 type FoodProps = { span: Span; steps: FoodStep[]; targets: TargetFrom[]; carbsName: string };
 
 /** Calories and each macro against your targets. */

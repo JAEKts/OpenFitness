@@ -9,6 +9,16 @@ appId: io.github.jaekts.openfitness
 - waitForAnimationToEnd
 - takeScreenshot: today
 
+- openLink: openfitness:///nutrients
+- tapOn: 7 days
+- assertVisible: A day on average, .*
+- scrollUntilVisible:
+    element: Vitamin B6, .*
+    centerElement: true
+- waitForAnimationToEnd
+- takeScreenshot: nutrients
+- tapOn: Back
+
 - tapOn: Add to today
 - assertVisible: Usual for dinner
 - tapOn:

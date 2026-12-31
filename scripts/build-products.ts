@@ -51,7 +51,9 @@ CREATE TABLE product (
   calcium     INTEGER,              -- mg
   iron        INTEGER,              -- tenths of a mg
   potassium   INTEGER,              -- mg
-  vitamin_d   INTEGER               -- tenths of a microgram
+  vitamin_d   INTEGER,              -- tenths of a microgram
+  trans       INTEGER,
+  added       INTEGER               -- the sugar that the maker put in
 ) STRICT;`;
 
 /** USDA's ids in this list, in the order of the columns above, with what the stored number is a tenth of. */
@@ -69,8 +71,22 @@ const nutrients = [
   { ids: ['1089'], scale: 10 },
   { ids: ['1092'], scale: 1 },
   { ids: ['1114', '1110'], scale: 10 }, // micrograms, or else international units, 40 to a microgram
+  { ids: ['1257'], scale: 10 },
+  { ids: ['1235'], scale: 10 },
 ];
 const columns = nutrients.length;
+
+/**
+ * Some of these are a part of another one: fiber and sugar of the carbs, both kinds of fat of the fat, and added
+ * sugar of the sugar. More of the part than of the whole is a mistake, give or take the gram that labels round off.
+ */
+const partOf = [
+  [4, 2],
+  [5, 2],
+  [6, 3],
+  [13, 3],
+  [14, 5],
+] as const;
 
 type Row = {
   id: number;
@@ -214,6 +230,7 @@ export async function buildProducts(zip: string, file: string) {
       if (Number.isNaN(per100) || per100 < 0) return null;
       return i === 0 ? labelCalories(per100, row.size) : Math.round(((per100 * row.size) / 100) * scale);
     });
+    for (const [part, whole] of partOf) if (amounts[part]! > (amounts[whole] ?? Infinity) + 10) amounts[part] = null;
     const size = Math.max(1, Math.round(row.size * 10));
     const year = Number(row.date.slice(2, 4)) || 0;
     add.run(

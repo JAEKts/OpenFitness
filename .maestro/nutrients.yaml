@@ -1,0 +1,100 @@
+# What a day's food had in it besides calories: all nutrients, one of them with its chart, an own target and the
+# foods that have a lot of it, one of those logged from there, averages, and a label with everything on it.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- scrollUntilVisible:
+    element: All nutrients
+    centerElement: true
+- tapOn: All nutrients
+- assertVisible: Fiber, .* of 38 grams.*
+- takeScreenshot: 101-nutrients
+
+- tapOn: Fiber, .*
+- assertVisible: Where it’s from
+- takeScreenshot: 102-fiber
+- scrollUntilVisible:
+    element: At least, in g
+    centerElement: true
+- tapOn: At least, in g
+- eraseText
+- inputText: '45'
+- runFlow: steps/close-keyboard.yaml
+- scrollUntilVisible:
+    element: Save target
+    centerElement: true
+- tapOn: Save target
+- assertVisible: Target saved
+- scrollUntilVisible:
+    element: Show it on Today, .*
+    centerElement: true
+- tapOn: Show it on Today, .*
+- takeScreenshot: 103-own-target
+
+# One of the foods that have a lot of it, with what else is in it
+- scrollUntilVisible:
+    element: Raspberries.*
+    centerElement: true
+- takeScreenshot: 104-a-lot-of-fiber
+- tapOn: Raspberries.*
+- assertVisible: '86' # the cup that was in the list, not a single berry
+- scrollUntilVisible:
+    element: Show all .*
+    centerElement: true
+- tapOn: Show all .*
+- scrollUntilVisible:
+    element: Vitamin C, .* milligrams, .*% of a day
+    centerElement: true
+- takeScreenshot: 105-what-else
+- tapOn: Add to (breakfast|lunch|dinner|snacks)
+
+# It's on Today, and in the day's numbers
+- extendedWaitUntil:
+    visible: Fiber, .* of 45 grams.*
+    timeout: 20000
+- takeScreenshot: 106-on-today
+- tapOn: All nutrients
+- scrollUntilVisible:
+    element: Vitamin C, .*
+    centerElement: true
+- assertVisible: Vitamin C, at least .* of 90 milligrams.*
+- scrollUntilVisible:
+    element: 7 days
+    direction: UP
+- tapOn: 7 days
+- assertVisible: A day on average, from .* days between .*
+- takeScreenshot: 107-average
+- tapOn: 4 weeks
+- tapOn: Back
+
+# A label with more on it than the usual lines
+- tapOn: Food(, tab.*)?
+- tapOn: My foods
+- tapOn: Type in a label
+- tapOn: Name
+- inputText: Test bar
+- runFlow: steps/close-keyboard.yaml
+- scrollUntilVisible:
+    element: Calories in kcal
+    centerElement: true
+- tapOn: Calories in kcal
+- inputText: '200'
+- runFlow: steps/close-keyboard.yaml
+- scrollUntilVisible:
+    element: The rest of the label
+    centerElement: true
+- tapOn: The rest of the label
+- scrollUntilVisible:
+    element: Caffeine in mg
+    centerElement: true
+- tapOn: Caffeine in mg
+- inputText: '80'
+- runFlow: steps/close-keyboard.yaml
+- takeScreenshot: 108-label
+- scrollUntilVisible:
+    element: Save food
+    centerElement: true
+- tapOn: Save food
+- scrollUntilVisible:
+    element: Caffeine, 80 milligrams, 20% of a day
+- takeScreenshot: 109-test-bar

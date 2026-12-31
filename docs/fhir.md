@@ -90,6 +90,9 @@ LOINC has a code for these:
 | Copper | mg | LOINC 81027-5 |
 | Selenium | mcg | LOINC 81087-9 |
 | Caffeine | mg | LOINC 80489-8 |
+| Trans fat | g | LOINC 81034-1 |
+| Pantothenic acid (B5) | mg | LOINC 81068-9 |
+| Manganese | mg | LOINC 81007-7 |
 
 It has none for the others, so they have the app's own code: `nutrient-` and [USDA's number](https://fdc.nal.usda.gov) for it.
 
@@ -128,6 +131,7 @@ It has none for the others, so they have the app's own code: `nutrient-` and [US
 | Vitamin B12, added | mcg | `nutrient-578` |
 | Choline, total | mg | `nutrient-421` |
 | Theobromine | mg | `nutrient-263` |
+| Sugars, added | g | `nutrient-539` |
 
 ## Check a file
 

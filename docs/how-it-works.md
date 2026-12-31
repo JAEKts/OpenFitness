@@ -1,6 +1,6 @@
 # How the numbers are worked out
 
-What the setup suggests, how the app finds out what you really burn, and where the food comes from.
+What the setup suggests, how the app finds out what you really burn, how much of each nutrient you need, and where the food comes from.
 
 ## How the calories are worked out
 
@@ -26,6 +26,22 @@ The app keeps a running estimate, starting from the equation above. Every day it
 - **Your target is checked every four weeks.** Weight swings by [about 0.35% within a normal week](https://pmc.ncbi.nlm.nih.gov/articles/PMC7192384/), more than most people gain in one, and a [study of this kind of estimate](https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505) needed more than four weeks of daily weigh-ins to get within 300 kcal. A check needs 10 days of food and 10 weigh-ins, and leaves a target alone if it's within 100 kcal.
 
 The estimate has been tested on 1,500 simulated people, not in a trial with real ones. They ate about 15% more or less from day to day, forgot a meal on one day in ten, and logged nothing on one in twenty. After four weeks, 9 in 10 of them were within 340 kcal, against 510 for the equation alone. After twelve weeks it was 170, and 230 if the odd days counted too.
+
+## How much of each nutrient you need
+
+The usual targets for fiber, vitamins, minerals and the two essential fats go by your age and sex. They're from the National Academies' [summary tables](https://nap.nationalacademies.org/read/25353/chapter/28), which the US and Canada share, and are in [`src/lib/nutrient-needs.ts`](../src/lib/nutrient-needs.ts). They're for healthy people of 19 and over, not for a pregnancy.
+
+Some nutrients have a limit. Most of those are from the same tables. Vitamin E, niacin, folate and magnesium only have one for what's in pills or added to food, so the app shows none. Three are from elsewhere:
+
+- **Sodium:** 2,300 mg, from the same report, as the amount to go below against long-term disease.
+- **Saturated fat:** a tenth of your calories, from the [Dietary Guidelines for Americans](https://www.dietaryguidelines.gov).
+- **Caffeine:** 400 mg, which the [FDA](https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much) says most adults handle well.
+
+You can set your own for each of them. It counts from that day on.
+
+A number with a plus means there's more: one of the foods doesn't say how much it has. USDA lists about 65 nutrients for most everyday foods, but a US label only has 15. An average leaves out today and the days that look wrong, the way the burn estimate does.
+
+"Foods with a lot of it" are the everyday foods with the most of a nutrient for their calories, in a portion of about 100 g.
 
 ## Where the food comes from
 

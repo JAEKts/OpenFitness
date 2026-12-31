@@ -533,4 +533,13 @@ CREATE TABLE setting (
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 ) STRICT, WITHOUT ROWID;
 `,
+  /* 8: more of what's on a label and in USDA's lists. Logging a food can have brought these along already. */ `
+INSERT INTO nutrient (id, tag, name, unit, category, position) VALUES
+  (605, 'FATRN', 'Trans fat', 'g', 'fat', 66),
+  (539, NULL, 'Sugars, added', 'g', 'macro', 67),
+  (410, 'PANTAC', 'Pantothenic acid (B5)', 'mg', 'vitamin', 68),
+  (315, 'MN', 'Manganese', 'mg', 'mineral', 69)
+  ON CONFLICT (id) DO UPDATE SET
+    tag = excluded.tag, name = excluded.name, category = excluded.category, position = excluded.position;
+`,
 ];

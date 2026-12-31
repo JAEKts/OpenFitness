@@ -24,7 +24,7 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 35-may-it-use-the-camera
 - tapOn: While using the app|Allow
 - extendedWaitUntil:
-    visible: How much\?
+    visible: Add to lunch
     timeout: 20000
     optional: true
 - runFlow:
@@ -36,7 +36,7 @@ appId: io.github.jaekts.openfitness
       - inputText: '049000028911'
       - tapOn: Look it up
       - extendedWaitUntil:
-          visible: How much\?
+          visible: Add to lunch
           timeout: 20000
 - assertVisible: .*Diet Coke.*
 - takeScreenshot: 37-found

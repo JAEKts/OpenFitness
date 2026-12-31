@@ -1,0 +1,21 @@
+# Scrolls down a bit at a time until something is in sight. Maestro's own way takes steps of half a screen, which
+# goes right past it where only the lower half of the page scrolls.
+#
+#   - runFlow: { file: steps/down-to.yaml, env: { TO: Weigh it in grams } }
+appId: io.github.jaekts.openfitness
+---
+- repeat:
+    times: 20
+    while:
+      notVisible: ${TO}
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 62%
+          duration: 500
+- assertVisible: ${TO}
+# A bit further still, or the phone's own buttons can be on top of it
+- swipe:
+    start: 50%, 80%
+    end: 50%, 66%
+    duration: 500

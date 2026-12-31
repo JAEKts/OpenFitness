@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FoodNutrients } from '@/components/food-nutrients';
 import { LoadedBar } from '@/components/loaded-bar';
 import { NumberBox } from '@/components/number-box';
 import { Big, Button, Choice, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
@@ -25,7 +26,7 @@ import { goBack } from '@/lib/go-back';
 import { misfitText } from '@/lib/label';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
-import { type FoodUnit, stepQuantity } from '@/lib/portions';
+import { type FoodUnit, stepQuantity, usualPortion } from '@/lib/portions';
 import { capital } from '@/lib/text';
 import { useQuery, useSave } from '@/state/database';
 import { useLogFood, useWhere } from '@/state/log-food';
@@ -35,9 +36,10 @@ import { gutter, useTheme } from '@/theme';
 
 /**
  * A new entry of a `food`, or one already in the diary. In a `recipe`, a new ingredient or one of its `item`s.
- * After switching between raw and cooked, `food` is the other one and `weight` what was on the scale.
+ * After switching between raw and cooked, `food` is the other one and `weight` what was on the scale. `portion` is
+ * the weight of the portion to start with, from a list that says what's in it.
  */
-type Params = { food?: string; entry?: string; recipe?: string; item?: string; weight?: string };
+type Params = { food?: string; entry?: string; recipe?: string; item?: string; weight?: string; portion?: string };
 
 export default function AmountPage() {
   const params = useLocalSearchParams<Params>();
@@ -64,7 +66,8 @@ const units: Record<Exclude<FoodUnit, 'serving'>, { name: string; choice: string
   ml: { name: 'Milliliters', choice: 'Measure it in milliliters' },
 };
 
-function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight }: Params & { foodId: string }) {
+function Amount(params: Params & { foodId: string }) {
+  const { foodId, entry: entryId, recipe: recipeId, item: itemId, weight, portion: asked } = params;
   const target = useLogTarget();
   const logFood = useLogFood();
   const where = useWhere();
@@ -78,7 +81,9 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
       const saved = entry?.foodId === foodId ? entry : null;
       const last = saved ?? (itemId === undefined ? food && lastAmount(db, foodId) : getIngredient(db, itemId));
       const weighed = weight === undefined ? null : { portionId: null, quantity: Number(weight) };
-      const portion = food?.portions[0];
+      const portion = usualPortion(food?.portions ?? []);
+      const same = food?.portions.find(({ amount }) => Math.abs(amount - Number(asked)) < 0.5);
+      const chosen = asked === undefined ? null : { portionId: same?.id ?? null, quantity: same ? 1 : Number(asked) };
       return {
         food,
         official: usdaName(ref, foodId),
@@ -86,13 +91,13 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
         meals: getMeals(db, target.day).filter(({ id }) => id !== later.id),
         recipe: recipeId === undefined ? null : getRecipe(db, recipeId)?.name,
         net: getNetCarbs(db),
-        // Start from this entry, or what you had last time, or one of the first portion size.
-        start: weighed ?? last ?? { portionId: portion?.id ?? null, quantity: portion ? 1 : 100 },
+        // Start from this entry, or what you had last time, or one usual portion.
+        start: weighed ?? chosen ?? last ?? { portionId: portion?.id ?? null, quantity: portion ? 1 : 100 },
         // Raw or cooked, for food that weighs something else once it's cooked.
         both: itemId === undefined ? waysOf(ref, foodId) : null,
       };
     },
-    [foodId, entryId, itemId, recipeId, weight],
+    [foodId, entryId, itemId, recipeId, weight, asked],
   );
   // Keep what it opened with. Otherwise removing an entry would blank this page on its way out.
   const [{ food, official, meal: firstMeal, meals, recipe, net, start, both }] = useState(loaded);
@@ -180,7 +185,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
     <Page
       scroll={false}
       header={
-        <Header back title={isNew ? 'How much?' : 'Change amount'}>
+        <Header back title={both?.name ?? food.name}>
           <IconButton
             label={hasStar ? 'Remove from favorites' : 'Add to favorites'}
             icon={hasStar ? 'star' : 'star-outline'}
@@ -190,12 +195,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
       }>
       {/* This part stays put, so the numbers and the button are in view while you pick a portion or type. */}
       <View style={styles.summary}>
-        <View>
-          <Txt kind="section" heading>
-            {both?.name ?? food.name}
-          </Txt>
-          {food.brand && <Txt quiet>{food.brand}</Txt>}
-        </View>
+        {food.brand && <Txt quiet>{food.brand}</Txt>}
         {both && (
           <Segments
             options={both.ways.map(({ id, way }) => ({ value: id, label: capital(way) }))}
@@ -226,7 +226,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
             <Txt quiet>kcal</Txt>
           </View>
         </View>
-        <LoadedBar totals={addTotals([macros], net)} carbsName={net ? 'net carbs' : 'carbs'} height={60} />
+        <LoadedBar totals={addTotals([macros], net)} carbsName={net ? 'net carbs' : 'carbs'} height={44} />
         <Button label={button} disabled={!quantity} onPress={confirm} />
       </View>
       <Rule />
@@ -238,6 +238,7 @@ function Amount({ foodId, entry: entryId, recipe: recipeId, item: itemId, weight
         {!isNew && firstMeal === later.id && mealChoice}
         <Portions food={food} chosen={portionId} onChoose={choosePortion} />
         {(isNew || firstMeal !== later.id) && mealChoice}
+        <FoodNutrients id={foodId} amount={amount} day={target.day} />
         <Origin food={food} official={official} isEarlier={!target.isToday} />
         {!isNew && (
           <View style={styles.remove}>

@@ -9,6 +9,7 @@ import { Goals } from '@/components/goals';
 import { LoadedBar } from '@/components/loaded-bar';
 import { PickDay } from '@/components/pick-day';
 import { Sheet } from '@/components/sheet';
+import { TodaysNutrients } from '@/components/todays-nutrients';
 import { Big, Button, Header, IconButton, type IconName, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { checkIsReady } from '@/db/burn';
@@ -100,6 +101,7 @@ export default function Today() {
       )}
 
       <View style={styles.sections}>
+        <TodaysNutrients day={day} />
         {checkReady && (
           <>
             <LinkRow label="Your four-week check is ready" onPress={() => openPage('/check-in')} />

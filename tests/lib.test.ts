@@ -5,7 +5,7 @@ import { readExercises } from '../scripts/build-reference.ts';
 import { addDays, dayLabel, mealForHour, toDay, workoutName } from '../src/lib/dates.ts';
 import { everyday, searchExercises } from '../src/lib/exercise-search.ts';
 import { editNumber, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
-import { amountText, oneOf, stepQuantity } from '../src/lib/portions.ts';
+import { amountText, oneOf, stepQuantity, usualPortion } from '../src/lib/portions.ts';
 import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
 import { groups, isIn } from '../src/lib/muscles.ts';
 import { plain, singular, stem } from '../src/lib/text.ts';
@@ -264,4 +264,15 @@ test('a set shows with its unit, or without one where a heading gives it', () =>
   assert.equal(oneRepMax(100, 1), 100);
   assert.equal(oneRepMax(90, 10), 120);
   assert.equal(oneRepMax(50, 20), null);
+});
+
+test('a food starts with what people usually have, not with a single berry', () => {
+  const start = (...portions: [string, number][]) =>
+    usualPortion(portions.map(([name, amount]) => ({ name, amount })))?.name;
+  assert.equal(start(['1 berry', 2], ['1 cup', 150], ['Typical amount', 75]), 'Typical amount');
+  assert.equal(start(['1 cup', 224], ['1 tablespoon', 14], ['Typical amount', 14]), '1 tablespoon');
+  assert.equal(start(['1 small', 165], ['1 medium', 200], ['1 large', 240], ['Typical amount', 200]), '1 medium');
+  assert.equal(start(['Guideline amount on a sandwich', 16], ['Typical amount', 16]), 'Typical amount');
+  assert.equal(start(['4 oz', 113], ['1 piece', 453]), '4 oz', 'the first one where nothing is typical');
+  assert.equal(start(), undefined);
 });

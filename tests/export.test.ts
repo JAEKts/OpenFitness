@@ -425,7 +425,7 @@ test('the docs have every column and every code', () => {
   const records = doc('fhir.md');
   const source = readFileSync(join(import.meta.dirname, '../src/lib/fhir.ts'), 'utf8');
   const listed = new Set([...source.matchAll(/^ {2}(\d+): \['([\d-]+)'/gm)].map(([, nutrient]) => Number(nutrient)));
-  assert.equal(listed.size, 32);
+  assert.equal(listed.size, 35);
   for (const { id, name, unit } of db.getAllSync<{ id: number; name: string; unit: string }>(
     'SELECT * FROM nutrient',
   )) {

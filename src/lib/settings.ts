@@ -32,7 +32,12 @@ export const choices = {
 
 type Choices = { [K in keyof typeof choices]: (typeof choices)[K][number] };
 /** `copyFolder` is where copies go, as the phone's own address for it. `lastCopy` is the day of the latest one. */
-export type Settings = Choices & { copyFolder: string | null; lastCopy: string | null };
+export type Settings = Choices & {
+  copyFolder: string | null;
+  lastCopy: string | null;
+  /** The nutrients under the macros on Today, by USDA's numbers: "291,307". */
+  onToday: string | null;
+};
 
 export const themeNames: Record<Settings['theme'], string> = {
   phone: 'Same as the phone',
@@ -45,6 +50,7 @@ export const defaults: Settings = {
   ...(Object.fromEntries(Object.entries(choices).map(([name, [first]]) => [name, first])) as Choices),
   copyFolder: null,
   lastCopy: null,
+  onToday: null,
 };
 
 /** Reads what was saved, leaving out what this version of the app doesn't know. */
@@ -60,6 +66,9 @@ export function readSettings(rows: { name: string; value: string }[]): Settings 
   }
   return settings as Settings;
 }
+
+/** The numbers in `onToday`. */
+export const pinned = (onToday: string | null): number[] => (onToday ? onToday.split(',').map(Number) : []);
 
 /** Whether it's time for the app to save a copy by itself. */
 export const isCopyDue = ({ copies, copyFolder, lastCopy }: Settings, now: Day): boolean =>

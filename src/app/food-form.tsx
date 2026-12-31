@@ -12,7 +12,7 @@ import { daysLoggedBefore, getNutrients, insertFood, type NewFood, removeFood, r
 import { readBarcode, showBarcode } from '@/lib/barcode';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
-import { labelLines, misfitText, tooMuchText } from '@/lib/label';
+import { labelLines, misfitText, moreLabelLines, tooMuchText } from '@/lib/label';
 import { useQuery, useSave } from '@/state/database';
 import { isLarge, useZoom } from '@/theme';
 
@@ -65,6 +65,7 @@ export default function FoodForm() {
   );
   const [everyDay, setEveryDay] = useState(params.earlier === 'yes');
   const [removing, setRemoving] = useState(false);
+  const [showMore, setShowMore] = useState(false);
 
   // A label is a lot of typing, so leaving halfway has to be on purpose.
   const { leave, question } = useLeaveGuard([name, brand, barcode, basis, serving, size, unit, values]);
@@ -87,6 +88,9 @@ export default function FoodForm() {
   );
   const missing = [name.trim() === '' && 'a name', macros.kcal === null && 'the calories'].filter(Boolean);
   const canSave = missing.length === 0 && !wrongCode;
+  const lines = showMore ? [...labelLines, ...moreLabelLines] : labelLines;
+  const filled = moreLabelLines.filter(({ code }) => value(code) !== null).length;
+  const moreLabel = `The rest of the label${filled > 0 ? `, ${filled} filled in` : ''}`;
 
   function confirm() {
     if (!canSave) return;
@@ -226,13 +230,13 @@ export default function FoodForm() {
       <Rule />
 
       <View style={styles.section}>
-        {labelLines.map((line, i) => (
+        {lines.map((line, i) => (
           <Field key={line.code} label={line.name} isPart={'part' in line}>
             <NumberBox
               ref={(box) => {
                 boxes.current[5 + i] = box;
               }}
-              onNext={i < labelLines.length - 1 ? () => goTo(6 + i) : undefined}
+              onNext={i < lines.length - 1 ? () => goTo(6 + i) : undefined}
               label={`${line.name} in ${line.unit}`}
               value={value(line.code)}
               onChange={(next) => setValues({ ...values, [line.code]: next })}
@@ -243,6 +247,7 @@ export default function FoodForm() {
             </Txt>
           </Field>
         ))}
+        {!showMore && <Button look="plain" label={moreLabel} onPress={() => setShowMore(true)} />}
         <Notices>
           {notes.map((note) => (
             <Txt key={note}>{note}</Txt>

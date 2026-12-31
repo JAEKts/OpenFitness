@@ -35,6 +35,8 @@ const stored = {
   iron: { nutrient: 303, scale: 10 },
   potassium: { nutrient: 306, scale: 1 },
   vitamin_d: { nutrient: 328, scale: 10 },
+  trans: { nutrient: 605, scale: 10 },
+  added: { nutrient: 539, scale: 10 },
 } as const;
 const names = Object.keys(stored) as (keyof typeof stored)[];
 

@@ -116,6 +116,8 @@ test('the list takes the newest complete label of each product', async () => {
       iron: null,
       potassium: null,
       vitamin_d: null,
+      trans: null,
+      added: null,
     });
     // The 2025 label has no fat, so it's the one from 2023, and not the older one either.
     const [, milk, mix] = list as { name: string; kcal: number; protein: number; vitamin_d: number; year: number }[];
@@ -123,6 +125,9 @@ test('the list takes the newest complete label of each product', async () => {
     assert.equal(milk!.vitamin_d, 25); // 41.7 international units per 100 ml is 2.5 micrograms a cup
     // Dry, the way it comes, though the prepared one is newer.
     assert.deepEqual([mix!.name, mix!.kcal], ['Cake Mix, Lemon', 160]);
+    // It can't have more added sugar than sugar, so that's left out.
+    const { sugar, added, trans } = list[2] as Record<string, number | null>;
+    assert.deepEqual([sugar, added, trans], [200, null, 2]);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

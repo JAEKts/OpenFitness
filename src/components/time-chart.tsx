@@ -72,7 +72,7 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
   const first = dayNumber(startOf(from, step, weekStart));
   const lastStep = startOf(to, step, weekStart);
   const last = dayNumber(lastStep) + daysIn(lastStep, step);
-  const plot = Math.max(0, width - side);
+  const plot = Math.max(0, Math.floor(width - side)); // a drawing is cut off after the last whole point
   const x = (at: number) => ((at - first) / (last - first)) * plot;
   const middleOf = (day: Day) => dayNumber(day) + daysIn(day, step) / 2;
   // A chart can change under your finger, for example to fewer weeks.

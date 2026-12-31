@@ -1,16 +1,32 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Barbell, type Plate } from '@/components/barbell';
 import type { Totals } from '@/db/diary';
 import { kcalPerGram } from '@/lib/macros';
 import { showNumber } from '@/lib/numbers';
-import { display, gutter, useTheme } from '@/theme';
+import { display, type Theme, useTheme } from '@/theme';
 
-const plates = [
-  { macro: 'protein', colour: 'red', lettering: 'onPlate' },
-  { macro: 'carbs', colour: 'blue', lettering: 'onPlate' },
-  { macro: 'fat', colour: 'yellow', lettering: 'onYellow' },
+/** From the collar out, with the last one smaller, the same as on the app's icon. */
+const macros = [
+  { macro: 'protein', colour: 'red', size: 1 },
+  { macro: 'carbs', colour: 'blue', size: 1 },
+  { macro: 'fat', colour: 'yellow', size: 0.83 },
 ] as const;
+
+const edgeOf = (theme: Theme, colour: string) => (colour === 'yellow' ? theme.yellowEdge : undefined);
+
+/** Each macro as a plate. The more of the energy it brings, the thicker it is. Together they take up `room`. */
+function platesFor(totals: Totals, theme: Theme, room = 1): Plate[] {
+  const kcal = macros.map(({ macro }) => totals[macro].amount * kcalPerGram[macro]);
+  const all = kcal.reduce((sum, one) => sum + one, 0);
+  return macros.map(({ macro, colour, size }, i) => ({
+    key: macro,
+    colour: theme[colour],
+    edge: edgeOf(theme, colour),
+    size,
+    share: all > 0 ? (kcal[i]! / all) * room : 0,
+  }));
+}
 
 type Props = {
   totals: Totals;
@@ -19,110 +35,76 @@ type Props = {
   height?: number;
 };
 
-/**
- * What you ate, loaded on a barbell. Each plate is stamped with its grams, and the more of the
- * energy it brings, the thicker it is. Heavy plates go on first, so red sits nearest the collar.
- */
-export function LoadedBar({ totals, carbsName, height = 88 }: Props) {
+/** What you ate, loaded on a barbell, with the grams of each plate below it. */
+export function LoadedBar({ totals, carbsName, height = 56 }: Props) {
   const theme = useTheme();
-  const loaded = plates.some(({ macro }) => totals[macro].amount > 0);
   const name = (macro: string) => (macro === 'carbs' ? carbsName : macro);
   const grams = ({ amount, atLeast }: { amount: number; atLeast: boolean }) =>
     atLeast ? `${showNumber(Math.floor(amount))}+` : showNumber(amount, amount < 10 ? 1 : 0);
-  const spoken = plates
+  const spoken = macros
     .map(({ macro }) => `${name(macro)} ${totals[macro].atLeast ? 'at least ' : ''}${grams(totals[macro])} grams`)
     .join(', ');
 
   return (
-    <Bar height={height} spoken={loaded ? spoken : 'An empty bar'}>
-      {loaded &&
-        plates.map(({ macro, colour, lettering }) => (
-          <View
-            key={macro}
-            style={[
-              styles.plate,
-              { height, backgroundColor: theme[colour], flexGrow: totals[macro].amount * kcalPerGram[macro] },
-              colour === 'yellow' && { borderWidth: 1, borderColor: theme.yellowEdge },
-            ]}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.grams, { color: theme[lettering] }]}>
+    <View accessible accessibilityRole="image" accessibilityLabel={spoken} style={styles.loaded}>
+      <Barbell plates={platesFor(totals, theme)} height={height} end={12} />
+      <View style={styles.amounts}>
+        {macros.map(({ macro, colour }) => (
+          <View key={macro} style={styles.amount}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={mostZoom} style={[styles.grams, { color: theme.ink }]}>
               {grams(totals[macro])}
               <Text style={styles.unit}> g</Text>
             </Text>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.name, { color: theme[lettering] }]}>
-              {name(macro)}
-            </Text>
+            <View style={styles.name}>
+              <View
+                style={[
+                  styles.key,
+                  { backgroundColor: theme[colour], borderColor: edgeOf(theme, colour) ?? theme[colour] },
+                ]}
+              />
+              <Text numberOfLines={1} maxFontSizeMultiplier={mostZoom} style={[styles.label, { color: theme.quiet }]}>
+                {name(macro)}
+              </Text>
+            </View>
           </View>
         ))}
-      <View style={loaded ? styles.sleeveEnd : styles.emptySleeve} />
-    </Bar>
-  );
-}
-
-/**
- * The same barbell against a target: the end of the bar is the day's calories, and it fills up from
- * the collar as you eat. Past the target, a line marks where it was.
- */
-export function TargetBar({ totals, target, height = 46 }: { totals: Totals; target: number; height?: number }) {
-  const theme = useTheme();
-  const eaten = totals.kcal.amount;
-  const full = Math.max(eaten, target);
-  const fromMacros = plates.reduce((sum, { macro }) => sum + totals[macro].amount * kcalPerGram[macro], 0);
-  // The three don't add up to the calories exactly, so each gets its share of them.
-  const share = (macro: (typeof plates)[number]['macro']) =>
-    fromMacros > 0 ? ((totals[macro].amount * kcalPerGram[macro]) / fromMacros) * (eaten / full) : 0;
-
-  return (
-    <Bar height={height} spoken={`${Math.round((eaten / target) * 100)} percent of your calories`}>
-      <View style={styles.track}>
-        {plates.map(({ macro, colour }) => (
-          <View key={macro} style={{ width: `${share(macro) * 100}%`, height, paddingRight: share(macro) > 0 ? 2 : 0 }}>
-            <View
-              style={[
-                styles.fill,
-                { backgroundColor: theme[colour] },
-                colour === 'yellow' && share(macro) > 0 && { borderWidth: 1, borderColor: theme.yellowEdge },
-              ]}
-            />
-          </View>
-        ))}
-        {eaten > target && (
-          <View
-            style={[
-              styles.mark,
-              { left: `${(target / full) * 100}%`, height: height + 12, backgroundColor: theme.ink },
-            ]}
-          />
-        )}
       </View>
-    </Bar>
-  );
-}
-
-function Bar({ height, spoken, children }: { height: number; spoken: string; children: ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={spoken} style={[styles.bar, { height }]}>
-      <View style={[styles.shaft, { backgroundColor: theme.steel }]} />
-      <View style={[styles.sleeve, { backgroundColor: theme.steel }]} />
-      <View style={[styles.collar, { backgroundColor: theme.steel, height: Math.max(30, height * 0.42) }]} />
-      {children}
     </View>
   );
 }
 
+/**
+ * The same barbell against a target. It's full at the day's calories, and fills up from the collars as you eat.
+ * Past the target, a line on each end marks where it was.
+ */
+export function TargetBar({ totals, target, height = 50 }: { totals: Totals; target: number; height?: number }) {
+  const theme = useTheme();
+  const eaten = totals.kcal.amount;
+  const full = Math.max(eaten, target);
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`${Math.round((eaten / target) * 100)} percent of your calories`}>
+      <Barbell
+        plates={platesFor(totals, theme, eaten / full)}
+        height={height}
+        mark={eaten > target ? target / full : undefined}
+      />
+    </View>
+  );
+}
+
+/** Three of them have to fit next to each other. */
+const mostZoom = 1.3;
+
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  // The thin part of the bar runs in from the edge of the screen.
-  shaft: { position: 'absolute', left: -gutter, width: gutter + 4, height: 8 },
-  sleeve: { position: 'absolute', left: 4, right: 0, height: 16, borderTopRightRadius: 3, borderBottomRightRadius: 3 },
-  collar: { width: 10, borderRadius: 2 },
-  plate: { flexBasis: 62, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  loaded: { gap: 8 },
+  amounts: { flexDirection: 'row' },
+  amount: { flex: 1, alignItems: 'center' },
   grams: { fontFamily: display, fontSize: 21, lineHeight: 26, includeFontPadding: false },
   unit: { fontSize: 13 },
-  name: { fontSize: 13, lineHeight: 16, fontWeight: '600' },
-  sleeveEnd: { width: 26 },
-  emptySleeve: { flex: 1 },
-  track: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  fill: { flex: 1, borderRadius: 4 },
-  mark: { position: 'absolute', width: 3, marginLeft: -1.5, borderRadius: 1.5 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  key: { width: 11, height: 11, borderRadius: 3, borderWidth: 1 },
+  label: { fontSize: 14, lineHeight: 19 },
 });

@@ -47,7 +47,8 @@ export function targetHistory(db: Db): (Targets & { from: Day })[] {
     `SELECT valid_from AS "from", ${(Object.keys(codes) as (keyof Targets)[])
       .map((name) => `max(CASE WHEN nutrient_id = ${codes[name]} THEN min_amount END) AS ${name}`)
       .join(', ')}
-     FROM nutrient_target WHERE day_type = 'any' AND deleted_at IS NULL GROUP BY valid_from ORDER BY valid_from`,
+     FROM nutrient_target WHERE day_type = 'any' AND deleted_at IS NULL AND nutrient_id IN (203, 204, 205, 208)
+     GROUP BY valid_from ORDER BY valid_from`,
   );
 }
 

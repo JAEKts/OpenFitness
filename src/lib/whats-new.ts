@@ -8,6 +8,20 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.4',
+    day: '2026-12-30',
+    changes: [
+      'Every vitamin, mineral and fat of a day, against what someone of your age and sex needs',
+      'What you get on average, over 7 days or 4 weeks',
+      'A page for each nutrient: which food it came from, the last 4 weeks, your own target, and foods with a lot of it',
+      'The nutrients you care about on Today, under your macros',
+      'What else is in a food, on its page',
+      'The rest of a label when you type one in, such as added sugars, vitamins and caffeine',
+      'A balanced bar, with the same plates on both ends, and whole rings on phones with a larger display size',
+      'Foods start at a usual portion, such as a tablespoon of butter instead of a cup',
+    ],
+  },
+  {
     name: '0.3',
     day: '2026-12-30',
     changes: [

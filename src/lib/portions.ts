@@ -35,6 +35,22 @@ export function oneOf(name: string, amount: number): { name: string; amount: num
   return { name: `1 ${things.split(' ').map(singular).join(' ')}`, amount: amount / count };
 }
 
+/** What USDA goes by for someone who only says "some grapes". It has this name since scripts/usda.ts. */
+const typicalAmount = 'Typical amount';
+
+/**
+ * The portion to start with. Many of USDA's everyday foods list a single berry or a whole cup of butter first. The
+ * typical amount is a better start, and by its own name if it has one: "1 tablespoon", or "1 medium" for an apple.
+ */
+export function usualPortion<T extends { name: string; amount: number }>(portions: T[]): T | undefined {
+  const typical = portions.find(({ name }) => name === typicalAmount);
+  if (!typical) return portions[0];
+  const off = ({ amount }: T) => Math.abs(Math.log(amount / typical.amount));
+  const named = portions.filter(({ name }) => !/\bamount\b/i.test(name));
+  const [near] = named.sort((a, b) => off(a) - off(b));
+  return near && off(near) < Math.log(1.15) ? near : typical;
+}
+
 /** What a food is measured in. One with no known weight, such as a restaurant's burger, goes by the serving. */
 export type FoodUnit = 'g' | 'ml' | 'serving';
 

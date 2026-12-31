@@ -29,11 +29,12 @@ export type HealthRecord = {
 const taken = 'health:';
 const minute = 60_000;
 
-/** Where each kind comes from: its table, which rows of it, and when a row last changed. */
-const sources: Record<HealthKind, { from: string; where: string; changed: string }> = {
+/** Where each kind comes from: its table, which rows of it, when a row last changed, and when a workout was over. */
+const sources: Record<HealthKind, { from: string; where: string; changed: string; over?: string }> = {
   workout: {
     from: 'workout r',
     where: 'r.finished_at IS NOT NULL',
+    over: 'r.finished_at',
     // A set that's corrected later doesn't change the workout itself.
     changed: `max(r.updated_at,
       coalesce((SELECT max(x.updated_at) FROM workout_exercise x WHERE x.workout_id = r.id), ''),
@@ -56,7 +57,8 @@ const sources: Record<HealthKind, { from: string; where: string; changed: string
 
 /**
  * Which ones to put in Health Connect and which to take out again, for everything that changed since a moment.
- * Null is for the first time. Food for tomorrow has to wait until then, since nothing there can be in the future.
+ * Null is for the first time. Food for tomorrow has to wait until then, since nothing there can be in the future. So
+ * does a workout that was logged as if it took a bit longer still.
  */
 export function healthChanges(
   db: Db,
@@ -64,13 +66,15 @@ export function healthChanges(
   since: number | null,
   now: number = Date.now(),
 ): { save: string[]; remove: string[] } {
-  const { from, where, changed } = sources[kind];
+  const { from, where, changed, over = "''" } = sources[kind];
   const rows = db.getAllSync<{ id: string; gone: number }>(
-    `SELECT r.id, r.deleted_at IS NOT NULL OR r.log_date > ?1 AS gone FROM ${from}
-     WHERE ${where} AND (${changed} >= ?2 OR (r.log_date > ?3 AND r.log_date <= ?1)) ORDER BY r.log_date, r.id`,
+    `SELECT r.id, r.deleted_at IS NOT NULL OR r.log_date > ?1 OR ${over} > ?4 AS gone FROM ${from}
+     WHERE ${where} AND (${changed} >= ?2 OR (r.log_date > ?3 AND r.log_date <= ?1) OR (${over} > ?2 AND ${over} <= ?4))
+     ORDER BY r.log_date, r.id`,
     toDay(new Date(now)),
     since === null ? '' : new Date(since).toISOString(),
     since === null ? '' : toDay(new Date(since)),
+    new Date(now).toISOString(),
   );
   return {
     save: rows.filter(({ gone }) => !gone).map(({ id }) => id),

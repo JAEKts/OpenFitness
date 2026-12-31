@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, Header, Page, Rule, Txt } from '@/components/ui';
 import { keepDay, type LoggedDay, loggedDays } from '@/db/logged-days';
-import { dayLabel } from '@/lib/dates';
+import { dayInText, dayLabel } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { useListQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
@@ -44,10 +44,16 @@ export default function LeftOut() {
             <View style={styles.actions}>
               <CheckRow
                 label="Let it count"
+                spoken={`Let it count, ${dayInText(day.day)}`}
                 checked={day.isKept}
                 onChange={(keep) => save(({ db }) => keepDay(db, day.day, keep))}
               />
-              <Button look="plain" label="Open this day" onPress={() => open(day)} />
+              <Button
+                look="plain"
+                label="Open this day"
+                accessibilityLabel={`Open this day, ${dayInText(day.day)}`}
+                onPress={() => open(day)}
+              />
             </View>
           </View>
           <Rule />

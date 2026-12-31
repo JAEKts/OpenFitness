@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import { Section } from '@/components/section';
 import { Sheet } from '@/components/sheet';
 import { Button, CheckRow, Choice, Header, LinkRow, Notices, Page, Rule, Txt } from '@/components/ui';
 import { getOnlineLookup } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
+import { sourceCode } from '@/lib/about-app';
 import { openPage } from '@/lib/open-page';
 import type { Settings } from '@/lib/settings';
 import { useBackup, useQuery, useSave } from '@/state/database';
@@ -90,11 +91,19 @@ export default function Privacy() {
           {online ? 'Open Food Facts sees what you search for or scan.' : 'You’ve turned the first one off.'}
         </Txt>
         <Txt quiet>
+          {healthShares && 'What you share with Health Connect goes to the apps that you allow there. '}
           If your phone makes backups of its own, they can include what you log. Copies and exports go where you save
           them.
         </Txt>
       </Section>
       <LinkRow label="Look food up online" detail={online ? 'On' : 'Off'} onPress={() => openPage('/settings/food')} />
+      <Rule />
+      <LinkRow
+        label="Privacy statement"
+        detail="Who gets what, and what each permission is for"
+        leaves
+        onPress={() => Linking.openURL(`${sourceCode}/blob/main/docs/privacy.md`)}
+      />
       <Rule />
       <Section title="Delete everything">
         <Txt quiet>

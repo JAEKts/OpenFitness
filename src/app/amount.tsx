@@ -15,6 +15,7 @@ import {
   addTotals,
   changeEntry,
   changeFood,
+  getEntries,
   getEntry,
   lastAmount,
   removeEntry,
@@ -33,6 +34,7 @@ import {
   restoreIngredient,
 } from '@/db/recipes';
 import { repeatLike, repeatOf, setWeekdays as changeWeekdays, startRepeat, stopRepeat } from '@/db/repeats';
+import { getDayTargets } from '@/db/training-plan';
 import type { Db } from '@/db/types';
 import { fromClock, fromTime, minutesOf, toClock, toTime } from '@/lib/clock';
 import { today } from '@/lib/dates';
@@ -100,10 +102,17 @@ function Amount(params: Params & { foodId: string }) {
       const portion = usualPortion(food?.portions ?? []);
       const same = food?.portions.find(({ amount }) => Math.abs(amount - Number(asked)) < 0.5);
       const chosen = asked === undefined ? null : { portionId: same?.id ?? null, quantity: same ? 1 : Number(asked) };
+      const { targets } = getDayTargets(db, target.day);
+      const others = getEntries(db, target.day).filter(({ id }) => id !== entryId);
       return {
         food,
         official: usdaName(ref, foodId),
         meal: entry?.mealId ?? target.mealId,
+        // What the rest of the day leaves room for.
+        left:
+          recipeId === undefined && itemId === undefined && targets
+            ? Math.round(targets.kcal) - Math.round(addTotals(others).kcal.amount)
+            : null,
         meals: getMeals(db, target.day).filter(({ id }) => id !== later.id),
         recipe: recipeId === undefined ? null : getRecipe(db, recipeId)?.name,
         net: getNetCarbs(db),
@@ -118,7 +127,8 @@ function Amount(params: Params & { foodId: string }) {
     [foodId, entryId, itemId, recipeId, weight, asked],
   );
   // Keep what it opened with. Otherwise removing an entry would blank this page on its way out.
-  const [{ food, official, meal: firstMeal, meals, recipe, net, start, both, eatenAt, repeat }] = useState(loaded);
+  const [{ food, official, meal: firstMeal, left, meals, recipe, net, start, both, eatenAt, repeat }] =
+    useState(loaded);
   const { eatenTimes } = useSettings();
   const weekStart = useFirstWeekday();
 
@@ -147,6 +157,7 @@ function Amount(params: Params & { foodId: string }) {
   const perPortion = food.portions.find((portion) => portion.id === portionId)?.amount ?? 1;
   const amount = (quantity ?? 0) * perPortion;
   const macros = scaleMacros(food.per100, amount);
+  const after = left === null || macros.kcal === null ? null : left - Math.round(macros.kcal);
 
   function choosePortion(id: string | null) {
     if (id === null) setQuantity(Math.round(amount) || 100);
@@ -265,6 +276,11 @@ function Amount(params: Params & { foodId: string }) {
           </View>
         </View>
         <MacroRow totals={addTotals([macros], net)} net={net} />
+        {after !== null && (
+          <Txt kind="small" quiet>
+            {showNumber(Math.abs(after))} kcal {after < 0 ? 'over' : 'left'} after this
+          </Txt>
+        )}
         <Button label={button} disabled={!quantity} onPress={() => confirm()} />
       </View>
       <Rule />

@@ -99,14 +99,14 @@ export const countLogged = (db: Db, from: Day, to: Day) =>
 
 /**
  * An id for whoever uses this phone, so files from different days belong to the same person. The first thing
- * that was ever logged has one already.
+ * that was ever logged has one already. An import can bring in something older later on, so that comes last.
  */
 export const personId = (db: Db): string =>
   db.getFirstSync<{ id: string }>(
     `SELECT id FROM (
        SELECT id, created_at FROM goal UNION ALL SELECT id, created_at FROM body_entry
        UNION ALL SELECT id, created_at FROM diary_entry UNION ALL SELECT id, created_at FROM workout)
-     ORDER BY created_at, id LIMIT 1`,
+     ORDER BY id LIKE 'cronometer:%', created_at, id LIMIT 1`,
   )?.id ?? newId(db);
 
 export function getLogged(db: Db, from: Day, to: Day, now: Day = today()): Logged {

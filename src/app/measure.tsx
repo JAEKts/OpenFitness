@@ -79,7 +79,7 @@ export default function MeasurePage() {
       {all.length > 0 && (
         <View style={styles.section}>
           <Txt kind="section" heading>
-            Every one
+            So far
           </Txt>
           {[...all].reverse().map((one) => (
             <View key={one.id}>

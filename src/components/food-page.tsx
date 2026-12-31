@@ -323,6 +323,9 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
             ) : (
               <>
                 {isEmpty && <Txt quiet>{empty}</Txt>}
+                {isEmpty && search === '' && kind === 'recent' && recipe === undefined && (
+                  <Button look="outlined" label="Import from Cronometer" onPress={() => openPage('/import-food')} />
+                )}
                 {answer !== null && answer.status !== 'found' && (
                   <>
                     <Txt quiet>

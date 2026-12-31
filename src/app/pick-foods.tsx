@@ -109,6 +109,7 @@ export default function PickFoods() {
       )}
       {groups.map(({ title, foods }) => {
         const ids = foods.map(({ id }) => id);
+        const none = ids.some((id) => without.includes(id));
         return (
           <View key={title ?? 'all'} style={styles.group}>
             {title !== null && (
@@ -119,13 +120,9 @@ export default function PickFoods() {
                 {foods.length > 1 && (
                   <Button
                     look="plain"
-                    label={ids.some((id) => without.includes(id)) ? 'All of it' : 'None of it'}
-                    onPress={() =>
-                      tick(
-                        ids,
-                        ids.some((id) => without.includes(id)),
-                      )
-                    }
+                    label={none ? 'All of it' : 'None of it'}
+                    accessibilityLabel={`${none ? 'All of it' : 'None of it'}, ${title}`}
+                    onPress={() => tick(ids, none)}
                   />
                 )}
               </View>

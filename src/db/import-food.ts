@@ -141,6 +141,7 @@ export function importFood(db: Db, all: EatenThere[]): number {
 
   /** The newest version of each food, which stands for the older ones in the lists. */
   const newest = new Map<string, string>();
+  const eaten = new Map<EatenThere, { foodId: string; portionId: string | null; quantity: number; amount: number }>();
   for (const food of foodsOf(foods)) {
     const known = findFood(db, food.name);
     const isSame = known !== null && isSameFood(known.per100, food.per100);
@@ -154,23 +155,32 @@ export function importFood(db: Db, all: EatenThere[]): number {
     } else if (latest !== id) {
       db.runSync('UPDATE food SET replaced_by = ? WHERE id = ?', latest, id);
     }
-
     const portions = portionIds(db, id, food);
     for (const { entry, portion, quantity, amount } of food.entries) {
-      db.runSync(
-        `INSERT OR IGNORE INTO diary_entry (id, log_date, meal_id, food_id, portion_id, quantity, amount, logged_at, eaten_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        ids.get(entry)!,
-        entry.day,
-        meals.get(plain(entry.meal)) ?? later.id,
-        id,
-        portion === null ? null : portions.get(portion)!,
-        quantity,
-        amount,
-        momentOf(entry),
-        entry.time,
-      );
+      eaten.set(entry, { foodId: id, portionId: portion === null ? null : portions.get(portion)!, quantity, amount });
     }
+  }
+
+  // In the order of the file, and each as if it was logged when it was eaten. So a day looks the way it did there, and
+  // the lists of recent foods start with the latest.
+  for (const entry of foods) {
+    const { foodId, portionId, quantity, amount } = eaten.get(entry)!;
+    const at = momentOf(entry);
+    db.runSync(
+      `INSERT OR IGNORE INTO diary_entry
+         (id, log_date, meal_id, food_id, portion_id, quantity, amount, logged_at, eaten_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ids.get(entry)!,
+      entry.day,
+      meals.get(plain(entry.meal)) ?? later.id,
+      foodId,
+      portionId,
+      quantity,
+      amount,
+      at,
+      entry.time,
+      at,
+    );
   }
   return fresh.length;
 }

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Header, Notices, Page, Txt } from '@/components/ui';
 import { importFood, planFood } from '@/db/import-food';
 import { importMeasurements, newMeasurements } from '@/db/import-measurements';
-import { isServings, readServings, waterIn } from '@/lib/cronometer';
+import { isDailyTotals, isServings, readServings, waterIn } from '@/lib/cronometer';
 import { dayInText } from '@/lib/dates';
 import { pickText } from '@/lib/files';
 import { goBack } from '@/lib/go-back';
@@ -26,6 +26,9 @@ export default function ImportFood() {
   const read = useMemo(() => {
     const nothing = { foods: null, body: null, error: null };
     if (text === null) return nothing;
+    if (isDailyTotals(text)) {
+      return { ...nothing, error: 'This file only has the totals of each day. Pick Export Servings instead.' };
+    }
     try {
       return isServings(text)
         ? { ...nothing, foods: readServings(text) }

@@ -113,6 +113,26 @@ test('food for tomorrow waits until tomorrow', () => {
   }
 });
 
+test('a workout that isn’t over yet waits until it is', () => {
+  const { db, cleanUp } = month();
+  try {
+    settle(db);
+    const hour = 3_600_000;
+    const { id } = db.getFirstSync<{ id: string }>('SELECT id FROM workout ORDER BY started_at DESC LIMIT 1')!;
+    // Logged afterwards, with a start and a length that end an hour from now
+    db.runSync(
+      'UPDATE workout SET finished_at = ?, updated_at = ? WHERE id = ?',
+      ...[new Date(evening + hour).toISOString(), new Date(evening - 1000).toISOString(), id],
+    );
+    assert.deepEqual(healthChanges(db, 'workout', evening - 2000, evening), { save: [], remove: [id] });
+    assert.deepEqual(healthChanges(db, 'workout', evening, evening + 2000), { save: [], remove: [] });
+    assert.deepEqual(healthChanges(db, 'workout', evening + 2000, evening + 2 * hour), { save: [id], remove: [] });
+    assert.deepEqual(healthChanges(db, 'workout', evening + 2 * hour, evening + 3 * hour), { save: [], remove: [] });
+  } finally {
+    cleanUp();
+  }
+});
+
 test('nothing in it is in the future', () => {
   const { db, ref, cleanUp } = month();
   try {

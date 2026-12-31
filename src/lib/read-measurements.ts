@@ -35,7 +35,8 @@ function columnOf(name: string): Column | 'abdomen' | null {
   if (has(/^(body )?weight\b/) && !has(/goal|target|lean|trend/)) {
     return { kind: 'weight', unit: has(/\b(lbs?|pounds)\b/) ? 'lb' : 'kg' };
   }
-  if (has(/\bfat\b/) && !has(/\b(kg|lbs?)\b/)) return { kind: 'body_fat', unit: '%' };
+  // In grams, it's what someone ate.
+  if (has(/\bfat\b/) && !has(/\b(g|kg|lbs?)\b/)) return { kind: 'body_fat', unit: '%' };
   if (has(/^blood pressure\b/)) return { kind: 'blood_pressure', unit: 'mmHg' };
   if (has(/^resting (heart rate|pulse)\b/)) return { kind: 'heart_rate', unit: 'bpm' };
   // A length with no unit is in centimeters, as in Hevy.

@@ -273,6 +273,7 @@ export function LinkRow({
 export function CheckRow({
   label,
   detail,
+  spoken = detail ? `${label}, ${detail}` : label,
   checked,
   oneOf = false,
   disabled = false,
@@ -280,6 +281,8 @@ export function CheckRow({
 }: {
   label: string;
   detail?: string;
+  /** What screen readers call it, for when there are more with the same label. */
+  spoken?: string;
   checked: boolean;
   oneOf?: boolean;
   disabled?: boolean;
@@ -292,7 +295,7 @@ export function CheckRow({
   return (
     <Pressable
       accessibilityRole={oneOf ? 'radio' : 'checkbox'}
-      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      accessibilityLabel={spoken}
       aria-checked={checked}
       aria-disabled={disabled}
       disabled={disabled}

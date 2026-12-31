@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { getEntries } from '../src/db/diary.ts';
+import { addEntry, getEntries } from '../src/db/diary.ts';
+import { personId } from '../src/db/export.ts';
+import { recentFoods } from '../src/db/foods.ts';
 import { importFood, planFood } from '../src/db/import-food.ts';
+import { insertFood } from '../src/db/own-foods.ts';
 import { getSettings } from '../src/db/settings.ts';
 import type { Db } from '../src/db/types.ts';
 import { addWater, waterOn } from '../src/db/water.ts';
-import { foodsOf, isServings, readServings, sizeOf, waterIn } from '../src/lib/cronometer.ts';
+import { foodsOf, isDailyTotals, isServings, readServings, sizeOf, waterIn } from '../src/lib/cronometer.ts';
+import { readMeasurements } from '../src/lib/read-measurements.ts';
 import { fixture, freshPhone } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
@@ -46,11 +50,42 @@ test('Cronometer’s foods, with what was in them', () => {
   assert.throws(() => readServings('a,b\n1,2'), /isn’t the file/);
 });
 
+test('the file with only a row for each day', () => {
+  const totals = 'Date,Energy (kcal),Fat (g),Protein (g),Completed\n2026-03-02,2100.00,61.00,150.00,true';
+  assert.ok(isDailyTotals(totals) && !isServings(totals));
+  assert.ok(!isDailyTotals(file) && !isDailyTotals('Day,Time,Group,Metric,Unit,Amount'));
+  assert.deepEqual(readMeasurements(totals).found, [], 'the fat someone ate isn’t their body fat');
+});
+
 test('how much a measure is', () => {
   assert.deepEqual(sizeOf('oz'), { amount: 28.349523125, unit: 'g', isPlain: true });
   assert.deepEqual(sizeOf('bar - 60 g'), { amount: 60, unit: 'g', isPlain: false });
   assert.deepEqual(sizeOf('bottle, 355ml'), { amount: 355, unit: 'ml', isPlain: false });
+  assert.equal(Math.round(sizeOf('container - each 5.3 oz')!.amount), 150);
+  assert.equal(sizeOf('cup (8 fl oz)')!.unit, 'ml');
+  assert.equal(sizeOf('packet (1 oz) - 28 g')!.amount, 28);
   assert.equal(sizeOf('cup, chopped'), null);
+  assert.equal(sizeOf('large - 5 inches or longer'), null);
+});
+
+test('a portion’s name leaves out its weight, which the app shows by itself', () => {
+  const amounts = ['container - each 5.3 oz', 'serving (1 bar 2.1 oz)', 'slice - 28 g', '2 cookies (30 g)', '30 g'];
+  const read = readServings(
+    [
+      'Day,Food Name,Amount,Energy (kcal)',
+      ...amounts.map((amount, i) => `2026-03-02,Food ${i},1.00 ${amount},90`),
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    foodsOf(read).map(({ unit, portions }) => [unit, portions[0]?.name]),
+    [
+      ['g', '1 container'],
+      ['g', '1 serving, 1 bar'],
+      ['g', '1 slice'],
+      ['g', '2 cookies'],
+      ['g', '1 serving'],
+    ],
+  );
 });
 
 test('a cup gets its weight from the calories, and what has no weight goes by the serving', () => {
@@ -120,6 +155,30 @@ test('water goes with the water, and shows on Today from then on', () => {
   addWater(other, '2026-03-04', 250);
   assert.equal(importFood(other, read), 2);
   assert.equal(waterOn(other, '2026-03-04'), 250);
+});
+
+test('the latest food comes first in the lists, and a day keeps its order', () => {
+  const { db } = phone();
+  const row = (day: string, name: string) => `${day},,Lunch,${name},100.00 g,100.00,5.00,10.00,5.00`;
+  const days = [
+    ...[row('2026-03-02', 'Rice'), row('2026-03-02', 'Beans'), row('2026-03-02', 'Apple')],
+    ...[row('2026-03-05', 'Beans'), row('2026-03-09', 'Apple'), row('2026-03-09', 'Rice')],
+  ];
+  // The app's been in use for a day already.
+  const food = insertFood(db, {
+    ...{ kind: 'custom', name: 'Soup', brand: null, barcode: null, unit: 'g', source: 'user' },
+    ...{ serving: null, per100: new Map([[208, 50]]) },
+  });
+  addEntry(db, db, '2026-04-01', 'lunch', food, { portionId: null, quantity: 200, amount: 200 });
+  const first = personId(db);
+  importFood(
+    db,
+    readServings(['Day,Time,Group,Food Name,Amount,Energy (kcal),Protein (g),Carbs (g),Fat (g)', ...days].join('\n')),
+  );
+  const names = (list: { name: string }[]) => list.map(({ name }) => name);
+  assert.deepEqual(names(recentFoods(db)), ['Soup', 'Rice', 'Apple', 'Beans']);
+  assert.deepEqual(names(getEntries(db, '2026-03-02')), ['Rice', 'Beans', 'Apple']);
+  assert.equal(personId(db), first, 'exports still belong to the same person');
 });
 
 test('a day that was logged here already stays the way it is', () => {

@@ -17,6 +17,7 @@ export const versions: Version[] = [
       'Your weight and body fat from a smart scale’s app, the same way',
       'Reminders, only for what isn’t logged yet',
       'A widget for your home screen with what’s left of today’s calories and macros',
+      'What a portion would leave of today’s calories, while you pick it',
     ],
   },
   {

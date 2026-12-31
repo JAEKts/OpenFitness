@@ -84,6 +84,8 @@ function readTime(text: string): string | null {
 const clean = (text: string) => text.replace(/^\uFEFF/, '').trimStart();
 /** Whether a file has the foods of Cronometer's export, from its first line. */
 export const isServings = (text: string) => /^[^\r\n]*\bFood Name\b/.test(clean(text));
+/** Whether it's the one with a row for each day, which doesn't say what you ate. */
+export const isDailyTotals = (text: string) => !isServings(text) && /^[^\r\n]*\bEnergy \(/.test(clean(text));
 
 /** Reads the file from Cronometer's Export Servings: a row for each food in the diary. */
 export function readServings(text: string): EatenThere[] {
@@ -129,14 +131,23 @@ export function readServings(text: string): EatenThere[] {
 const weights: Record<string, number> = { g: 1, gram: 1, grams: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
 const volumes: Record<string, number> = { ml: 1, l: 1000, 'fl oz': 29.5735 };
 
-/** How much one of a measure is: 28 g for "oz" and for "serving - 28 g". Null for a cup of who knows what. */
+const sized = /(\d+(?:[.,]\d+)?)\s?(g|ml|oz|fl oz)\b/;
+
+/**
+ * How much one of a measure is: 28 g for "oz" and for "serving - 28 g", and 150 g for "container - each 5.3 oz". Null
+ * for a cup of who knows what.
+ */
 export function sizeOf(measure: string): { amount: number; unit: 'g' | 'ml'; isPlain: boolean } | null {
   const word = measure.toLowerCase().trim();
   if (weights[word]) return { amount: weights[word], unit: 'g', isPlain: true };
   if (volumes[word]) return { amount: volumes[word], unit: 'ml', isPlain: true };
-  const [, number, unit] = /(\d+(?:[.,]\d+)?)\s?(g|ml)\b/.exec(word) ?? [];
-  const amount = readNumber(number);
-  return amount ? { amount, unit: unit as 'g' | 'ml', isPlain: false } : null;
+  // With both, the grams are the ones that nobody had to round.
+  const [, number, unit = ''] = /(\d+(?:[.,]\d+)?)\s?(g|ml)\b/.exec(word) ?? sized.exec(word) ?? [];
+  const count = readNumber(number);
+  if (!count) return null;
+  return weights[unit]
+    ? { amount: count * weights[unit], unit: 'g', isPlain: false }
+    : { amount: count * volumes[unit]!, unit: 'ml', isPlain: false };
 }
 
 /** Tap water has a few minerals in it. With anything else, it's a drink that merely has water in its name. */
@@ -151,8 +162,11 @@ export function waterIn({ name, count, measure, nutrients }: EatenThere): number
 
 /** "cup, chopped" is a portion of "1 cup, chopped", and "serving - 28 g" is one of "1 serving". */
 function portionName(measure: string): string {
-  const name = measure.replace(/[\s,(–-]*\d+(?:[.,]\d+)?\s?(g|ml)\b\)?\s*$/i, '').trim() || 'serving';
-  return /^\d/.test(name) ? name : `1 ${name}`;
+  const name = measure
+    .replace(/[\s,(–-]*(?:each\s+)?\d+(?:[.,]\d+)?\s?(?:g|ml|oz|fl oz)\b\)?\s*$/i, '')
+    .replace(/\s*\(([^)]*)$/, ', $1') // what's left of "serving (1 bar 2.1 oz)"
+    .trim();
+  return /^\d/.test(name) ? name : `1 ${name || 'serving'}`;
 }
 
 /** What every entry of one food comes from, and how much of it each one was. */

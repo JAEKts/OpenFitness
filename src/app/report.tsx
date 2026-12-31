@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   empty: { paddingTop: 16 },
   section: { gap: 10, paddingVertical: 18 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  record: { minHeight: 44 },
+  record: { minHeight: 48 },
   grow: { flex: 1 },
   months: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingVertical: 6 },
   month: { flex: 1, alignItems: 'center', gap: 3 },

@@ -8,12 +8,16 @@
 #
 #   bash scripts/one-day.sh app-release.apk results
 #
+# With names after that, such as "diary plans", it only runs those tests from the .maestro folder.
+#
 # It starts by clearing the app's data, so don't run it on a phone you log your own days on.
 set -euo pipefail
 
 app=$1
 results=$2
-tests=$PWD/.maestro
+shift 2
+flows=$PWD/.maestro
+tests=${*:-one-day food-search bring-your-data packaged-food progress export your-own-way settings nutrients in-workout diary plans body connections quick-add rest-timer}
 
 mkdir -p "$results"
 
@@ -37,12 +41,13 @@ adb push tests/fixtures/{strong,hevy,cronometer}.csv /sdcard/Download/ > /dev/nu
 adb push openfitness-demo.db /sdcard/Download/openfitness-demo.db > /dev/null
 
 passed=0
-for test in one-day food-search bring-your-data packaged-food progress export your-own-way settings nutrients in-workout diary plans body connections quick-add; do
+for test in $tests; do
+  [ "$test" = rest-timer ] && continue # comes last, because it leaves the phone locked
   adb shell pm clear com.android.documentsui > /dev/null # so the file picker doesn't open where the last test left it
-  (cd "$results" && maestro test --debug-output "debug-$test" --flatten-debug-output "$tests/$test.yaml") || passed=$?
+  (cd "$results" && maestro test --debug-output "debug-$test" --flatten-debug-output "$flows/$test.yaml") || passed=$?
 done
 
-adb pull /sdcard/Documents "$results/files" > /dev/null
+adb pull /sdcard/Documents "$results/files" > /dev/null || true # nothing in there without an export
 
 # The same in dark mode, from a fresh start
 adb shell cmd uimode night yes
@@ -54,28 +59,30 @@ adb shell cmd uimode night no
 
 # The rest timer. The test leaves a rest of two minutes running. With the phone locked and the app closed,
 # it's up to Android to end it.
-(cd "$results" && maestro test --debug-output debug-rest-timer --flatten-debug-output "$tests/rest-timer.yaml") || passed=$?
-adb shell locksettings set-disabled false
-adb shell input keyevent HOME
-sleep 2
-adb shell input keyevent SLEEP
-sleep 2
-adb shell am kill io.github.jaekts.openfitness
-sleep 1
-if adb shell pidof io.github.jaekts.openfitness > /dev/null; then
-  echo "The app was still running"
-  passed=1
-fi
-sleep 130
-adb shell input keyevent WAKEUP
-sleep 3
-adb exec-out screencap -p > "$results/34-rest-over.png"
-if adb shell dumpsys notification --noredact | grep 'Rest over' > /dev/null &&
-  adb shell dumpsys vibrator_manager | grep 'usage: ALARM | io.github.jaekts.openfitness' > /dev/null; then
-  echo "With the app closed, the phone vibrated and showed that the rest was over"
-else
-  echo "With the app closed, the rest didn't end the way it should"
-  passed=1
+if [[ " $tests " == *" rest-timer "* ]]; then
+  (cd "$results" && maestro test --debug-output debug-rest-timer --flatten-debug-output "$flows/rest-timer.yaml") || passed=$?
+  adb shell locksettings set-disabled false
+  adb shell input keyevent HOME
+  sleep 2
+  adb shell input keyevent SLEEP
+  sleep 2
+  adb shell am kill io.github.jaekts.openfitness
+  sleep 1
+  if adb shell pidof io.github.jaekts.openfitness > /dev/null; then
+    echo "The app was still running"
+    passed=1
+  fi
+  sleep 130
+  adb shell input keyevent WAKEUP
+  sleep 3
+  adb exec-out screencap -p > "$results/34-rest-over.png"
+  if adb shell dumpsys notification --noredact | grep 'Rest over' > /dev/null &&
+    adb shell dumpsys vibrator_manager | grep 'usage: ALARM | io.github.jaekts.openfitness' > /dev/null; then
+    echo "With the app closed, the phone vibrated and showed that the rest was over"
+  else
+    echo "With the app closed, the rest didn't end the way it should"
+    passed=1
+  fi
 fi
 
 adb logcat -d > "$results/phone-log.txt"

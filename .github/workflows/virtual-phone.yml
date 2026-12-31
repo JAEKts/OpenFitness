@@ -27,7 +27,19 @@ jobs:
     needs: build
     if: always() && (needs.build.result == 'success' || inputs.run != '')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
+    # Three phones next to each other. One after the other, these tests take most of an hour.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: food
+            tests: one-day food-search packaged-food nutrients diary quick-add
+          - part: workouts
+            tests: your-own-way in-workout plans progress rest-timer
+          - part: data
+            tests: bring-your-data export settings body connections
+    name: try (${{ matrix.part }})
     env:
       MAESTRO_CLI_NO_ANALYTICS: 1
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
@@ -81,11 +93,11 @@ jobs:
             sed -i 's/^target=.*/target=android-37.2/' ~/.android/avd/test.ini
             cp tests/fixtures/barcode.png "$ANDROID_HOME/emulator/resources/barcode.png"
             printf '\nposter barcode\nsize 2 2\nposition 0 0 -1.5\nrotation 0 0 0\ndefault barcode.png\n' >> "$ANDROID_HOME/emulator/resources/Toren1BD.posters"
-          script: bash scripts/one-day.sh app-release.apk results
+          script: bash scripts/one-day.sh app-release.apk results ${{ matrix.tests }}
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: results
+          name: results-${{ matrix.part }}
           path: results
           retention-days: 14

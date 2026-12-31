@@ -1,0 +1,67 @@
+# A program from the list, its folder, reps to aim for, more weight, and exercises for the equipment you have.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- tapOn: Workouts(, tab.*)?
+- scrollUntilVisible:
+    element: Programs, .*
+    centerElement: true
+- tapOn: Programs, .*
+- takeScreenshot: 141-programs
+- tapOn: Full body, .*
+- takeScreenshot: 142-program
+- tapOn: Add to my templates
+- assertVisible: Full body, 2 templates
+- takeScreenshot: 143-folder
+- tapOn: Full body, 2 templates
+- assertNotVisible: Full body A.*
+- tapOn: Full body, 2 templates
+- tapOn: Full body A.*
+- assertVisible: 5–8 reps
+- takeScreenshot: 144-template
+- tapOn: Edit template
+- tapOn: Template options
+- tapOn: Change the folder
+- tapOn: No folder
+- tapOn: Back
+
+# A range that last time already got to
+- scrollUntilVisible:
+    element: Start an empty workout
+    direction: UP
+- tapOn: Start an empty workout
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: deadlift
+- tapOn: Deadlift \(Barbell\), .*
+- tapOn: Add 1 exercise
+- tapOn: Deadlift \(Barbell\) options
+- tapOn: Fewest reps to aim for
+- inputText: '3'
+- tapOn: Most reps to aim for
+- inputText: '5'
+- runFlow: steps/close-keyboard.yaml
+- takeScreenshot: 145-range
+- tapOn: Close
+- assertVisible: 3–5 reps
+- takeScreenshot: 146-more-weight
+- tapOn: .*Go up to .* lb
+- assertNotVisible: .*Go up to .* lb
+- takeScreenshot: 147-raised
+- tapOn: Back
+
+- tapOn: Exercises
+- tapOn: Equipment
+- tapOn: Dumbbells
+- takeScreenshot: 148-equipment
+- tapOn: Close
+- assertVisible: Equipment, Dumbbells
+- assertNotVisible: .*\(Barbell\), .*
+- takeScreenshot: 149-dumbbells
+- tapOn: Equipment, Dumbbells
+- tapOn: Show everything
+- tapOn: Bench Press \(Barbell\), .*
+- scrollUntilVisible:
+    element: Your best by reps
+    centerElement: true
+- takeScreenshot: 150-bests

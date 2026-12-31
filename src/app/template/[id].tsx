@@ -4,29 +4,33 @@ import { StyleSheet, View } from 'react-native';
 
 import { ExerciseBlocks } from '@/components/exercise-blocks';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
+import { Button, CheckRow, Header, IconButton, Page, Txt } from '@/components/ui';
+import { getFolders, putInFolder } from '@/db/folders';
 import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
-import { getTemplate, getTemplates, moveTemplate, removeTemplate } from '@/db/templates';
+import { besideTemplate, getTemplate, moveTemplate, removeTemplate } from '@/db/templates';
 import { currentWorkout, startWorkout } from '@/db/workouts';
 import { today } from '@/lib/dates';
+import { shareText } from '@/lib/files';
 import { goBack } from '@/lib/go-back';
 import { openPage } from '@/lib/open-page';
+import { templateText } from '@/lib/share-text';
 import { useQuery, useSave } from '@/state/database';
 
 /** The plan for a workout you repeat. Everything saves as you type. */
 export default function TemplatePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const save = useSave();
-  const [asking, setAsking] = useState<'options' | 'delete' | null>(null);
-  const { template, exercises, units, busy, place, places } = useQuery(
+  const [asking, setAsking] = useState<'options' | 'folder' | 'delete' | null>(null);
+  const { template, exercises, units, busy, place, places, folders } = useQuery(
     ({ db }) => ({
       template: getTemplate(db, id),
       exercises: getExercises(db, 'template', id),
       units: getUnits(db),
       busy: currentWorkout(db) !== null,
-      place: getTemplates(db).findIndex((other) => other.id === id) + 1,
-      places: getTemplates(db).length,
+      place: besideTemplate(db, id).findIndex((other) => other.id === id) + 1,
+      places: besideTemplate(db, id).length,
+      folders: getFolders(db),
     }),
     [id],
   );
@@ -40,6 +44,7 @@ export default function TemplatePage() {
     );
   }
 
+  const folder = folders.find((one) => one.id === template.folderId);
   return (
     <Page
       header={
@@ -81,10 +86,20 @@ export default function TemplatePage() {
             openPage({ pathname: '/name', params: { of: 'template', id } });
           }}
         />
+        <Button
+          look="outlined"
+          icon="folder-outline"
+          label={folder ? 'Change the folder' : 'Put in a folder'}
+          onPress={() => {
+            if (folders.length > 0) return setAsking('folder');
+            close();
+            openPage({ pathname: '/name', params: { of: 'new-folder', id } });
+          }}
+        />
         {places > 1 && (
           <>
             <Txt quiet>
-              Number {place} of {places} in your list
+              Number {place} of {places} in {folder ? folder.name : 'your list'}
             </Txt>
             <View style={styles.pair}>
               {(['up', 'down'] as const).map((direction) => (
@@ -101,7 +116,43 @@ export default function TemplatePage() {
             </View>
           </>
         )}
+        {exercises.length > 0 && (
+          <Button
+            look="outlined"
+            icon="share-social-outline"
+            label="Share as text"
+            onPress={() => {
+              close();
+              shareText(templateText(template, exercises, units));
+            }}
+          />
+        )}
         <Button look="outlined" icon="trash-outline" label="Delete template" onPress={() => setAsking('delete')} />
+      </Sheet>
+      <Sheet open={asking === 'folder'} onClose={close} title="Folder">
+        <View>
+          {[...folders, { id: null, name: 'No folder' }].map((one) => (
+            <CheckRow
+              key={one.id}
+              oneOf
+              label={one.name}
+              checked={one.id === template.folderId}
+              onChange={() => {
+                save(({ db }) => putInFolder(db, id, one.id));
+                close();
+              }}
+            />
+          ))}
+        </View>
+        <Button
+          look="outlined"
+          icon="add"
+          label="New folder"
+          onPress={() => {
+            close();
+            openPage({ pathname: '/name', params: { of: 'new-folder', id } });
+          }}
+        />
       </Sheet>
       <Sheet
         open={asking === 'delete'}
@@ -125,6 +176,6 @@ export default function TemplatePage() {
 
 const styles = StyleSheet.create({
   actions: { gap: 12, paddingTop: 20 },
-  pair: { flexDirection: 'row', gap: 10 },
-  half: { flex: 1 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  half: { flexGrow: 1 },
 });

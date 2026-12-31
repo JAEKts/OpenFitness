@@ -17,14 +17,15 @@ export function withHint(set: Filled, hint: SetNumbers | null, unit: WeightUnit)
 
 /**
  * What shows faintly in the empty boxes of each set, in the unit you use now: the same set last time.
- * Without one to go by, a set most likely repeats the one above it.
+ * Without one to go by, a set most likely repeats the one above it, and the first one goes by the reps you aim for.
  */
 export function hintsFor(
   sets: PlannedSet[],
   lastTime: (Filled | undefined)[],
   unit: WeightUnit,
+  range: [from: number, to: number] | null = null,
 ): (SetNumbers | null)[] {
-  let above: SetNumbers | null = null;
+  let above: SetNumbers | null = range && { weight: null, reps: range[0], distance_m: null, duration_s: null };
   return sets.map((set, i) => {
     const last = lastTime[i];
     let hint = above;
@@ -42,7 +43,12 @@ export function hintsFor(
 }
 
 /** All the sets with their hints filled in, to say what comes next. */
-export function fillIn<S extends PlannedSet>(sets: S[], lastTime: (Filled | undefined)[], unit: WeightUnit): S[] {
-  const hints = hintsFor(sets, lastTime, unit);
+export function fillIn<S extends PlannedSet>(
+  sets: S[],
+  lastTime: (Filled | undefined)[],
+  unit: WeightUnit,
+  range: [from: number, to: number] | null = null,
+): S[] {
+  const hints = hintsFor(sets, lastTime, unit, range);
   return sets.map((set, i) => ({ ...set, ...withHint(set, hints[i]!, unit) }));
 }

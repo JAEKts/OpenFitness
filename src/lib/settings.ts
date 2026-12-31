@@ -55,6 +55,8 @@ export type Settings = Choices & {
   /** How much to drink in a day, and what one press of plus adds, in milliliters. Null for the usual. */
   waterGoal: string | null;
   waterGlass: string | null;
+  /** What the exercise list is narrowed down to: see src/lib/equipment.ts. Null for everything. */
+  equipment: string | null;
 };
 
 export const themeNames: Record<Settings['theme'], string> = {
@@ -74,6 +76,7 @@ export const defaults: Settings = {
   todayParts: null,
   waterGoal: null,
   waterGlass: null,
+  equipment: null,
 };
 
 /** Reads what was saved, leaving out what this version of the app doesn't know. */

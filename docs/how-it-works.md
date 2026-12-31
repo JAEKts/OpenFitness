@@ -1,6 +1,6 @@
 # How the numbers are worked out
 
-What the setup suggests, how the app finds out what you really burn, how much of each nutrient you need, what the app works out during a workout, and where the food comes from.
+What the setup suggests, how the app finds out what you really burn, how much of each nutrient you need, what the app works out during a workout, when to add weight, and where the food comes from.
 
 ## How the calories are worked out
 
@@ -50,6 +50,11 @@ The goal for water starts at 3 liters for men and 2.2 for women. That's what peo
 - **Records.** A set is one when it beats your heaviest weight, your best one-rep max, your most reps without added weight, or your longest time or distance. The first time you do an exercise never counts. The one-rep max is an estimate from sets of up to 12, by Epley's formula: the weight times 1 plus a thirtieth for each rep.
 - **Plates.** From the heaviest down, out of the ones you ticked in the settings. If they can't make a weight, the app says how much is missing. The bar is 45 lb or 20 kg until you pick another for an exercise.
 - **Warm-ups.** The empty bar for 10, then half the weight for 5, 70% for 3 and 85% for 2, each rounded to what your plates can make. That's a common way to work up to a heavy set, and the app's own choice, not a rule from a study. The code is in [`src/lib/plates.ts`](../src/lib/plates.ts).
+
+## Programs, and when to add weight
+
+- **Programs.** They're the app's own. Each one trains every big muscle at least twice a week, with several sets. [A comparison of 178 studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC10579494/) found that any lifting beats none, that heavier weights did best for strength, and that several sets did best for muscle. So the big lifts come first with fewer reps, and the smaller ones after them with more. They're in [`src/lib/programs.ts`](../src/lib/programs.ts).
+- **More weight.** With 6 to 8 reps to aim for, you keep a weight until you get to 8 in every set. Then the app suggests the next one: a smallest plate more on each side, or 5 lb or 2.5 kg for dumbbells and machines. Sets with different weights don't count, and nothing goes up by itself.
 
 ## Where the food comes from
 

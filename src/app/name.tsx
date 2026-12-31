@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { TextBox } from '@/components/text-box';
 import { Button, Header, Page, Txt } from '@/components/ui';
+import { addFolder, getFolders, putInFolder, renameFolder } from '@/db/folders';
 import { addMeal, getMeals, renameMeal } from '@/db/meals';
 import { createRecipe, getRecipe, renameRecipe, saveTogether } from '@/db/recipes';
 import { createTemplate, getTemplate, getTemplates, renameTemplate, templateFromWorkout } from '@/db/templates';
@@ -13,8 +14,9 @@ import { useQuery, useSave } from '@/state/database';
 import { say } from '@/state/toast';
 
 /**
- * What gets the name. `id` is the workout, template, recipe or meal, except for a new one. For foods to log
- * `together`, it's their entries in the diary, with commas in between.
+ * What gets the name. `id` is the workout, template, folder, recipe or meal, except for a new one: there it's the
+ * folder for a new template, or the template for a new folder, if there is one. For foods to log `together`, it's
+ * their entries in the diary, with commas in between.
  */
 type Params = {
   of:
@@ -22,6 +24,8 @@ type Params = {
     | 'template-from'
     | 'template'
     | 'workout'
+    | 'new-folder'
+    | 'folder'
     | 'new-recipe'
     | 'recipe'
     | 'new-meal'
@@ -35,6 +39,8 @@ const words = {
   'template-from': { title: 'Save as template', button: 'Save template' },
   template: { title: 'Rename template', button: 'Save' },
   workout: { title: 'Rename workout', button: 'Save' },
+  'new-folder': { title: 'New folder', button: 'Create folder' },
+  folder: { title: 'Rename folder', button: 'Save' },
   'new-recipe': { title: 'New recipe', button: 'Create recipe' },
   recipe: { title: 'Rename recipe', button: 'Save' },
   'new-meal': { title: 'New meal', button: 'Add meal' },
@@ -45,6 +51,7 @@ const examples = {
   template: 'Such as Push, Pull or Legs',
   recipe: 'Such as Chili or Overnight oats',
   workout: 'Name',
+  folder: 'Such as Winter plan',
   meal: 'Such as After training',
   together: 'Such as Usual breakfast',
 };
@@ -58,14 +65,16 @@ export default function Name() {
   const { start, taken } = useQuery(
     ({ db }) => {
       const meals = getMeals(db);
+      const folders = getFolders(db);
       const find = {
         workout: () => getWorkout(db, id),
         template: () => getTemplate(db, id),
+        folder: () => folders.find((folder) => folder.id === id),
         recipe: () => getRecipe(db, id),
         meal: () => meals.find((meal) => meal.id === id),
         together: () => null,
       }[kind];
-      const others = kind === 'template' ? getTemplates(db) : kind === 'meal' ? meals : [];
+      const others = { template: getTemplates(db), meal: meals, folder: folders }[kind as string] ?? [];
       return {
         start: (isNew ? '' : (of === 'template-from' ? getWorkout(db, id) : find())?.name) ?? '',
         taken: others.filter((other) => other.id !== id).map((other) => other.name.toLowerCase()),
@@ -86,8 +95,22 @@ export default function Name() {
       return;
     }
     if (of === kind) {
-      const rename = { workout: renameWorkout, template: renameTemplate, recipe: renameRecipe, meal: renameMeal }[kind];
+      const rename = {
+        workout: renameWorkout,
+        template: renameTemplate,
+        folder: renameFolder,
+        recipe: renameRecipe,
+        meal: renameMeal,
+      }[kind];
       save(({ db }) => rename(db, id, name));
+      goBack();
+      return;
+    }
+    if (of === 'new-folder') {
+      save(({ db }) => {
+        const folder = addFolder(db, name);
+        if (id) putInFolder(db, id, folder);
+      });
       goBack();
       return;
     }
@@ -102,7 +125,7 @@ export default function Name() {
       return;
     }
     const template = save(({ db }) =>
-      of === 'new-template' ? createTemplate(db, name) : templateFromWorkout(db, id, name),
+      of === 'new-template' ? createTemplate(db, name, id || null) : templateFromWorkout(db, id, name),
     );
     router.replace({ pathname: '/template/[id]', params: { id: template } });
   }

@@ -59,6 +59,7 @@
 ## Workouts
 
 - Over 950 exercises, templates and supersets
+- Programs to start from, and a hint when it's time for more weight
 - Last time's numbers beside every set, and the plates for each side
 - Warm-ups worked out for you, notes, and effort as reps left or RPE
 - Records as they happen, and charts for every exercise

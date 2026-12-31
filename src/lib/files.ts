@@ -67,6 +67,9 @@ export async function saveFile(name: string, type: string, data: Uint8Array): Pr
   return true;
 }
 
+/** Hands some text over to another app. */
+export const shareText = (message: string) => stepOut(() => Share.share({ message }));
+
 /** Lets you pick a folder, and gives back the phone's address for it. The app can use it from then on. */
 export async function pickFolder(): Promise<string | null> {
   try {

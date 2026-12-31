@@ -13,6 +13,7 @@ import {
   lineUp,
   type LoggedSet,
   saveNumbers,
+  setRange,
   setRest,
 } from './sets.ts';
 import { newId, now, type Db } from './types.ts';
@@ -22,9 +23,11 @@ export type Template = {
   name: string;
   /** The last day you did a workout from this template, or one with the same name. */
   lastDay: Day | null;
+  folderId: string | null;
 };
 
 const columns = `t.id, t.name,
+  (SELECT f.id FROM folder f WHERE f.id = t.folder_id AND f.deleted_at IS NULL) AS folderId,
   (SELECT max(w.log_date) FROM workout w WHERE w.deleted_at IS NULL AND w.finished_at IS NOT NULL
      AND (w.template_id = t.id OR w.name = t.name COLLATE NOCASE)) AS lastDay`;
 
@@ -38,12 +41,14 @@ export function getTemplate(db: Db, id: string): Template | null {
   return db.getFirstSync<Template>(`SELECT ${columns} FROM template t WHERE t.id = ? AND t.deleted_at IS NULL`, id);
 }
 
-export function createTemplate(db: Db, name: string): string {
+export function createTemplate(db: Db, name: string, folderId: string | null = null): string {
   const id = newId(db);
   db.runSync(
-    'INSERT INTO template (id, name, position) VALUES (?, ?, (SELECT coalesce(max(position), 0) + 1 FROM template))',
+    `INSERT INTO template (id, name, folder_id, position)
+     VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM template))`,
     id,
     name,
+    folderId,
   );
   return id;
 }
@@ -63,12 +68,20 @@ export function templateFromWorkout(db: Db, workoutId: string, name: string): st
   return id;
 }
 
-/** Puts a template at another place in the list. */
+/** The templates in the same folder, or all of those that aren't in one. */
+export function besideTemplate(db: Db, id: string): Template[] {
+  const all = getTemplates(db);
+  const { folderId } = all.find((template) => template.id === id) ?? { folderId: null };
+  return all.filter((template) => template.folderId === folderId);
+}
+
+/** Puts a template at another place in its folder. */
 export function moveTemplate(db: Db, id: string, direction: 'up' | 'down') {
+  const near = besideTemplate(db, id).map((template) => template.id);
+  const other = near[near.indexOf(id) + (direction === 'up' ? -1 : 1)];
+  if (other === undefined) return;
   const ids = getTemplates(db).map((template) => template.id);
-  const at = ids.indexOf(id);
-  const to = at + (direction === 'up' ? -1 : 1);
-  if (at < 0 || to < 0 || to >= ids.length) return;
+  const [at, to] = [ids.indexOf(id), ids.indexOf(other)];
   [ids[at], ids[to]] = [ids[to]!, ids[at]!];
   ids.forEach((each, position) => db.runSync('UPDATE template SET position = ? WHERE id = ?', position + 1, each));
 }
@@ -101,8 +114,9 @@ export function goesBeyondTemplate(db: Db, id: string, workoutId: string): boole
   const planned = blocksOf(getExercises(db, 'template', id)).map((block) => block.map((exercise) => exercise.id));
   return (
     compared.some(
-      ({ exercise: { tracking, rest }, planned: before, sets }) =>
+      ({ exercise: { tracking, rest, range }, planned: before, sets }) =>
         (rest !== null && rest !== before?.rest) ||
+        (range !== null && range.join() !== before?.range?.join()) ||
         sets.some(({ set, planned }) => !planned || text(tracking, planned) !== text(tracking, set)),
     ) ||
     supersetsDone(compared).some(
@@ -122,6 +136,7 @@ export function updateTemplate(db: Db, id: string, workoutId: string) {
     const row = planned?.id ?? addExercise(db, 'template', id, exercise.exerciseId, []);
     rows.push({ exercise, planned: { id: row } });
     if (exercise.rest !== null) setRest(db, 'template', row, exercise.rest);
+    if (exercise.range !== null) setRange(db, 'template', row, exercise.range);
     for (const { set, planned: before } of sets) {
       const setId = before?.id ?? addSet(db, 'template', row);
       saveNumbers(db, 'template', setId, set);

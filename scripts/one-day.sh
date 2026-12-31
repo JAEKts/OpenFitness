@@ -36,7 +36,7 @@ adb push tests/fixtures/strong.csv tests/fixtures/hevy.csv /sdcard/Download/ > /
 adb push openfitness-demo.db /sdcard/Download/openfitness-demo.db > /dev/null
 
 passed=0
-for test in one-day food-search bring-your-data packaged-food progress export your-own-way settings nutrients in-workout diary quick-add; do
+for test in one-day food-search bring-your-data packaged-food progress export your-own-way settings nutrients in-workout diary plans quick-add; do
   adb shell pm clear com.android.documentsui > /dev/null # so the file picker doesn't open where the last test left it
   (cd "$results" && maestro test --debug-output "debug-$test" --flatten-debug-output "$tests/$test.yaml") || passed=$?
 done

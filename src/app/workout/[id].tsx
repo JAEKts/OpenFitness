@@ -26,10 +26,12 @@ import {
 } from '@/db/workouts';
 import { clockTime, dayLabel, today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
+import { shareText } from '@/lib/files';
 import { fillIn } from '@/lib/hints';
 import { openPage } from '@/lib/open-page';
 import { restAfter } from '@/lib/rest';
 import { showSet } from '@/lib/set-summary';
+import { workoutText } from '@/lib/share-text';
 import { missingFrom } from '@/lib/tracking';
 import { useQuery, useSave } from '@/state/database';
 import { startRest, stopRest } from '@/state/rest';
@@ -93,7 +95,12 @@ export default function WorkoutPage() {
   const filled = (list: LoggedExercise[], db: Db) =>
     list.map((exercise) => ({
       ...exercise,
-      sets: fillIn(exercise.sets, lineUp(exercise.sets, lastTime(db, exercise.exerciseId, workout!)), units.weight),
+      sets: fillIn(
+        exercise.sets,
+        lineUp(exercise.sets, lastTime(db, exercise.exerciseId, workout!)),
+        units.weight,
+        exercise.range,
+      ),
     }));
 
   /** For a workout that's added afterwards. What has no numbers yet stays as it is. */
@@ -254,6 +261,17 @@ export default function WorkoutPage() {
         )}
         {sets.some((set) => set.done) && <Button look="outlined" label="Save as template" onPress={saveAsTemplate} />}
         {!running && <DoAgain id={id} name={workout.name} onStart={close} />}
+        {!running && sets.some((set) => set.done) && (
+          <Button
+            look="outlined"
+            icon="share-social-outline"
+            label="Share as text"
+            onPress={() => {
+              close();
+              shareText(workoutText(workout, exercises, units));
+            }}
+          />
+        )}
         {running && (
           <Button
             look="outlined"

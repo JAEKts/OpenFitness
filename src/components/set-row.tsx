@@ -5,11 +5,12 @@ import { Pressable, StyleSheet, type TextInputInstance, View, type ViewInstance 
 import { NumberBox } from '@/components/number-box';
 import { PlateLine } from '@/components/plates';
 import { Big, Choice, IconButton, Notices, Txt, useShow } from '@/components/ui';
-import { type Holder, type LoggedSet, saveSetValue, setEffort, tickSet } from '@/db/sets';
+import { type Holder, type LoggedSet, type Range, saveSetValue, setEffort, tickSet } from '@/db/sets';
 import { effortChoices, showEffort, speakEffort } from '@/lib/effort';
 import { buzz } from '@/lib/feedback';
 import { withHint } from '@/lib/hints';
 import { showClock } from '@/lib/numbers';
+import { rangeText } from '@/lib/progression';
 import { showSet } from '@/lib/set-summary';
 import { missingFrom, type SetField, setFields, type SetNumbers, type Tracking } from '@/lib/tracking';
 import { fromMetres, toMetres, type Units } from '@/lib/units';
@@ -28,13 +29,15 @@ type Kind = {
   units: Units;
   /** Whether there's a column for last time. */
   hasLast: boolean;
+  /** How many reps to aim for. */
+  range: Range | null;
 };
 
 /** The words over each column of boxes. */
-export function SetHeadings({ holder, tracking, units, hasLast }: Kind) {
+export function SetHeadings({ holder, tracking, units, hasLast, range }: Kind) {
   const heading: Record<SetField, string> = {
     weight: tracking === 'bodyweight_reps' ? `Added ${units.weight}` : units.weight,
-    reps: 'Reps',
+    reps: range ? `${rangeText(range)} reps` : 'Reps',
     distance_m: units.distance,
     duration_s: 'Time',
   };

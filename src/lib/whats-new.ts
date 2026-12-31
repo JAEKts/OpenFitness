@@ -8,6 +8,18 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.7',
+    day: '2026-12-31',
+    changes: [
+      'Programs for three to six days a week, with a gym, dumbbells or nothing at all',
+      'Folders for your templates',
+      'A range of reps to aim for, and a hint when it’s time for more weight',
+      'The exercise list for just the equipment you have',
+      'Your best weight for every number of reps, on an exercise’s page',
+      'Workouts and templates as text, to share. Another phone can import a workout from it',
+    ],
+  },
+  {
     name: '0.6',
     day: '2026-12-31',
     changes: [

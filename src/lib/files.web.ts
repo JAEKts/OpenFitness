@@ -32,3 +32,4 @@ export function saveAndTidy() {}
 /** The browser has one place for databases, and leaves no copies behind. */
 export const listFolder: string | undefined = undefined;
 export function removeLeftovers() {}
+export const shareText = (message: string): Promise<unknown> => navigator.clipboard.writeText(message);

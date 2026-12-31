@@ -8,13 +8,14 @@ export type Exercise = Filed & {
   id: string;
   name: string;
   tracking: Tracking;
+  equipment: string | null;
   /** How many workouts it has been in. */
   timesUsed: number;
 };
 
 export function allExercises(db: Db): Exercise[] {
   return db.getAllSync<Exercise>(
-    `SELECT e.id, e.name, e.tracking, e.kind,
+    `SELECT e.id, e.name, e.tracking, e.kind, e.equipment,
             (SELECT group_concat(m.muscle, ', ') FROM exercise_muscle m
              WHERE m.exercise_id = e.id AND m.role = 'primary') AS muscles,
             (SELECT count(*) FROM workout_exercise we JOIN workout w ON w.id = we.workout_id

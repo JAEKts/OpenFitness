@@ -583,4 +583,24 @@ CREATE INDEX water_date ON water(log_date);
 CREATE TRIGGER water_touch AFTER UPDATE ON water WHEN NEW.updated_at = OLD.updated_at
 BEGIN UPDATE water SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
 `,
+  /* 11: folders for templates, and how many reps to aim for */ `
+CREATE TABLE folder (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  position   INTEGER NOT NULL,
+  is_open    INTEGER NOT NULL DEFAULT 1 CHECK (is_open IN (0,1)), -- whether its templates show
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at TEXT
+) STRICT;
+CREATE TRIGGER folder_touch AFTER UPDATE ON folder WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE folder SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
+ALTER TABLE template ADD COLUMN folder_id TEXT REFERENCES folder(id);
+
+-- "6 to 8" for every set that isn't a warm-up. Null in both for no particular number.
+ALTER TABLE template_exercise ADD COLUMN reps_from INTEGER CHECK (reps_from > 0);
+ALTER TABLE template_exercise ADD COLUMN reps_to INTEGER CHECK (reps_to >= reps_from);
+ALTER TABLE workout_exercise ADD COLUMN reps_from INTEGER CHECK (reps_from > 0);
+ALTER TABLE workout_exercise ADD COLUMN reps_to INTEGER CHECK (reps_to >= reps_from);
+`,
 ];

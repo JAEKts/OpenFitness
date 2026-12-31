@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PlatePicture } from '@/components/plates';
+import { RepRange } from '@/components/rep-range';
 import { RestTime } from '@/components/rest-time';
 import { SetHeadings, SetRow } from '@/components/set-row';
 import { Sheet } from '@/components/sheet';
@@ -20,12 +21,14 @@ import {
   type LoggedExercise,
   type LoggedSet,
   moveExercise,
+  raiseWeight,
   removeExercise,
   removeSet,
   restoreExercise,
   restoreSet,
   setBar,
   setEffort,
+  setRange,
   setRest,
 } from '@/db/sets';
 import { effortChoices, hasEffort } from '@/lib/effort';
@@ -33,11 +36,12 @@ import { hintsFor, withHint } from '@/lib/hints';
 import { openPage } from '@/lib/open-page';
 import { barFor, bars, warmUpSets } from '@/lib/plates';
 import { showNumber } from '@/lib/numbers';
+import { nextWeight, smallestStep } from '@/lib/progression';
 import { showRest, upNow } from '@/lib/rest';
 import { showSet } from '@/lib/set-summary';
 import { platesOf } from '@/lib/settings';
 import { unbroken } from '@/lib/text';
-import type { SetNumbers, SetType } from '@/lib/tracking';
+import { setFields, type SetNumbers, type SetType } from '@/lib/tracking';
 import { convertWeight, type Units, type WeightUnit } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
@@ -55,9 +59,9 @@ const letters = { warmup: 'W', drop: 'D', failure: 'F' };
 type Row = { set: LoggedSet; label: string; spoken: string; last: LoggedSet | undefined; hint: SetNumbers | null };
 
 /** Numbers the sets, and finds what to show beside each one and in its empty boxes. */
-function toRows(sets: LoggedSet[], lastSets: LoggedSet[], unit: WeightUnit): Row[] {
+function toRows({ sets, range }: LoggedExercise, lastSets: LoggedSet[], unit: WeightUnit): Row[] {
   const partners = lineUp(sets, lastSets);
-  const hints = hintsFor(sets, partners, unit);
+  const hints = hintsFor(sets, partners, unit, range);
   let warmUps = 0;
   let working = 0;
   return sets.map((set, i) => {
@@ -100,11 +104,12 @@ export function ExerciseSets(props: Props) {
     ({ db }) => (holder === 'workout' ? recordSets(db, holderId, exercise) : new Set<string>()),
     [holder, holderId, exercise],
   );
-  const rows = toRows(exercise.sets, lastSets, units.weight);
+  const rows = toRows(exercise, lastSets, units.weight);
   const toDo = holder === 'workout' ? upNow(exercise.sets) : undefined;
   // With large text there's no room for that column, so it's a line above the sets.
   const isTall = isLarge(useZoom());
-  const kind = { holder, tracking: exercise.tracking, units, hasLast: lastSets.length > 0 && !isTall };
+  const { range } = exercise;
+  const kind = { holder, tracking: exercise.tracking, units, hasLast: lastSets.length > 0 && !isTall, range };
   const row = asking !== 'exercise' ? asking : null;
   const close = () => setAsking(null);
   const usualRest = useQuery(({ db }) => getUsualRest(db), []);
@@ -113,6 +118,21 @@ export function ExerciseSets(props: Props) {
   const hasWeight = exercise.tracking === 'weight_reps';
   const barIn = (unit: WeightUnit) => (hasWeight ? barFor(exercise.equipment, exercise.barKg, unit) : null);
   const bar = barIn(units.weight);
+
+  // Time for more weight, until there's a set done or it's in the boxes already.
+  const more = nextWeight(
+    lastSets,
+    range,
+    smallestStep(exercise.equipment, platesOf(settings, units.weight), units.weight),
+    units.weight,
+  );
+  const isWorking = ({ type }: LoggedSet) => type === 'normal' || type === 'failure';
+  const canRaise =
+    hasWeight &&
+    onTick !== undefined &&
+    more !== null &&
+    !exercise.sets.some((set) => set.done && isWorking(set)) &&
+    rows.some(({ set, hint }) => isWorking(set) && withHint(set, hint, units.weight).weight !== more);
 
   // What there is to warm up for: the first set that isn't a warm-up itself.
   const first = rows.find(({ set }) => set.type !== 'warmup');
@@ -183,6 +203,20 @@ export function ExerciseSets(props: Props) {
           Last time: {lastSets.map((set) => unbroken(showSet(exercise.tracking, set, units, true))).join(', ')}
         </Txt>
       )}
+      {canRaise && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => save(({ db }) => raiseWeight(db, exercise.id, more, units.weight, range![0]))}
+          style={({ pressed }) => [styles.pinned, styles.raise, pressed && styles.pressed]}>
+          <Ionicons name="trending-up" size={20} color={theme.ink} />
+          <Txt style={styles.grow}>
+            {`You got every set to ${range![1]} last time. `}
+            <Txt style={styles.raiseTo}>
+              Go up to {showNumber(more, 2)} {units.weight}
+            </Txt>
+          </Txt>
+        </Pressable>
+      )}
       {rows.length > 0 && <SetHeadings {...kind} />}
       {rows.map((item) => (
         <SetRow
@@ -232,6 +266,9 @@ export function ExerciseSets(props: Props) {
             seconds={rest}
             onChange={(seconds) => save(({ db }) => setRest(db, holder, exercise.id, seconds))}
           />
+        )}
+        {setFields[exercise.tracking].includes('reps') && (
+          <RepRange range={range} onChange={(next) => save(({ db }) => setRange(db, holder, exercise.id, next))} />
         )}
         <Button
           look="outlined"
@@ -362,6 +399,8 @@ const styles = StyleSheet.create({
   note: { gap: 2, minHeight: 32, justifyContent: 'center', paddingBottom: 4 },
   pinned: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   grow: { flex: 1 },
+  raise: { minHeight: 48 },
+  raiseTo: { fontWeight: '700', textDecorationLine: 'underline' },
   warmUps: { gap: 6 },
   pressed: { opacity: 0.6 },
 });

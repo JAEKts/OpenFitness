@@ -10,11 +10,13 @@ import { type ExerciseDay, exerciseDays } from '@/db/progress';
 import { dayLabel } from '@/lib/dates';
 import { showClock, showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
+import { repRecords } from '@/lib/rep-records';
 import { bestSet, oneRepMax, showSet } from '@/lib/set-summary';
 import { capital, withAnd } from '@/lib/text';
 import type { Tracking } from '@/lib/tracking';
 import { convertWeight, fromMetres, type Units } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
+import { useZoom } from '@/theme';
 
 const firstShown = 10;
 
@@ -61,6 +63,7 @@ export default function ExercisePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [showAll, setShowAll] = useState(false);
   const [picked, setPicked] = useState<Measure | null>(null);
+  const zoom = useZoom();
   const save = useSave();
   const { exercise, past, units, days } = useQuery(
     ({ db }) => ({
@@ -85,6 +88,7 @@ export default function ExercisePage() {
   const inUnit = (set: (typeof working)[number]) =>
     convertWeight(set.weight ?? 0, set.weightUnit ?? units.weight, units.weight);
   const strongest = Math.max(0, ...working.map((set) => oneRepMax(inUnit(set), set.reps ?? 0) ?? 0));
+  const byReps = tracking === 'weight_reps' ? repRecords(past, units.weight) : [];
   // Only what there are at least two of: one dot isn't a chart.
   const pointsOf = (measure: Measure) =>
     days.flatMap(({ day, [measure]: value }) =>
@@ -140,6 +144,25 @@ export default function ExercisePage() {
         />
       )}
 
+      {byReps.length > 1 && (
+        <>
+          <Txt kind="section" heading style={styles.heading}>
+            Your best by reps
+          </Txt>
+          {byReps.map(({ from, reps, weight, day }) => (
+            <View key={reps} style={styles.record}>
+              <Txt style={{ minWidth: 82 * zoom }}>
+                {from === reps ? (reps === 1 ? '1 rep' : `${reps} reps`) : `${from}–${reps} reps`}
+              </Txt>
+              <Txt style={[styles.grow, styles.sets]}>
+                {showNumber(weight, 1)} {units.weight}
+              </Txt>
+              <Txt quiet>{dayLabel(day)}</Txt>
+            </View>
+          ))}
+        </>
+      )}
+
       <Txt kind="section" heading style={styles.heading}>
         Your sets
       </Txt>
@@ -193,6 +216,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
   heading: { paddingTop: 24, paddingBottom: 6 },
+  record: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 32 },
   time: { paddingVertical: 10, gap: 2 },
   day: { fontWeight: '600' },
   sets: { fontVariant: ['tabular-nums'] },

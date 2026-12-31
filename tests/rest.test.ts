@@ -6,7 +6,7 @@ import { addExercise, addSet, getExercises, saveSetValue, setRest, tickSet } fro
 import { createTemplate, goesBeyondTemplate, updateTemplate } from '../src/db/templates.ts';
 import { finishWorkout, startWorkout } from '../src/db/workouts.ts';
 import { fillIn, hintsFor } from '../src/lib/hints.ts';
-import { restAfter, showRest, stepRest } from '../src/lib/rest.ts';
+import { nextSet, restAfter, showRest, stepRest, upNow } from '../src/lib/rest.ts';
 import type { SetType } from '../src/lib/tracking.ts';
 import { unitsFor } from '../src/lib/units.ts';
 import { freshPhone } from './helpers.ts';
@@ -97,6 +97,30 @@ test('in a superset, the rest comes after a set of each', () => {
     'with a set more in one of them',
   );
   assert.equal(after('a3', ['a1', 'b1', 'a2', 'b2'], 1)?.text, 'Plank', 'nothing left to wait for');
+
+  const next = (id: string, done: string[], extra?: number) => nextSet(plan(done, extra), id);
+  assert.equal(next('a1', []), 'b1', 'the page goes to the other exercise');
+  assert.equal(next('b1', ['a1']), 'a2', 'and back to the first one');
+  assert.equal(next('a2', ['a1', 'b1', 'b2'], 1), 'a3', 'past one that’s done');
+  assert.equal(next('b2', ['a1', 'b1', 'a2']), null, 'nothing left in it');
+  assert.equal(next('c1', []), null, 'it isn’t in one');
+});
+
+test('the next set is the one after the last that’s done', () => {
+  const sets = (...done: string[]) =>
+    ['w1', 'w2', 's1', 's2', 's3'].map((id) => set(id, 50, 10, id < 't' ? 'normal' : 'warmup', done.includes(id)));
+  const page = (id: string, ...done: string[]) => nextSet([{ ...bench, sets: sets(...done) }], id);
+  assert.equal(page('w1', 'w1'), 'w2');
+  assert.equal(page('s1', 's1'), 's2', 'past the warm-ups that were skipped');
+  assert.equal(page('s1', 's1', 's2'), 's3');
+  assert.equal(page('s3', 's1', 's2', 's3'), null, 'the page stays at the end of an exercise');
+
+  const up = (...done: string[]) => upNow(sets(...done))?.id;
+  assert.equal(up(), 'w1');
+  assert.equal(up('w1'), 'w2');
+  assert.equal(up('s1'), 's2');
+  assert.equal(up('s1', 's2', 's3'), 'w1', 'nothing after it, so one that was skipped');
+  assert.equal(up('w1', 'w2', 's1', 's2', 's3'), undefined);
 });
 
 test('the rest goes up and down in steps', () => {

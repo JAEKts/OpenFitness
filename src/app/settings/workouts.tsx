@@ -1,15 +1,18 @@
 import { RestTime } from '@/components/rest-time';
 import { Section } from '@/components/section';
-import { CheckRow, Choice, Header, Page, Rule, Txt } from '@/components/ui';
-import { getUsualRest, setUsualRest } from '@/db/profile';
+import { CheckRow, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { getUnits, getUsualRest, setUsualRest } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
+import { openPage } from '@/lib/open-page';
+import { platesOf } from '@/lib/settings';
 import { useQuery, useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 
 export default function WorkoutSettings() {
   const save = useSave();
-  const rest = useQuery(({ db }) => getUsualRest(db), []);
-  const { restBuzz, restSound, screenOn, lastTime } = useSettings();
+  const { rest, unit } = useQuery(({ db }) => ({ rest: getUsualRest(db), unit: getUnits(db).weight }), []);
+  const settings = useSettings();
+  const { restBuzz, restSound, screenOn, lastTime, effort, platesShown, recordNotice } = settings;
 
   return (
     <Page header={<Header back title="Workouts" />}>
@@ -49,6 +52,45 @@ export default function WorkoutSettings() {
           ]}
           value={lastTime}
           onChange={(next) => save(({ db }) => changeSettings(db, { lastTime: next }))}
+        />
+      </Section>
+      <Rule />
+      <Section title="How hard a set was">
+        <Txt quiet>
+          After you tick a set, the app can ask how many more reps you could have done. RPE is the same on a scale: 10
+          is all you had, and 8 is two reps left.
+        </Txt>
+        <Choice
+          options={[
+            { value: 'off', label: 'Don’t ask' },
+            { value: 'left', label: 'Reps left' },
+            { value: 'rpe', label: 'RPE' },
+          ]}
+          value={effort}
+          onChange={(next) => save(({ db }) => changeSettings(db, { effort: next }))}
+        />
+      </Section>
+      <Rule />
+      <Section title="With a barbell">
+        <CheckRow
+          label="Plates for each side"
+          detail="Under the next set"
+          checked={platesShown}
+          onChange={(on) => save(({ db }) => changeSettings(db, { platesShown: on }))}
+        />
+        <LinkRow
+          label="Your plates"
+          detail={`${platesOf(settings, unit).join(', ') || 'None'} ${unit}`}
+          onPress={() => openPage('/settings/plates')}
+        />
+      </Section>
+      <Rule />
+      <Section title="Records">
+        <CheckRow
+          label="Say so right away"
+          detail="When a set beats your heaviest weight, your best one-rep max, or your most reps"
+          checked={recordNotice}
+          onChange={(on) => save(({ db }) => changeSettings(db, { recordNotice: on }))}
         />
       </Section>
       <Rule />

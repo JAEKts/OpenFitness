@@ -9,8 +9,10 @@ import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
 import type { WorkoutSummary } from '@/db/workouts';
 import { type Day, dayLabel, duration, type Month as MonthOf, monthLabel, today, toMonth } from '@/lib/dates';
+import { isRow } from '@/lib/is-row';
 import { openPage } from '@/lib/open-page';
 import { bestSet, showSet } from '@/lib/set-summary';
+import { unbroken } from '@/lib/text';
 import { showWeight, type Units } from '@/lib/units';
 import { useListQuery } from '@/state/database';
 import { gutter, useTheme } from '@/theme';
@@ -96,7 +98,9 @@ export function History({ calendar }: { calendar: boolean }) {
         </View>
       )}
       ItemSeparatorComponent={Rule}
-      renderItem={({ item }) => <PastWorkout workout={item} beaten={beaten.get(item.id)} units={units} />}
+      renderItem={({ item }) =>
+        isRow(item) ? <PastWorkout workout={item} beaten={beaten.get(item.id)} units={units} /> : null
+      }
     />
   );
 }
@@ -108,7 +112,7 @@ export function workoutTotals(workout: WorkoutSummary, beaten: number, units: Un
     workout.volumeKg > 0 && `${showWeight(workout.volumeKg, 'kg', units.weight, 0)} lifted`,
     beaten > 0 && (beaten === 1 ? '1 record' : `${beaten} records`),
   ]
-    .filter(Boolean)
+    .flatMap((part) => (part ? unbroken(part) : []))
     .join(', ');
 }
 

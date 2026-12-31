@@ -1,6 +1,7 @@
-import { Linking, Platform, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
-import { LoadedBar } from '@/components/loaded-bar';
+import { GoalBar } from '@/components/goals';
+import { MacroRow } from '@/components/macro-row';
 import { Section } from '@/components/section';
 import { CheckRow, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
 import { changeSettings } from '@/db/settings';
@@ -9,7 +10,8 @@ import { useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 
 const amount = (value: number) => ({ amount: value, atLeast: false });
-const example = { kcal: amount(2400), protein: amount(170), carbs: amount(270), fat: amount(70) };
+const example = { kcal: amount(1980), protein: amount(150), carbs: amount(210), fat: amount(60) };
+const goals = { protein: 150, carbs: 300, fat: 80 };
 
 export default function Accessibility() {
   const save = useSave();
@@ -31,8 +33,9 @@ export default function Accessibility() {
           checked={clearColors}
           onChange={(on) => change({ clearColors: on })}
         />
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <LoadedBar totals={example} carbsName="carbs" />
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.example}>
+          <GoalBar totals={example} targets={goals} />
+          <MacroRow totals={example} targets={goals} net={false} />
         </View>
       </Section>
       <Rule />
@@ -61,3 +64,5 @@ export default function Accessibility() {
     </Page>
   );
 }
+
+const styles = StyleSheet.create({ example: { gap: 12, paddingTop: 4 } });

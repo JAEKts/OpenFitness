@@ -4,6 +4,11 @@ export type Grams = Record<Macro, number>;
 export const macros: Macro[] = ['protein', 'carbs', 'fat'];
 export const kcalPerGram: Grams = { protein: 4, carbs: 4, fat: 9 };
 
+/** The plate each one is on the bar, from the collar out. */
+export const macroColour = { protein: 'red', carbs: 'blue', fat: 'yellow' } as const;
+export const macroName = (macro: Macro, net: boolean) =>
+  ({ protein: 'Protein', carbs: net ? 'Net carbs' : 'Carbs', fat: 'Fat' })[macro];
+
 export const macroKcal = (grams: Grams) => macros.reduce((sum, macro) => sum + grams[macro] * kcalPerGram[macro], 0);
 
 /** How much of the energy each one brings, in percent. */

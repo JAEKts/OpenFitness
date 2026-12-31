@@ -60,6 +60,32 @@ export function restAfter(exercises: PlannedExercise[], setId: string, usual: nu
   };
 }
 
+/**
+ * The set to go to after one you've just ticked. In a superset, that's one of the next exercise, or back at the top.
+ * Null at the end of an exercise, so its numbers don't jump out of sight.
+ */
+export function nextSet(exercises: PlannedExercise[], setId: string): string | null {
+  const superset = blocksOf(exercises).find((block) => block.some(({ sets }) => sets.some(({ id }) => id === setId)));
+  if (!superset) return null;
+  const at = superset.findIndex(({ sets }) => sets.some(({ id }) => id === setId));
+  if (superset.length === 1) return upNext(superset[at]!.sets, setId)?.id ?? null;
+  for (const { sets } of [...superset.slice(at + 1), ...superset.slice(0, at + 1)]) {
+    const toDo = sets.find(({ id, done }) => !done && id !== setId);
+    if (toDo) return toDo.id;
+  }
+  return null;
+}
+
+/** The first set that isn't done after this one, so skipping a warm-up doesn't hold things up. */
+const upNext = <T extends { id: string; done: boolean }>(sets: T[], setId: string): T | undefined =>
+  sets.slice(sets.findIndex(({ id }) => id === setId) + 1).find(({ done }) => !done);
+
+/** The set that's up in an exercise: after the last one that's done, or else one that was skipped. */
+export function upNow<T extends { id: string; done: boolean }>(sets: T[]): T | undefined {
+  const last = sets.findLast(({ done }) => done);
+  return (last && upNext(sets, last.id)) ?? sets.find(({ done }) => !done);
+}
+
 const longest = 600;
 
 /** The next longer or shorter rest, in steps of 15 seconds. Shorter than 15 seconds is off. */

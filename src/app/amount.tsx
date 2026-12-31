@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FoodNutrients } from '@/components/food-nutrients';
-import { LoadedBar } from '@/components/loaded-bar';
+import { MacroRow } from '@/components/macro-row';
 import { NumberBox } from '@/components/number-box';
 import { Big, Button, Choice, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
 import { addTotals, changeEntry, changeFood, getEntry, lastAmount, removeEntry, restoreEntry } from '@/db/diary';
@@ -226,7 +226,7 @@ function Amount(params: Params & { foodId: string }) {
             <Txt quiet>kcal</Txt>
           </View>
         </View>
-        <LoadedBar totals={addTotals([macros], net)} carbsName={net ? 'net carbs' : 'carbs'} height={44} />
+        <MacroRow totals={addTotals([macros], net)} net={net} />
         <Button label={button} disabled={!quantity} onPress={confirm} />
       </View>
       <Rule />

@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import { editNumber, readClock, readNumber, showClock } from '@/lib/numbers';
+import { editNumber, placeDigits, readClock, readNumber, showClock } from '@/lib/numbers';
 import { spoken } from '@/lib/spoken';
 import { display, useTheme } from '@/theme';
 
@@ -71,9 +71,8 @@ export function NumberBox({
 
   function type(text: string) {
     if (clock) {
-      const seconds = readClock(text);
-      setDraft(seconds === null ? '' : showClock(seconds));
-      onChange(seconds);
+      setDraft(placeDigits(text));
+      onChange(readClock(text));
       return;
     }
     const clean = kind === 'whole' ? text.replace(/\D/g, '') : text;

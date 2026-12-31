@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import { AddMenu } from '@/components/add-menu';
 import { Goals } from '@/components/goals';
-import { LoadedBar } from '@/components/loaded-bar';
+import { MacroRow } from '@/components/macro-row';
 import { PickDay } from '@/components/pick-day';
 import { Sheet } from '@/components/sheet';
 import { TodaysNutrients } from '@/components/todays-nutrients';
@@ -20,7 +20,7 @@ import { getNetCarbs, getUnits, needsSetup } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getDayTargets, setTrains } from '@/db/training-plan';
 import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
-import { addDays, dayInText, dayLabel, duration, today } from '@/lib/dates';
+import { addDays, type Day, dayInText, dayLabel, duration, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { amountText } from '@/lib/portions';
@@ -52,7 +52,6 @@ export default function Today() {
   const [isAsking, setAsking] = useState(false);
   const [isPicking, setPicking] = useState(false);
   const totals = addTotals(entries, net);
-  const carbsName = net ? 'net carbs' : 'carbs';
 
   if (isNew) return <Redirect href="/setup" />;
   return (
@@ -69,7 +68,7 @@ export default function Today() {
       {!isToday && <Button look="plain" label="Go to today" onPress={() => openDay(today())} />}
       {targets ? (
         <>
-          <Goals totals={totals} targets={targets} carbsName={carbsName} />
+          <Goals totals={totals} targets={targets} net={net} />
           {trains !== null && (
             <Button
               look="plain"
@@ -90,7 +89,7 @@ export default function Today() {
               kcal
             </Txt>
           </View>
-          <LoadedBar totals={totals} carbsName={carbsName} />
+          <MacroRow totals={totals} net={net} />
           <Button
             look="plain"
             icon="calculator-outline"
@@ -111,7 +110,7 @@ export default function Today() {
         {meals.map((meal) => (
           <MealSection key={meal.id} meal={meal} entries={entries.filter((entry) => entry.mealId === meal.id)} />
         ))}
-        <WorkoutSection workouts={workouts} units={units} canStart={isToday} />
+        <WorkoutSection workouts={workouts} units={units} day={day} isToday={isToday} />
         <View style={styles.section}>
           <SectionHead
             title="Body weight"
@@ -249,20 +248,28 @@ function MealSection({ meal, entries }: { meal: Meal; entries: Entry[] }) {
   );
 }
 
-type Props = { workouts: (WorkoutSummary & { done: LoggedExercise[] })[]; units: Units; canStart: boolean };
+type Props = {
+  workouts: (WorkoutSummary & { done: LoggedExercise[] })[];
+  units: Units;
+  day: Day;
+  isToday: boolean;
+};
 
-function WorkoutSection({ workouts, units, canStart }: Props) {
+function WorkoutSection({ workouts, units, day, isToday }: Props) {
   const running = workouts.some((workout) => workout.finishedAt === null);
-  if (workouts.length === 0 && !canStart) return null;
   return (
     <>
       <View style={styles.section}>
-        {canStart && !running && (
+        {!running && (
           <SectionHead
             title="Workout"
             icon="add"
-            action="Start workout"
-            onPress={() => router.navigate({ pathname: '/workouts', params: { view: 'start' } })}
+            action={isToday ? 'Start workout' : 'Log a workout'}
+            onPress={() =>
+              isToday
+                ? router.navigate({ pathname: '/workouts', params: { view: 'start' } })
+                : openPage({ pathname: '/past-workout', params: { day } })
+            }
           />
         )}
         {workouts.map((workout) => (

@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { changeSettings, getSettings } from '../src/db/settings.ts';
 import { themeFor } from '../src/lib/palette.ts';
-import { choices, defaults, folderName, isCopyDue, readSettings } from '../src/lib/settings.ts';
+import { choices, defaults, folderName, isCopyDue, platesOf, readSettings } from '../src/lib/settings.ts';
 import { freshPhone } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
@@ -99,4 +99,11 @@ test('a folder on the phone goes by its name', () => {
   assert.equal(folderName(`${phone}1A2B-3C4D%3ABackups/document/1A2B-3C4D%3ABackups/`), 'Backups', 'on a card');
   assert.equal(folderName(`${phone}primary%3A/`), 'The phone’s storage');
   assert.equal(folderName('content://org.nextcloud.documents/tree/3f2a%2F12/'), null, 'in another app');
+});
+
+test('plates are the usual ones, until you say which you have', () => {
+  assert.deepEqual(platesOf(defaults, 'lb'), [45, 35, 25, 10, 5, 2.5]);
+  assert.deepEqual(platesOf({ ...defaults, platesLb: '45,25,10' }, 'lb'), [45, 25, 10]);
+  assert.deepEqual(platesOf({ ...defaults, platesLb: '45,25,10' }, 'kg')[0], 25, 'kilograms have their own');
+  assert.deepEqual(platesOf({ ...defaults, platesKg: '' }, 'kg'), []);
 });

@@ -1,4 +1,6 @@
 import { type Day, dayNumber } from './dates.ts';
+import { gymPlates } from './plates.ts';
+import type { WeightUnit } from './units.ts';
 
 /**
  * What people can set their own way, with everything that each can be. The first is what it starts as. Only what
@@ -18,6 +20,12 @@ export const choices = {
   screenOn: [false, true],
   /** Which workout "last time" is: the latest one with that exercise, or the latest from the same template. */
   lastTime: ['any', 'template'],
+  /** Asks how hard a set was once it's ticked: how many reps were left, or RPE. */
+  effort: ['off', 'left', 'rpe'],
+  /** Which plates go on each side, under the next set with a barbell. */
+  platesShown: [true, false],
+  /** Says so when a set beats your record. */
+  recordNotice: [true, false],
   /** These two go along with the unit for weights, unless you say otherwise. */
   distance: [null, 'km', 'mi'],
   height: [null, 'cm', 'ft'],
@@ -37,6 +45,9 @@ export type Settings = Choices & {
   lastCopy: string | null;
   /** The nutrients under the macros on Today, by USDA's numbers: "291,307". */
   onToday: string | null;
+  /** The plates you have, such as "45,25,10". Null for the ones that most gyms have. */
+  platesLb: string | null;
+  platesKg: string | null;
 };
 
 export const themeNames: Record<Settings['theme'], string> = {
@@ -51,6 +62,8 @@ export const defaults: Settings = {
   copyFolder: null,
   lastCopy: null,
   onToday: null,
+  platesLb: null,
+  platesKg: null,
 };
 
 /** Reads what was saved, leaving out what this version of the app doesn't know. */
@@ -69,6 +82,12 @@ export function readSettings(rows: { name: string; value: string }[]): Settings 
 
 /** The numbers in `onToday`. */
 export const pinned = (onToday: string | null): number[] => (onToday ? onToday.split(',').map(Number) : []);
+
+/** The plates someone has, the heaviest first. */
+export function platesOf({ platesLb, platesKg }: Settings, unit: WeightUnit): number[] {
+  const own = unit === 'lb' ? platesLb : platesKg;
+  return own === null ? gymPlates[unit] : own === '' ? [] : own.split(',').map(Number);
+}
 
 /** Whether it's time for the app to save a copy by itself. */
 export const isCopyDue = ({ copies, copyFolder, lastCopy }: Settings, now: Day): boolean =>

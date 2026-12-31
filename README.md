@@ -58,8 +58,9 @@
 ## Workouts
 
 - Over 950 exercises, templates and supersets
-- Last time's numbers beside every set
-- Records and charts for every exercise
+- Last time's numbers beside every set, and the plates for each side
+- Warm-ups worked out for you, notes, and effort as reps left or RPE
+- Records as they happen, and charts for every exercise
 - A rest timer on the lock screen
 - Import from Strong and Hevy
 

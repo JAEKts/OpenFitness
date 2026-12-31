@@ -14,6 +14,7 @@ appId: io.github.jaekts.openfitness
           timeout: 90000
       - scrollUntilVisible:
           element: Restore a copy from another phone
+          centerElement: true
       - tapOn: Restore a copy from another phone
       - extendedWaitUntil:
           visible: Show roots

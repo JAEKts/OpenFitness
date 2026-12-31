@@ -24,7 +24,7 @@ type Props = {
   others?: ReactNode;
 };
 
-/** One page of the setup. The bar at the top gets another plate on each end with every step. */
+/** One page of the setup. With every step, another plate fills up on each end of the bar at the top. */
 export function SetupPage({ step, title, back = true, children, next, others }: Props) {
   const theme = useTheme();
   return (
@@ -38,10 +38,12 @@ export function SetupPage({ step, title, back = true, children, next, others }: 
             accessibilityLabel={`Step ${step} of ${steps.length}`}
             style={styles.bar}>
             <Barbell
-              plates={steps
-                .filter((number) => number <= step)
-                .map((number) => ({ key: String(number), colour: theme.ink, share: 1 / steps.length }))}
-              height={28}
+              plates={steps.map((number) => ({
+                key: String(number),
+                colour: theme.ink,
+                filled: number <= step ? 1 : 0,
+              }))}
+              width={168}
             />
           </View>
         </>

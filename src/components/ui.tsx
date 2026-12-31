@@ -1,5 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useRef,
+} from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -14,6 +22,7 @@ import {
   TextInput,
   type TextProps,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -169,9 +178,15 @@ export function Segments<T extends string>({
   onChange: (value: T) => void;
 }) {
   const theme = useTheme();
+  const row = useRef<ScrollViewInstance>(null);
+  const lefts = useRef(new Map<T, number>());
+  /** Brings a tab into sight, with a bit of the one before it. */
+  const showTab = (tab: T, animated: boolean) =>
+    row.current?.scrollTo({ x: Math.max(0, (lefts.current.get(tab) ?? 0) - 56), animated });
   return (
     // It scrolls sideways when large letters or a narrow phone leave too little room.
     <ScrollView
+      ref={row}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -185,7 +200,14 @@ export function Segments<T extends string>({
             key={option.value}
             accessibilityRole="tab"
             aria-selected={chosen}
-            onPress={() => onChange(option.value)}
+            onLayout={({ nativeEvent }) => {
+              lefts.current.set(option.value, nativeEvent.layout.x);
+              if (chosen) showTab(option.value, false);
+            }}
+            onPress={() => {
+              onChange(option.value);
+              showTab(option.value, true);
+            }}
             style={[styles.segment, { borderColor: chosen ? theme.ink : 'transparent' }]}>
             <Text
               maxFontSizeMultiplier={1.4}
@@ -326,8 +348,7 @@ export function Header({ title, back = false, onTitle, titleHint, children }: He
  * A page gets shorter when the keyboard comes up, which can leave the box you just tapped out of sight.
  * Android then scrolls to it by itself. On an iPhone, this does.
  */
-function useBoxInSight() {
-  const list = useRef<ScrollViewInstance>(null);
+function useBoxInSight(list: RefObject<ScrollViewInstance | null>) {
   const seen = useRef({ top: 0, height: 0 });
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
@@ -347,7 +368,7 @@ function useBoxInSight() {
       );
     });
     return () => listener.remove();
-  }, []);
+  }, [list]);
 
   const onLayout: ScrollViewProps['onLayout'] = ({ nativeEvent }) => {
     seen.current.height = nativeEvent.layout.height;
@@ -355,7 +376,26 @@ function useBoxInSight() {
   const onScroll: ScrollViewProps['onScroll'] = ({ nativeEvent }) => {
     seen.current.top = nativeEvent.contentOffset.y;
   };
-  return Platform.OS === 'ios' ? { ref: list, onLayout, onScroll, scrollEventThrottle: 16 } : undefined;
+  return Platform.OS === 'ios' ? { onLayout, onScroll, scrollEventThrottle: 16 } : undefined;
+}
+
+const ShowContext = createContext<(view: ViewInstance) => void>(() => {});
+/** Scrolls the page to something on it, unless all of it is in sight already. */
+export const useShow = () => useContext(ShowContext);
+
+function showOn(list: ScrollViewInstance | null, view: ViewInstance) {
+  const content = list?.getInnerViewRef();
+  if (!list || !content) return;
+  list.measureInWindow((_left, top, _width, height) =>
+    view.measureInWindow((_itsLeft, itsTop, _itsWidth, itsHeight) => {
+      if (itsTop >= top && itsTop + itsHeight <= top + height) return;
+      view.measureLayout(
+        content,
+        (_x, y) => list.scrollTo({ y: Math.max(0, y - height / 3) }),
+        () => {}, // it's gone
+      );
+    }),
+  );
 }
 
 /** Every screen: safe edges, a header that stays put, and content that moves clear of the keyboard. */
@@ -376,7 +416,8 @@ export function Page({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const boxInSight = useBoxInSight();
+  const list = useRef<ScrollViewInstance>(null);
+  const boxInSight = useBoxInSight(list);
   return (
     <KeyboardAvoidingView
       behavior="padding"
@@ -387,11 +428,12 @@ export function Page({
         <View style={styles.sides}>{header}</View>
         {scroll ? (
           <ScrollView
+            ref={list}
             {...boxInSight}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             contentContainerStyle={[styles.sides, { paddingBottom: insets.bottom + (float ? 96 : 32) }]}>
-            {children}
+            <ShowContext value={(view) => showOn(list.current, view)}>{children}</ShowContext>
           </ScrollView>
         ) : (
           children

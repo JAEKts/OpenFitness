@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { readExercises } from '../scripts/build-reference.ts';
 import { addDays, dayLabel, mealForHour, toDay, workoutName } from '../src/lib/dates.ts';
 import { everyday, searchExercises } from '../src/lib/exercise-search.ts';
-import { editNumber, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
+import { isRow } from '../src/lib/is-row.ts';
+import { editNumber, placeDigits, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
 import { amountText, oneOf, stepQuantity, usualPortion } from '../src/lib/portions.ts';
 import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
 import { groups, isIn } from '../src/lib/muscles.ts';
@@ -275,4 +276,28 @@ test('a food starts with what people usually have, not with a single berry', () 
   assert.equal(start(['Guideline amount on a sandwich', 16], ['Typical amount', 16]), 'Typical amount');
   assert.equal(start(['4 oz', 113], ['1 piece', 453]), '4 oz', 'the first one where nothing is typical');
   assert.equal(start(), undefined);
+});
+
+test('a long list can ask for a row with a whole section in it', () => {
+  assert.ok(isRow({ id: '1', name: 'Plank' }));
+  assert.ok(!isRow({ title: 'P', data: [] }));
+  assert.ok(!isRow(null));
+});
+
+test('a time comes out as it’s typed, one digit after the other', () => {
+  const typed = (digits: string) => [...digits].reduce((text, digit) => placeDigits(text + digit), '');
+  for (const [digits, shown, seconds] of [
+    ['6', '0:06', 6],
+    ['61', '0:61', 61],
+    ['615', '6:15', 375],
+    ['900', '9:00', 540],
+    ['2550', '25:50', 1550],
+    ['12345', '1:23:45', 5025],
+  ] as const) {
+    assert.equal(typed(digits), shown);
+    assert.equal(readClock(typed(digits)), seconds);
+  }
+  assert.equal(placeDigits('6:1'), '0:61', 'taking the last one away again');
+  assert.equal(placeDigits('0:0'), '');
+  assert.equal(showClock(readClock('0:90')!), '1:30', 'and it’s a real time once you leave the box');
 });

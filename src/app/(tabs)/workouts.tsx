@@ -26,11 +26,14 @@ export default function Workouts() {
         <>
           <Header title="Workouts">
             {view === 'history' && (
-              <IconButton
-                label={calendar ? 'Hide calendar' : 'Show calendar'}
-                icon={calendar ? 'calendar' : 'calendar-outline'}
-                onPress={() => setCalendar(!calendar)}
-              />
+              <>
+                <IconButton label="Log a past workout" icon="add" onPress={() => openPage('/past-workout')} />
+                <IconButton
+                  label={calendar ? 'Hide calendar' : 'Show calendar'}
+                  icon={calendar ? 'calendar' : 'calendar-outline'}
+                  onPress={() => setCalendar(!calendar)}
+                />
+              </>
             )}
           </Header>
           <Segments options={[...views]} value={view} onChange={(next) => router.setParams({ view: next })} />

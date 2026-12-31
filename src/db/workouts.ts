@@ -1,4 +1,4 @@
-import { addDays, type Day } from '../lib/dates.ts';
+import { addDays, type Day, type Month } from '../lib/dates.ts';
 import { copyExercises, getExercises, type LoggedSet } from './sets.ts';
 import { getSettings } from './settings.ts';
 import { newId, now, type Db } from './types.ts';
@@ -79,6 +79,16 @@ export function workoutsOn(db: Db, day: Day): WorkoutSummary[] {
   return db.getAllSync<WorkoutSummary>(`${summary} AND w.log_date = ? ORDER BY w.started_at`, day);
 }
 
+/** The days of a month with a finished workout. */
+export const daysWithWorkouts = (db: Db, month: Month): Day[] =>
+  db
+    .getAllSync<{ day: Day }>(
+      `SELECT DISTINCT log_date AS day FROM workout
+        WHERE log_date LIKE ? AND finished_at IS NOT NULL AND deleted_at IS NULL`,
+      `${month}-%`,
+    )
+    .map(({ day }) => day);
+
 export function getSummary(db: Db, id: string): WorkoutSummary | null {
   return db.getFirstSync<WorkoutSummary>(`${summary} AND w.id = ?`, id);
 }
@@ -100,6 +110,43 @@ export function finishWorkout(db: Db, id: string) {
     id,
   );
   db.runSync('UPDATE workout SET finished_at = ? WHERE id = ?', at, id);
+}
+
+/** A note about a whole workout. Null takes it away. */
+export const noteWorkout = (db: Db, id: string, note: string | null) =>
+  db.runSync('UPDATE workout SET notes = ? WHERE id = ?', note, id);
+
+/** Sets when a workout was and how long it took. */
+export function moveWorkout(db: Db, id: string, { day, start, minutes }: { day: Day; start: Date; minutes: number }) {
+  db.runSync(
+    'UPDATE workout SET log_date = ?, started_at = ?, finished_at = ? WHERE id = ?',
+    day,
+    start.toISOString(),
+    new Date(start.getTime() + minutes * 60_000).toISOString(),
+    id,
+  );
+}
+
+/** When the latest workout started, to guess when the others did. */
+export const lastStart = (db: Db): string | null =>
+  db.getFirstSync<{ at: string }>(
+    'SELECT started_at AS at FROM workout WHERE deleted_at IS NULL AND finished_at IS NOT NULL ORDER BY started_at DESC',
+  )?.at ?? null;
+
+/** Adds a workout from a day gone by, for ticking off what you did. It counts as finished from the start. */
+export function logWorkout(db: Db, day: Day, name: string, start: Date, from?: StartFrom): string {
+  const id = newId(db);
+  db.runSync(
+    'INSERT INTO workout (id, name, log_date, started_at, finished_at, template_id) VALUES (?, ?, ?, ?, ?, ?)',
+    id,
+    name,
+    day,
+    start.toISOString(),
+    new Date(start.getTime() + 60 * 60_000).toISOString(),
+    from?.holder === 'template' ? from.id : null,
+  );
+  if (from) copyExercises(db, from.holder, from.id, 'workout', id);
+  return id;
 }
 
 export function renameWorkout(db: Db, id: string, name: string) {

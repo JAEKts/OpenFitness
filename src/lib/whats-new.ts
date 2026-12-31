@@ -8,6 +8,24 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.5',
+    day: '2026-12-31',
+    changes: [
+      'Which plates go on each side, under the next set with a barbell',
+      'Warm-up sets worked out for you, in an exercise’s options',
+      'Notes for a workout and an exercise, and ones that show every time, such as how high the seat goes',
+      'Another exercise in place of one, with the sets you had left',
+      'How hard a set was, in reps left or RPE, if you turn it on',
+      'A stopwatch for planks and other timed sets',
+      'In a superset, the page goes along to the next exercise',
+      'New records say so right away',
+      'Workouts from days gone by, and another day, time or length for any workout',
+      'On Today, a plate for protein, carbs and fat each, that fills up as you get closer to that goal',
+      'A new icon, with more detail and three plates of the same size',
+      'Fixed: a time such as 9:00 turned into 13:00 while you typed it, and a search for an exercise could break the page',
+    ],
+  },
+  {
     name: '0.4',
     day: '2026-12-30',
     changes: [

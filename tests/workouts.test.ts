@@ -3,19 +3,25 @@ import { after, test } from 'node:test';
 
 import { saveWeighIn } from '../src/db/body.ts';
 import { allExercises, createExercise, getExercise, pastSets } from '../src/db/exercises.ts';
-import { pastWorkouts, records } from '../src/db/history.ts';
+import { pastWorkouts, records, recordSets } from '../src/db/history.ts';
 import { migrations } from '../src/db/schema.ts';
 import {
   addExercise,
   addSet,
+  addWarmUps,
   changeSetType,
   getExercises,
   type Holder,
   moveExercise,
+  noteExercise,
+  pinNote,
   removeExercise,
   removeSet,
   saveNumbers,
   saveSetValue,
+  setBar,
+  setEffort,
+  swapExercise,
   tickSet,
 } from '../src/db/sets.ts';
 import { changeSettings } from '../src/db/settings.ts';
@@ -33,9 +39,13 @@ import {
 import type { Db } from '../src/db/types.ts';
 import {
   currentWorkout,
+  daysWithWorkouts,
   finishWorkout,
   getWorkout,
   lastTime,
+  logWorkout,
+  moveWorkout,
+  noteWorkout,
   removeWorkout,
   renameWorkout,
   startWorkout,
@@ -108,6 +118,7 @@ test('a workout from start to finish', () => {
     reps: 5,
     distance_m: null,
     duration_s: null,
+    rpe: null,
     done: false,
   });
   saveSetValue(db, 'workout', second, 'weight', 225, 'lb');
@@ -447,4 +458,144 @@ test('updating from 0.1.3 renames exercises and keeps every workout', () => {
   assert.equal(allExercises(db).find((e) => e.id === 'mine')!.name, 'Barbell Squat', 'your own names are yours');
   assert.equal(find(db, 'Ankle Circles').kind, 'stretch');
   assert.equal(db.getFirstSync<{ unit: string }>('SELECT weight_unit AS unit FROM profile')!.unit, 'lb');
+});
+
+test('warm-up sets go in front, in place of the ones not done yet', () => {
+  const { db } = phone();
+  const id = startWorkout(db, day, 'Push');
+  const bench = addExercise(db, 'workout', id, find(db, 'Bench Press (Barbell)').id, ['warmup', 'normal', 'normal']);
+  const [first, second] = getExercises(db, 'workout', id)[0]!.sets;
+  saveNumbers(db, 'workout', second!.id, {
+    weight: 100,
+    weightUnit: 'kg',
+    reps: 5,
+    distance_m: null,
+    duration_s: null,
+  });
+  const shown = () => getExercises(db, 'workout', id)[0]!.sets.map((s) => `${s.type[0]}${s.weight ?? ''}`);
+  const steps = [
+    { weight: 20, reps: 10 },
+    { weight: 50, reps: 5 },
+  ];
+  addWarmUps(db, 'workout', bench, steps, 'kg');
+  assert.deepEqual(shown(), ['w20', 'w50', 'n100', 'n']);
+
+  // One that's ticked stays, and the rest are worked out again.
+  tickSet(db, getExercises(db, 'workout', id)[0]!.sets[0]!.id, true);
+  addWarmUps(db, 'workout', bench, [{ weight: 60, reps: 5 }], 'kg');
+  assert.deepEqual(shown(), ['w20', 'w60', 'n100', 'n']);
+  assert.ok(!getExercises(db, 'workout', id)[0]!.sets.some((s) => s.id === first!.id));
+});
+
+test('another exercise takes over the sets that are left', () => {
+  const { db } = phone();
+  const id = startWorkout(db, day, 'Push');
+  const bench = addExercise(db, 'workout', id, find(db, 'Bench Press (Barbell)').id, ['normal', 'normal', 'normal']);
+  addExercise(db, 'workout', id, find(db, 'Plank').id);
+  const numbers = { weight: 100, weightUnit: 'kg', reps: 5, distance_m: null, duration_s: null } as const;
+  for (const set of getExercises(db, 'workout', id)[0]!.sets) saveNumbers(db, 'workout', set.id, numbers);
+  const names = () => getExercises(db, 'workout', id).map((e) => `${e.name} ${e.sets.length}`);
+
+  const same = swapExercise(db, 'workout', bench, find(db, 'Incline Bench Press (Barbell)').id);
+  assert.equal(same, bench, 'nothing was done yet');
+  assert.deepEqual(names(), ['Incline Bench Press (Barbell) 3', 'Plank 1']);
+  assert.equal(outline(db, 'workout', id)[0], 'Incline Bench Press (Barbell): 5, 5, 5', 'the reps stay');
+
+  tickSet(db, getExercises(db, 'workout', id)[0]!.sets[0]!.id, true, numbers);
+  const next = swapExercise(db, 'workout', bench, find(db, 'Bench Press (Dumbbell)').id);
+  assert.notEqual(next, bench);
+  assert.deepEqual(names(), ['Incline Bench Press (Barbell) 1', 'Bench Press (Dumbbell) 2', 'Plank 1']);
+  // With everything done, there's a set to start with.
+  swapExercise(db, 'workout', bench, find(db, 'Plank').id);
+  assert.deepEqual(names(), ['Incline Bench Press (Barbell) 1', 'Plank 1', 'Bench Press (Dumbbell) 2', 'Plank 1']);
+});
+
+test('notes, effort and the bar', () => {
+  const { db, ref } = phone();
+  const id = startWorkout(db, day, 'Push');
+  const bench = find(db, 'Bench Press (Barbell)').id;
+  const row = addExercise(db, 'workout', id, bench);
+  noteWorkout(db, id, 'Felt strong');
+  noteExercise(db, 'workout', row, 'Paused');
+  pinNote(db, bench, 'Rack at 4');
+  setBar(db, bench, 15);
+  setEffort(db, getExercises(db, 'workout', id)[0]!.sets[0]!.id, 8.5);
+  const [exercise] = getExercises(db, 'workout', id);
+  assert.deepEqual(
+    [getWorkout(db, id)!.notes, exercise!.notes, exercise!.pinnedNote, exercise!.barKg, exercise!.sets[0]!.rpe],
+    ['Felt strong', 'Paused', 'Rack at 4', 15, 8.5],
+  );
+  tickSet(db, exercise!.sets[0]!.id, true, {
+    weight: 80,
+    weightUnit: 'kg',
+    reps: 5,
+    distance_m: null,
+    duration_s: null,
+  });
+  finishWorkout(db, id);
+  const template = templateFromWorkout(db, id, 'Push');
+  const planned = getExercises(db, 'template', template)[0]!;
+  assert.equal(planned.notes, null, 'a note for one time isn’t for every time');
+  noteExercise(db, 'template', planned.id, 'Slow on the way down');
+  const next = startWorkout(db, day, 'Push', { holder: 'template', id: template });
+  assert.equal(getExercises(db, 'workout', next)[0]!.notes, 'Slow on the way down');
+  setUp(db, ref, 'kg'); // the app starts again, and its own list doesn't touch them
+  assert.equal(getExercises(db, 'workout', id)[0]!.pinnedNote, 'Rack at 4');
+});
+
+test('a workout from a day gone by', () => {
+  const { db } = phone();
+  const template = createTemplate(db, 'Legs');
+  addExercise(db, 'template', template, find(db, 'Squat (Barbell)').id, ['normal', 'normal']);
+  const [planned] = getExercises(db, 'template', template)[0]!.sets;
+  saveNumbers(db, 'template', planned!.id, {
+    weight: 100,
+    weightUnit: 'kg',
+    reps: 5,
+    distance_m: null,
+    duration_s: null,
+  });
+
+  const running = startWorkout(db, day, 'Today');
+  const id = logWorkout(db, '2026-12-20', 'Legs', new Date(2026, 11, 20, 17), { holder: 'template', id: template });
+  assert.equal(currentWorkout(db)!.id, running, 'the one that’s going on isn’t touched');
+  assert.equal(pastWorkouts(db)[0]!.sets, 0, 'nothing counts until it’s ticked');
+  tickSet(db, getExercises(db, 'workout', id)[0]!.sets[0]!.id, true);
+  assert.equal(pastWorkouts(db)[0]!.sets, 1);
+
+  moveWorkout(db, id, { day: '2026-12-19', start: new Date(2026, 11, 19, 7, 30), minutes: 45 });
+  const moved = getWorkout(db, id)!;
+  assert.equal(moved.day, '2026-12-19');
+  assert.equal(Date.parse(moved.finishedAt!) - Date.parse(moved.startedAt), 45 * 60_000);
+  assert.deepEqual(workoutsOn(db, '2026-12-20'), []);
+  assert.deepEqual(daysWithWorkouts(db, '2026-12'), [moved.day], 'green in the calendar');
+});
+
+test('a set can be a record as soon as it’s ticked', () => {
+  const { db } = phone();
+  log(db, '2026-12-01T17:00:00.000Z', 'Push', { 'Bench Press (Barbell)': [[100, 5]] }); // prettier-ignore
+  const id = startWorkout(db, day, 'Push');
+  addExercise(db, 'workout', id, find(db, 'Bench Press (Barbell)').id, ['warmup', 'normal', 'normal', 'normal']);
+  addExercise(db, 'workout', id, find(db, 'Overhead Press (Barbell)').id);
+  const [bench, press] = getExercises(db, 'workout', id);
+  const sets = bench!.sets.map((set) => set.id);
+  const tick = (at: number, weight: number, reps: number) =>
+    tickSet(db, sets[at]!, true, { weight, weightUnit: 'kg', reps, distance_m: null, duration_s: null });
+  const beaten = () => {
+    const [exercise] = getExercises(db, 'workout', id);
+    const found = recordSets(db, id, exercise!);
+    return sets.map((set) => found.has(set));
+  };
+  tick(0, 200, 1);
+  tick(1, 100, 5);
+  assert.deepEqual(beaten(), [false, false, false, false], 'the same as last time, and a warm-up never counts');
+  tick(2, 100, 6);
+  assert.deepEqual(beaten(), [false, false, true, false], 'one more rep is a better one-rep max');
+  tick(3, 100, 6);
+  assert.deepEqual(beaten(), [false, false, true, false], 'doing it again isn’t');
+
+  tickSet(db, press!.sets[0]!.id, true, { weight: 60, weightUnit: 'kg', reps: 5, distance_m: null, duration_s: null });
+  assert.equal(recordSets(db, id, getExercises(db, 'workout', id)[1]!).size, 0, 'the first time has nothing to beat');
+  finishWorkout(db, id);
+  assert.deepEqual([...records(db, id).get(id)!], [bench!.exerciseId], 'and the history says the same');
 });

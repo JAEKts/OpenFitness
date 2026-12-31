@@ -1,5 +1,5 @@
 import { blocksOf } from '../lib/supersets.ts';
-import type { SetField, SetNumbers, SetType, Tracking } from '../lib/tracking.ts';
+import { type SetField, setFields, type SetNumbers, type SetType, type Tracking } from '../lib/tracking.ts';
 import type { WeightUnit } from '../lib/units.ts';
 import { newId, now, type Db } from './types.ts';
 
@@ -19,33 +19,41 @@ export type LoggedSet = SetNumbers & {
   weightUnit: WeightUnit | null;
   /** Ticked off. Always false in a template. */
   done: boolean;
+  /** How hard it was, up to 10. A template has none. */
+  rpe: number | null;
 };
 export type LoggedExercise = {
   id: string;
   exerciseId: string;
   name: string;
   tracking: Tracking;
+  equipment: string | null;
+  /** The bar that was picked for it, or null for the usual one. */
+  barKg: number | null;
   /** Seconds of rest after each set. Null means your usual, and 0 means none. */
   rest: number | null;
   /** Exercises next to each other with the same number are a superset. */
   group: number | null;
+  /** A note about this time, and one that stays with the exercise. */
   notes: string | null;
+  pinnedNote: string | null;
   sets: LoggedSet[];
 };
 
 export function getExercises(db: Db, holder: Holder, ownerId: string): LoggedExercise[] {
   const { exercise, set, owner, row } = tables[holder];
   const done = holder === 'workout' ? 's.completed_at IS NOT NULL' : '0';
+  const rpe = holder === 'workout' ? 's.rpe' : 'NULL';
   const exercises = db.getAllSync<Omit<LoggedExercise, 'sets'>>(
-    `SELECT x.id, x.exercise_id AS exerciseId, e.name, e.tracking, x.rest_seconds AS rest,
-            x.superset_group AS "group", x.notes
+    `SELECT x.id, x.exercise_id AS exerciseId, e.name, e.tracking, e.equipment, e.bar_kg AS barKg,
+            x.rest_seconds AS rest, x.superset_group AS "group", x.notes, e.note AS pinnedNote
      FROM ${exercise} x JOIN exercise e ON e.id = x.exercise_id
      WHERE x.${owner} = ? AND x.deleted_at IS NULL ORDER BY x.position`,
     ownerId,
   );
   const sets = db.getAllSync<Omit<LoggedSet, 'done'> & { exerciseRow: string; done: number }>(
     `SELECT s.id, s.${row} AS exerciseRow, s.set_type AS type, s.weight, s.weight_unit AS weightUnit, s.reps,
-            s.distance_m, s.duration_s, ${done} AS done
+            s.distance_m, s.duration_s, ${rpe} AS rpe, ${done} AS done
      FROM ${set} s JOIN ${exercise} x ON x.id = s.${row}
      WHERE x.${owner} = ? AND s.deleted_at IS NULL AND x.deleted_at IS NULL ORDER BY s.position`,
     ownerId,
@@ -134,6 +142,50 @@ export function saveSetValue(
   }
 }
 
+/** How hard a set was, up to 10. Null takes it away. */
+export const setEffort = (db: Db, setId: string, rpe: number | null) =>
+  db.runSync('UPDATE workout_set SET rpe = ? WHERE id = ?', rpe, setId);
+
+/** Puts warm-up sets in front of the others, in place of the ones that haven't been done. */
+export function addWarmUps(
+  db: Db,
+  holder: Holder,
+  exerciseRow: string,
+  warmUps: { weight: number; reps: number }[],
+  unit: WeightUnit,
+) {
+  const { set, row } = tables[holder];
+  const undone = holder === 'workout' ? 'AND completed_at IS NULL' : '';
+  db.runSync(
+    `UPDATE ${set} SET deleted_at = ? WHERE ${row} = ? AND set_type = 'warmup' AND deleted_at IS NULL ${undone}`,
+    now(),
+    exerciseRow,
+  );
+  const { first } = db.getFirstSync<{ first: number }>(
+    `SELECT coalesce(min(position), 1) AS first FROM ${set}
+     WHERE ${row} = ? AND set_type <> 'warmup' AND deleted_at IS NULL`,
+    exerciseRow,
+  )!;
+  // Whatever comes first makes room for them, and for warm-ups that are done already.
+  db.runSync(
+    `UPDATE ${set} SET position = position + ? WHERE ${row} = ? AND position >= ?`,
+    warmUps.length,
+    exerciseRow,
+    first,
+  );
+  warmUps.forEach(({ weight, reps }, i) =>
+    db.runSync(
+      `INSERT INTO ${set} (id, ${row}, position, set_type, weight, weight_unit, reps) VALUES (?, ?, ?, 'warmup', ?, ?, ?)`,
+      newId(db),
+      exerciseRow,
+      first + i,
+      weight,
+      unit,
+      reps,
+    ),
+  );
+}
+
 export function changeSetType(db: Db, holder: Holder, setId: string, type: SetType) {
   db.runSync(`UPDATE ${tables[holder].set} SET set_type = ? WHERE id = ?`, type, setId);
 }
@@ -145,6 +197,71 @@ export function removeSet(db: Db, holder: Holder, setId: string) {
 /** Takes that back. */
 export function restoreSet(db: Db, holder: Holder, setId: string) {
   db.runSync(`UPDATE ${tables[holder].set} SET deleted_at = NULL WHERE id = ?`, setId);
+}
+
+/** A note about an exercise this time. Null takes it away. */
+export const noteExercise = (db: Db, holder: Holder, exerciseRow: string, note: string | null) =>
+  db.runSync(`UPDATE ${tables[holder].exercise} SET notes = ? WHERE id = ?`, note, exerciseRow);
+
+/** A note that shows every time you do an exercise, such as how high the seat goes. */
+export const pinNote = (db: Db, exerciseId: string, note: string | null) =>
+  db.runSync('UPDATE exercise SET note = ? WHERE id = ?', note, exerciseId);
+
+/** The bar for an exercise. Null is the usual one for its equipment. */
+export const setBar = (db: Db, exerciseId: string, kg: number | null) =>
+  db.runSync('UPDATE exercise SET bar_kg = ? WHERE id = ?', kg, exerciseId);
+
+/**
+ * Does another exercise instead, with as many sets and the same reps, but without the weights, which are of the old
+ * one. Sets that are done stay with the old one, and the new one comes right after it. Returns the row to look at.
+ */
+export function swapExercise(db: Db, holder: Holder, exerciseRow: string, exerciseId: string): string {
+  const { exercise, set, owner, row } = tables[holder];
+  const isDone = holder === 'workout' ? 'completed_at IS NOT NULL' : '0';
+  const { tracking } = db.getFirstSync<{ tracking: Tracking }>(
+    'SELECT tracking FROM exercise WHERE id = ?',
+    exerciseId,
+  )!;
+  const clear = `weight = NULL, weight_unit = NULL, distance_m = NULL, duration_s = NULL${
+    setFields[tracking].includes('reps') ? '' : ', reps = NULL'
+  }`;
+  const { done } = db.getFirstSync<{ done: number }>(
+    `SELECT count(*) AS done FROM ${set} WHERE ${row} = ? AND deleted_at IS NULL AND ${isDone}`,
+    exerciseRow,
+  )!;
+  if (done === 0) {
+    db.runSync(`UPDATE ${exercise} SET exercise_id = ?, notes = NULL WHERE id = ?`, exerciseId, exerciseRow);
+    db.runSync(`UPDATE ${set} SET ${clear} WHERE ${row} = ?`, exerciseRow);
+    return exerciseRow;
+  }
+  const id = newId(db);
+  const place = db.getFirstSync<{ owner: string; position: number }>(
+    `SELECT ${owner} AS owner, position FROM ${exercise} WHERE id = ?`,
+    exerciseRow,
+  )!;
+  db.runSync(
+    `UPDATE ${exercise} SET position = position + 1 WHERE ${owner} = ? AND position > ?`,
+    place.owner,
+    place.position,
+  );
+  db.runSync(
+    `INSERT INTO ${exercise} (id, ${owner}, exercise_id, position, superset_group, rest_seconds)
+     SELECT ?, ${owner}, ?, position + 1, superset_group, rest_seconds FROM ${exercise} WHERE id = ?`,
+    id,
+    exerciseId,
+    exerciseRow,
+  );
+  db.runSync(
+    `UPDATE ${set} SET ${row} = ?, ${clear} WHERE ${row} = ? AND deleted_at IS NULL AND NOT (${isDone})`,
+    id,
+    exerciseRow,
+  );
+  const { left } = db.getFirstSync<{ left: number }>(
+    `SELECT count(*) AS left FROM ${set} WHERE ${row} = ? AND deleted_at IS NULL`,
+    id,
+  )!;
+  if (left === 0) addSet(db, holder, id);
+  return id;
 }
 
 type Place = { id: string; position: number; group: number | null };
@@ -264,20 +381,21 @@ export function tickSet(db: Db, setId: string, done: boolean, numbers?: Numbers)
 
 /**
  * Copies every exercise and set from one workout or template to another. From a workout, only what
- * was ticked. Into a workout, nothing arrives ticked.
+ * was ticked. Into a workout, nothing arrives ticked. A template's notes come along, and a workout's stay with it.
  */
 export function copyExercises(db: Db, from: Holder, fromId: string, to: Holder, toId: string) {
   const a = tables[from];
   const b = tables[to];
   const onlyDone = from === 'workout' ? 'AND s.completed_at IS NOT NULL' : '';
-  for (const { id, exerciseId, position, group, rest } of db.getAllSync<{
+  for (const { id, exerciseId, position, group, rest, notes } of db.getAllSync<{
     id: string;
     exerciseId: string;
     position: number;
     group: number | null;
     rest: number | null;
+    notes: string | null;
   }>(
-    `SELECT x.id, x.exercise_id AS exerciseId, x.position, x.superset_group AS "group", x.rest_seconds AS rest
+    `SELECT x.id, x.exercise_id AS exerciseId, x.position, x.superset_group AS "group", x.rest_seconds AS rest, x.notes
      FROM ${a.exercise} x WHERE x.${a.owner} = ? AND x.deleted_at IS NULL
        AND EXISTS (SELECT 1 FROM ${a.set} s WHERE s.${a.row} = x.id AND s.deleted_at IS NULL ${onlyDone})
      ORDER BY x.position`,
@@ -285,14 +403,15 @@ export function copyExercises(db: Db, from: Holder, fromId: string, to: Holder, 
   )) {
     const copy = newId(db);
     db.runSync(
-      `INSERT INTO ${b.exercise} (id, ${b.owner}, exercise_id, position, superset_group, rest_seconds)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO ${b.exercise} (id, ${b.owner}, exercise_id, position, superset_group, rest_seconds, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       copy,
       toId,
       exerciseId,
       position,
       group,
       rest,
+      from === 'template' ? notes : null, // a note in a workout is just for that time
     );
     db.runSync(
       `INSERT INTO ${b.set} (id, ${b.row}, position, set_type, weight, weight_unit, reps, distance_m, duration_s)

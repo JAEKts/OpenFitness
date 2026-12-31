@@ -10,6 +10,7 @@ import { Button, Header, Page, Rule, Segments, Txt } from '@/components/ui';
 import { findFoods } from '@/db/food-search';
 import { favoriteFoods, foodCount, type FoodResult, ownFoods, recentFoods, searchOwnFoods } from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
+import { isRow } from '@/lib/is-row';
 import { showNumber } from '@/lib/numbers';
 import { barcodeOf } from '@/lib/open-food-facts';
 import { openPage } from '@/lib/open-page';
@@ -212,25 +213,27 @@ export function FoodPage({ title, back, recipe, typing }: Props) {
         ref={list}
         sections={sections}
         keyExtractor={(food) => food.id}
-        renderItem={({ item, section }) => (
-          <FoodRow
-            food={item}
-            // USDA's plain foods are all for 100 g, which their heading says already.
-            showPer={section.key !== 'foods' && section.key !== 'kinds'}
-            // The other headings name one source. Yours can be from any of them.
-            showSource={search !== '' && section.key === 'own'}
-            onPress={() => pick(item)}
-            onAdd={canAdd && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
-            onEdit={
-              !canEdit
-                ? undefined
-                : () =>
-                    kind === 'recipe'
-                      ? openPage({ pathname: '/recipe/[id]', params: { id: item.id } })
-                      : openPage({ pathname: '/food-form', params: { food: item.id } })
-            }
-          />
-        )}
+        renderItem={({ item, section }) =>
+          isRow(item) ? (
+            <FoodRow
+              food={item}
+              // USDA's plain foods are all for 100 g, which their heading says already.
+              showPer={section.key !== 'foods' && section.key !== 'kinds'}
+              // The other headings name one source. Yours can be from any of them.
+              showSource={search !== '' && section.key === 'own'}
+              onPress={() => pick(item)}
+              onAdd={canAdd && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
+              onEdit={
+                !canEdit
+                  ? undefined
+                  : () =>
+                      kind === 'recipe'
+                        ? openPage({ pathname: '/recipe/[id]', params: { id: item.id } })
+                        : openPage({ pathname: '/food-form', params: { food: item.id } })
+              }
+            />
+          ) : null
+        }
         ItemSeparatorComponent={Rule}
         // Stays in view, so it's always clear where a food is from.
         stickySectionHeadersEnabled={search !== ''}

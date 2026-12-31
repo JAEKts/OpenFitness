@@ -7,6 +7,7 @@ import { Rule, Txt } from '@/components/ui';
 import type { Exercise } from '@/db/exercises';
 import { allExercises } from '@/db/exercises';
 import { searchExercises } from '@/lib/exercise-search';
+import { isRow } from '@/lib/is-row';
 import { type Group, groups, isIn } from '@/lib/muscles';
 import { capital } from '@/lib/text';
 import { useListQuery } from '@/state/database';
@@ -108,7 +109,9 @@ export function ExerciseList({ onPress, chosen, footer }: Props) {
             </Txt>
           )
         }
-        renderItem={({ item }) => <ExerciseRow exercise={item} chosen={chosen?.includes(item.id)} onPress={onPress} />}
+        renderItem={({ item }) =>
+          isRow(item) ? <ExerciseRow exercise={item} chosen={chosen?.includes(item.id)} onPress={onPress} /> : null
+        }
         ListFooterComponent={
           <View style={styles.footer}>
             {footer?.(

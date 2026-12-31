@@ -1,16 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ComponentProps, useRef, useState } from 'react';
-import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
+import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, type TextInputInstance, View, type ViewInstance } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
-import { Notices, Txt } from '@/components/ui';
-import { type Holder, type LoggedSet, saveSetValue, tickSet } from '@/db/sets';
+import { PlateLine } from '@/components/plates';
+import { Big, Choice, IconButton, Notices, Txt, useShow } from '@/components/ui';
+import { type Holder, type LoggedSet, saveSetValue, setEffort, tickSet } from '@/db/sets';
+import { effortChoices, showEffort, speakEffort } from '@/lib/effort';
 import { buzz } from '@/lib/feedback';
 import { withHint } from '@/lib/hints';
+import { showClock } from '@/lib/numbers';
 import { showSet } from '@/lib/set-summary';
 import { missingFrom, type SetField, setFields, type SetNumbers, type Tracking } from '@/lib/tracking';
 import { fromMetres, toMetres, type Units } from '@/lib/units';
 import { useSave } from '@/state/database';
+import { useSettings } from '@/state/settings';
+import { startStopwatch, stopStopwatch, useStopwatch } from '@/state/stopwatch';
 import { useTheme } from '@/theme';
 
 /** "Set" has to stay as narrow as its column. */
@@ -63,6 +68,14 @@ type Props = Kind & {
   last: LoggedSet | undefined;
   /** Shown faintly in empty boxes, and used if you tick the set as it is. In the unit you use now. */
   hint: SetNumbers | null;
+  /** It beat everything before it. */
+  isRecord: boolean;
+  /** The page has to go here. */
+  isNext: boolean;
+  /** The bar, for the next set of an exercise with one. Null for any other set. */
+  bar: number | null;
+  /** Asks how hard it was. The page has to go here too. */
+  asksEffort: boolean;
   onOptions: () => void;
   /** Called after a set is ticked, or the tick is taken back. */
   onTick?: (setId: string, done: boolean) => void;
@@ -70,10 +83,19 @@ type Props = Kind & {
 
 export function SetRow(props: Props) {
   const { holder, set, label, spoken, last, hint, hasLast, tracking, units, onOptions, onTick } = props;
+  const { isRecord, isNext, bar, asksEffort } = props;
+  const { effort } = useSettings();
+  const seconds = useStopwatch(set.id);
   const theme = useTheme();
   const save = useSave();
   const [problem, setProblem] = useState<string | null>(null);
   const secondBox = useRef<TextInputInstance>(null);
+  const row = useRef<ViewInstance>(null);
+  const show = useShow();
+  const isWanted = isNext || asksEffort;
+  useEffect(() => {
+    if (isWanted && row.current) show(row.current);
+  }, [isWanted, show]);
 
   function change(field: SetField, value: number | null) {
     // A ticked set always keeps its numbers. Clearing a box to retype it doesn't erase what was there.
@@ -83,7 +105,17 @@ export function SetRow(props: Props) {
   }
 
   function toggle() {
-    const filled = withHint(set, hint, units.weight);
+    if (seconds !== null) time();
+    else tick(withHint(set, hint, units.weight));
+  }
+
+  /** The first press starts the clock, the second one stops it and ticks the set with that time. */
+  function time() {
+    if (seconds === null) startStopwatch(set.id, set.duration_s ?? hint?.duration_s ?? null);
+    else tick({ ...withHint(set, hint, units.weight), duration_s: Math.max(1, stopStopwatch()) });
+  }
+
+  function tick(filled: ReturnType<typeof withHint>) {
     const missing = set.done ? null : missingFrom(tracking, filled);
     setProblem(missing);
     if (missing) return;
@@ -123,18 +155,22 @@ export function SetRow(props: Props) {
   };
 
   return (
-    <View>
+    <View ref={row} collapsable={false}>
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${spoken} options`}
+          accessibilityLabel={isRecord ? `${spoken}, a record, options` : `${spoken} options`}
           hitSlop={{ left: 16 }}
           onPress={onOptions}
           style={({ pressed }) => [styles.number, styles.options, pressed && styles.pressed]}>
           <View style={[styles.chip, { backgroundColor: theme.line }]}>
-            <Txt maxFontSizeMultiplier={1.4} style={styles.digits}>
-              {label}
-            </Txt>
+            {isRecord ? (
+              <Ionicons name="trophy" size={16} color={theme.ink} />
+            ) : (
+              <Txt maxFontSizeMultiplier={1.4} style={styles.digits}>
+                {label}
+              </Txt>
+            )}
           </View>
         </Pressable>
         {hasLast && (
@@ -146,8 +182,13 @@ export function SetRow(props: Props) {
             {last ? showSet(tracking, last, units, true) : '–'}
           </Txt>
         )}
+        {seconds !== null && (
+          <View style={[styles.box, styles.clock]} accessibilityRole="timer">
+            <Big size={24}>{showClock(seconds)}</Big>
+          </View>
+        )}
         {fields.map((field, i) => (
-          <View key={field} style={styles.box}>
+          <View key={field} style={[styles.box, seconds !== null && field === 'duration_s' && styles.hidden]}>
             <NumberBox
               {...boxes[field]}
               ref={i === 1 ? secondBox : undefined}
@@ -162,6 +203,15 @@ export function SetRow(props: Props) {
             )}
           </View>
         ))}
+        {tracking === 'duration' && onTick && !set.done && (
+          <IconButton
+            label={
+              seconds === null ? `Time ${spoken.toLowerCase()}` : `Stop the clock and tick ${spoken.toLowerCase()}`
+            }
+            icon={seconds === null ? 'stopwatch-outline' : 'stop-circle-outline'}
+            onPress={time}
+          />
+        )}
         {holder === 'workout' && (
           <Pressable
             accessibilityRole="checkbox"
@@ -180,6 +230,26 @@ export function SetRow(props: Props) {
           </Pressable>
         )}
       </View>
+      {bar !== null && (
+        <PlateLine weight={set.weight ?? hint?.weight ?? 0} bar={bar} unit={set.weightUnit ?? units.weight} />
+      )}
+      {set.rpe !== null && effort !== 'off' && (
+        <Txt kind="small" quiet accessibilityLabel={speakEffort(set.rpe, effort)} style={styles.under}>
+          {showEffort(set.rpe, effort)}
+        </Txt>
+      )}
+      {asksEffort && effort !== 'off' && (
+        <View style={styles.effort}>
+          <Txt kind="small" quiet>
+            {effort === 'left' ? 'How many more reps could you have done?' : 'How hard was it, up to 10?'}
+          </Txt>
+          <Choice
+            options={effortChoices[effort].map(({ rpe, label }) => ({ value: String(rpe), label }))}
+            value=""
+            onChange={(rpe) => save(({ db }) => setEffort(db, set.id, Number(rpe)))}
+          />
+        </View>
+      )}
       <Notices>
         {problem && (
           <Txt kind="small" style={[styles.problem, { color: theme.problem }]}>
@@ -215,5 +285,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   problem: { textAlign: 'right', paddingBottom: 6 },
+  under: { textAlign: 'right', paddingRight: 56, paddingBottom: 4 },
+  effort: { gap: 6, paddingTop: 2, paddingBottom: 10 },
+  clock: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  hidden: { display: 'none' },
   pressed: { opacity: 0.6 },
 });

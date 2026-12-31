@@ -93,6 +93,18 @@ const clear = {
   sharpRubber: { red: '#FF9A5C', green: '#4FD1C1' },
 };
 
+/** A colour between two others: `share` is how much there is of the second one, out of 1. */
+export function mix(one: string, other: string, share: number): string {
+  const parts = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+  const second = parts(other);
+  const mixed = parts(one).map((value, i) => Math.round(value + (second[i]! - value) * share));
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** What colours turn to in the shade: steel to nearly black, and the plates to a deep shade of their own. */
+export const night = '#1E272D';
+export const shades = { red: '#4A0010', blue: '#051C4F', yellow: '#8A4A00', green: '#00301A' };
+
 export type Look = { base: 'light' | 'dark' | 'black'; highContrast: boolean; clearColors: boolean };
 
 const made = new Map<string, Theme>();

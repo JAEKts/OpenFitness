@@ -94,12 +94,24 @@ export function mealForHour(hour: number): 'breakfast' | 'lunch' | 'dinner' | 's
 export const clockTime = (at: string) =>
   new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
+/** A likely time on a day gone by: the same as the other one, or else five in the afternoon. Never still to come. */
+export function startOn(day: Day, other: string | null): Date {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  const like = other === null ? null : new Date(other);
+  const start = new Date(year, month - 1, date, like?.getHours() ?? 17, like?.getMinutes() ?? 0);
+  return new Date(Math.min(start.getTime(), Date.now() - 60 * 60_000));
+}
+
+/** Whether times have AM and PM here, going by how the phone writes five in the afternoon. */
+export const isTwelveHour = () => !clockTime(new Date(2026, 0, 1, 17).toISOString()).includes('17');
+
 /** How long a workout took: "43 min" or "1 h 6 min". Null when that was never recorded. */
 export function duration(startedAt: string, finishedAt: string): string | null {
   const minutes = Math.floor((Date.parse(finishedAt) - Date.parse(startedAt)) / 60_000);
   if (finishedAt === startedAt || minutes < 0) return null;
   if (minutes < 1) return 'Under a minute';
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
 }
 
 /** A month as YYYY-MM. */

@@ -31,6 +31,17 @@ export function readClock(text: string): number | null {
   return Math.floor(n / 10000) * 3600 + (Math.floor(n / 100) % 100) * 60 + (n % 100);
 }
 
+/**
+ * The same digits while they're being typed: 6, 61 and 615 look like 0:06, 0:61 and 6:15. Making a real time out
+ * of the second one, 1:01, would turn the third one into 10:15.
+ */
+export function placeDigits(text: string): string {
+  const digits = text.replace(/\D/g, '').replace(/^0+/, '').slice(-6);
+  if (digits === '') return '';
+  const all = digits.padStart(3, '0');
+  return [all.slice(0, -4), all.slice(-4, -2), all.slice(-2)].filter(Boolean).join(':');
+}
+
 /** 90 becomes 1:30, and 3725 becomes 1:02:05. */
 export function showClock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));

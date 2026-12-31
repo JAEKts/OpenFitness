@@ -5,6 +5,7 @@ appId: io.github.jaekts.openfitness
     when:
       platform: Android
     commands:
+      - waitForAnimationToEnd # on a slow phone it can still be on its way up
       - hideKeyboard
 - runFlow:
     when:

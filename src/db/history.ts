@@ -1,4 +1,5 @@
-import type { Db } from './types.ts';
+import type { LoggedExercise } from './sets.ts';
+import { now, type Db } from './types.ts';
 import { type WorkoutSummary, workoutColumns } from './workouts.ts';
 
 /** Every finished workout, newest first, with its working sets and total weight lifted. */
@@ -50,4 +51,45 @@ export function records(db: Db, workoutId?: string): Map<string, Set<string>> {
     found.set(workoutId, (found.get(workoutId) ?? new Set()).add(exerciseId));
   }
   return found;
+}
+
+type Best = Record<'weight' | 'strength' | 'reps' | 'seconds' | 'metres', number | null>;
+
+/**
+ * The sets of one exercise in a workout that beat everything before them, as in `records`, but one by one. That goes
+ * for sets of the same workout too, so a record that's beaten right away still was one.
+ */
+export function recordSets(db: Db, workoutId: string, { exerciseId, sets }: LoggedExercise): Set<string> {
+  const best = db.getFirstSync<Best>(
+    `SELECT max(v.weight_kg) AS weight, max(v.e1rm_kg) AS strength,
+            max(CASE WHEN coalesce(v.weight_kg, 0) = 0 THEN v.reps END) AS reps,
+            max(s.duration_s) AS seconds, max(s.distance_m) AS metres
+     FROM v_set v JOIN workout_set s ON s.id = v.set_id JOIN workout w ON w.id = v.workout_id
+     WHERE v.exercise_id = ? AND w.finished_at IS NOT NULL AND w.id <> ?
+       AND w.started_at < coalesce((SELECT started_at FROM workout WHERE id = ?), ?)`,
+    exerciseId,
+    workoutId,
+    workoutId,
+    now(),
+  )!;
+  const beats = new Set<string>();
+  const rows = db.getAllSync<Best & { id: string }>(
+    `SELECT v.set_id AS id, v.weight_kg AS weight, v.e1rm_kg AS strength,
+            CASE WHEN coalesce(v.weight_kg, 0) = 0 THEN v.reps END AS reps,
+            s.duration_s AS seconds, s.distance_m AS metres
+     FROM v_set v JOIN workout_set s ON s.id = v.set_id
+     WHERE v.workout_id = ? AND v.exercise_id = ? ORDER BY s.completed_at, s.position`,
+    workoutId,
+    exerciseId,
+  );
+  for (const { id, ...row } of rows) {
+    for (const [name, value] of Object.entries(row) as [keyof Best, number | null][]) {
+      const old = best[name];
+      if (value === null) continue;
+      // The first time you do an exercise there's nothing to beat.
+      if (old !== null && value > old + 0.001 && sets.some((set) => set.id === id)) beats.add(id);
+      if (old !== null && value > old) best[name] = value;
+    }
+  }
+  return beats;
 }

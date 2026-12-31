@@ -1,36 +1,27 @@
 import { useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/ui';
 import { useWorkoutBar, workoutBarHeight } from '@/components/workout-bar';
+import { useRestBarHeight } from '@/state/rest';
 import { hush, say, useToast } from '@/state/toast';
+import { useIsTyping } from '@/state/typing';
 import { gutter, tabBarHeight, useTheme, useZoom } from '@/theme';
 
 /** How long a line stays. Anyone who needs more time can set that in Android, under Accessibility. */
 const stays = { withUndo: 8000, onlyText: 4000 };
-
-function useIsTyping() {
-  const [isTyping, setIsTyping] = useState(false);
-  useEffect(() => {
-    const listeners = [
-      Keyboard.addListener('keyboardDidShow', () => setIsTyping(true)),
-      Keyboard.addListener('keyboardDidHide', () => setIsTyping(false)),
-    ];
-    return () => listeners.forEach((listener) => listener.remove());
-  }, []);
-  return isTyping;
-}
 
 /** Out of the way of what's at the bottom of each page: the tabs, the rest timer, Today's plus button. */
 function usePlace() {
   const segments: string[] = useSegments();
   const { bottom } = useSafeAreaInsets();
   const hasWorkoutBar = useWorkoutBar() !== null;
+  const restBar = useRestBarHeight();
   const tabs = tabBarHeight(useZoom());
   const isOnTabs = segments[0] === '(tabs)';
-  const taken = isOnTabs ? tabs + (hasWorkoutBar ? workoutBarHeight : 0) : segments[0] === 'workout' ? 76 : 0;
+  const taken = isOnTabs ? tabs + (hasWorkoutBar ? workoutBarHeight : 0) : segments[0] === 'workout' ? restBar : 0;
   const isToday = isOnTabs && segments.length === 1;
   // The keyboard covers all of that.
   const above = useIsTyping() ? 0 : bottom + taken;

@@ -1,6 +1,9 @@
 /** "shoulders, triceps" becomes "shoulders and triceps". */
 export const withAnd = (list: string) => list.replace(/, ([^,]*)$/, ' and $1');
 
+/** Keeps something short on one line: "300 × 6" doesn't get broken up before the ×. */
+export const unbroken = (text: string) => text.replaceAll(' ', '\u00a0');
+
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Punctuation and symbols, but no letters: other alphabets have to stay searchable. */

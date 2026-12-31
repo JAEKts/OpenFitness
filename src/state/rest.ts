@@ -86,6 +86,15 @@ async function askToNotify() {
   if ((await PermissionsAndroid.request(permission)) === 'granted') phone?.add(0); // shows the one that's running
 }
 
+let barHeight = 0;
+export function setRestBarHeight(height: number) {
+  if (height === barHeight) return;
+  barHeight = height;
+  watchers.forEach((watcher) => watcher());
+}
+/** The room its bar takes at the bottom of the workout, or 0 when there's no rest. */
+export const useRestBarHeight = () => useSyncExternalStore(watch, () => (rest ? barHeight : 0));
+
 /** The rest that's running and its seconds left, or null. At the end it stays at 0 for a moment. */
 export function useRest(): (Rest & { left: number }) | null {
   const current = useSyncExternalStore(watch, () => rest);

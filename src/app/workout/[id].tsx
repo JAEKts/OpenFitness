@@ -1,7 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Elapsed } from '@/components/elapsed';
 import { ExerciseBlocks } from '@/components/exercise-blocks';
@@ -9,10 +10,11 @@ import { workoutTotals } from '@/components/history';
 import { RestBar } from '@/components/rest-bar';
 import { Sheet } from '@/components/sheet';
 import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
-import { records } from '@/db/history';
+import { records, recordSets } from '@/db/history';
 import { getUsualRest, getUnits } from '@/db/profile';
-import { getExercises, lineUp } from '@/db/sets';
+import { getExercises, lineUp, type LoggedExercise, tickSet } from '@/db/sets';
 import { getTemplate, goesBeyondTemplate, updateTemplate } from '@/db/templates';
+import type { Db } from '@/db/types';
 import {
   currentWorkout,
   finishWorkout,
@@ -27,9 +29,13 @@ import { goBack } from '@/lib/go-back';
 import { fillIn } from '@/lib/hints';
 import { openPage } from '@/lib/open-page';
 import { restAfter } from '@/lib/rest';
+import { showSet } from '@/lib/set-summary';
+import { missingFrom } from '@/lib/tracking';
 import { useQuery, useSave } from '@/state/database';
 import { startRest, stopRest } from '@/state/rest';
 import { useSettings } from '@/state/settings';
+import { say } from '@/state/toast';
+import { useTheme } from '@/theme';
 
 /** What the page is asking about, one sheet at a time. */
 type Asking = 'finish' | 'nothing ticked' | 'options' | 'delete' | 'update template' | 'save template';
@@ -37,7 +43,7 @@ type Asking = 'finish' | 'nothing ticked' | 'options' | 'delete' | 'update templ
 export default function WorkoutPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const save = useSave();
-  const { screenOn } = useSettings();
+  const { screenOn, recordNotice } = useSettings();
   const [asking, setAsking] = useState<Asking | null>(null);
   const { workout, exercises, last, template, isNew, units } = useQuery(
     ({ db }) => {
@@ -76,17 +82,37 @@ export default function WorkoutPage() {
 
   /** Ticking a set starts the rest after it. Taking a tick back stops it. */
   function rest(setId: string, done: boolean) {
+    if (done && recordNotice) celebrate(setId);
     const plan =
-      done &&
-      save(({ db }) => {
-        const planned = getExercises(db, 'workout', id).map((exercise) => {
-          const lastSets = lineUp(exercise.sets, lastTime(db, exercise.exerciseId, workout!));
-          return { ...exercise, sets: fillIn(exercise.sets, lastSets, units.weight) };
-        });
-        return restAfter(planned, setId, getUsualRest(db), units);
-      });
+      done && save(({ db }) => restAfter(filled(getExercises(db, 'workout', id), db), setId, getUsualRest(db), units));
     if (plan) startRest(plan);
     else stopRest();
+  }
+
+  /** The exercises with last time's numbers in every empty box, the way they show there. */
+  const filled = (list: LoggedExercise[], db: Db) =>
+    list.map((exercise) => ({
+      ...exercise,
+      sets: fillIn(exercise.sets, lineUp(exercise.sets, lastTime(db, exercise.exerciseId, workout!)), units.weight),
+    }));
+
+  /** For a workout that's added afterwards. What has no numbers yet stays as it is. */
+  function tickAll() {
+    save(({ db }) => {
+      for (const { tracking, sets } of filled(getExercises(db, 'workout', id), db)) {
+        for (const set of sets) if (!set.done && !missingFrom(tracking, set)) tickSet(db, set.id, true, set);
+      }
+    });
+  }
+
+  function celebrate(setId: string) {
+    const record = save(({ db }) => {
+      const exercise = getExercises(db, 'workout', id).find((one) => one.sets.some((set) => set.id === setId))!;
+      return recordSets(db, id, exercise).has(setId)
+        ? { exercise, set: exercise.sets.find((set) => set.id === setId)! }
+        : null;
+    });
+    if (record) say(`New record: ${showSet(record.exercise.tracking, record.set, units)}`);
   }
 
   function askToFinish() {
@@ -102,6 +128,11 @@ export default function WorkoutPage() {
       leave();
     } else goBack();
     save(({ db }) => removeWorkout(db, id));
+  }
+
+  function openNote() {
+    close();
+    openPage({ pathname: '/workout-note', params: { of: 'workout', id } });
   }
 
   function saveAsTemplate() {
@@ -127,10 +158,21 @@ export default function WorkoutPage() {
       }>
       {running && screenOn && <ScreenOn />}
       {running ? <Elapsed since={workout.startedAt} /> : <Finished id={id} />}
-      {workout.notes && <Txt style={styles.notes}>{workout.notes}</Txt>}
+      {workout.notes && (
+        <Pressable accessibilityRole="button" accessibilityHint="Changes the note" onPress={openNote}>
+          <Txt style={styles.notes}>{workout.notes}</Txt>
+        </Pressable>
+      )}
+      {!running && unticked > 0 && (
+        <View style={styles.actions}>
+          <Txt quiet>Only ticked sets count.</Txt>
+          <Button look="outlined" label="Tick every set" onPress={tickAll} />
+        </View>
+      )}
 
       <ExerciseBlocks
         holder="workout"
+        id={id}
         exercises={exercises}
         last={last}
         units={units}
@@ -199,12 +241,23 @@ export default function WorkoutPage() {
             openPage({ pathname: '/name', params: { of: 'workout', id } });
           }}
         />
+        <Button look="outlined" label={workout.notes ? 'Change the note' : 'Add a note'} onPress={openNote} />
+        {!running && (
+          <Button
+            look="outlined"
+            label="Change the day and time"
+            onPress={() => {
+              close();
+              openPage({ pathname: '/workout-time', params: { id } });
+            }}
+          />
+        )}
         {sets.some((set) => set.done) && <Button look="outlined" label="Save as template" onPress={saveAsTemplate} />}
         {!running && <DoAgain id={id} name={workout.name} onStart={close} />}
         {running && (
           <Button
             look="outlined"
-            label="Rest, screen and last time"
+            label="Workout settings"
             onPress={() => {
               close();
               openPage('/settings/workouts');
@@ -238,6 +291,7 @@ function ScreenOn() {
 
 /** When it was, how long it took, and what it added up to. */
 function Finished({ id }: { id: string }) {
+  const theme = useTheme();
   const { summary, beaten, units } = useQuery(
     ({ db }) => ({
       summary: getSummary(db, id),
@@ -249,9 +303,16 @@ function Finished({ id }: { id: string }) {
   if (!summary) return null;
   return (
     <View>
-      <Txt quiet>
-        {dayLabel(summary.day)} at {clockTime(summary.startedAt)}
-      </Txt>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Changes the day and time"
+        onPress={() => openPage({ pathname: '/workout-time', params: { id } })}
+        style={({ pressed }) => [styles.when, pressed && styles.pressed]}>
+        <Txt quiet>
+          {dayLabel(summary.day)} at {clockTime(summary.startedAt)}
+        </Txt>
+        <Ionicons name="create-outline" size={16} color={theme.quiet} />
+      </Pressable>
       <Txt quiet>{workoutTotals(summary, beaten, units)}</Txt>
     </View>
   );
@@ -276,5 +337,7 @@ function DoAgain({ id, name, onStart }: { id: string; name: string; onStart: () 
 
 const styles = StyleSheet.create({
   notes: { paddingTop: 8 },
+  when: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
+  pressed: { opacity: 0.6 },
   actions: { gap: 12, paddingTop: 20 },
 });

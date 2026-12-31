@@ -1,6 +1,6 @@
 # How the numbers are worked out
 
-What the setup suggests, how the app finds out what you really burn, how much of each nutrient you need, and where the food comes from.
+What the setup suggests, how the app finds out what you really burn, how much of each nutrient you need, what the app works out during a workout, and where the food comes from.
 
 ## How the calories are worked out
 
@@ -42,6 +42,12 @@ You can set your own for each of them. It counts from that day on.
 A number with a plus means there's more: one of the foods doesn't say how much it has. USDA lists about 65 nutrients for most everyday foods, but a US label only has 15. An average leaves out today and the days that look wrong, the way the burn estimate does.
 
 "Foods with a lot of it" are the everyday foods with the most of a nutrient for their calories, in a portion of about 100 g.
+
+## Records, plates and warm-ups
+
+- **Records.** A set is one when it beats your heaviest weight, your best one-rep max, your most reps without added weight, or your longest time or distance. The first time you do an exercise never counts. The one-rep max is an estimate from sets of up to 12, by Epley's formula: the weight times 1 plus a thirtieth for each rep.
+- **Plates.** From the heaviest down, out of the ones you ticked in the settings. If they can't make a weight, the app says how much is missing. The bar is 45 lb or 20 kg until you pick another for an exercise.
+- **Warm-ups.** The empty bar for 10, then half the weight for 5, 70% for 3 and 85% for 2, each rounded to what your plates can make. That's a common way to work up to a heavy set, and the app's own choice, not a rule from a study. The code is in [`src/lib/plates.ts`](../src/lib/plates.ts).
 
 ## Where the food comes from
 

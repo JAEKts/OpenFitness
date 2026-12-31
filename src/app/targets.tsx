@@ -15,7 +15,9 @@ import {
   type Grams,
   kcalPerGram,
   type Macro,
+  macroColour,
   macroKcal,
+  macroName,
   macros,
   proteinIsCapped,
   suggestMacros,
@@ -29,8 +31,6 @@ import { useQuery, useSave } from '@/state/database';
 import { say } from '@/state/toast';
 import { useTheme } from '@/theme';
 
-const colours = { protein: 'red', carbs: 'blue', fat: 'yellow' } as const;
-const names = { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' };
 const each = (grams: Grams, change: (value: number, macro: Macro) => number): Grams => ({
   protein: change(grams.protein, 'protein'),
   carbs: change(grams.carbs, 'carbs'),
@@ -70,7 +70,7 @@ export default function TargetsPage() {
   const grams = by === 'grams' ? shown : toGrams(shown, energy);
   const left = Math.round(energy - macroKcal(grams));
   const adjusted = Math.max(0, grams.carbs + left / kcalPerGram.carbs);
-  const carbsName = net ? 'Net carbs' : 'Carbs';
+  const carbsName = macroName('carbs', net);
 
   function change(next: 'grams' | 'percent') {
     if (own) setOwn(each(next === 'grams' ? grams : toPercent(grams, energy), tenths));
@@ -126,16 +126,16 @@ export default function TargetsPage() {
                 <View
                   style={[
                     styles.plate,
-                    { backgroundColor: theme[colours[macro]] },
+                    { backgroundColor: theme[macroColour[macro]] },
                     macro === 'fat' && { borderWidth: 1, borderColor: theme.yellowEdge },
                   ]}
                 />
-                <Txt style={styles.grow}>{macro === 'carbs' ? carbsName : names[macro]}</Txt>
+                <Txt style={styles.grow}>{macroName(macro, net)}</Txt>
                 <NumberBox
                   ref={(box) => {
                     boxes.current[macro] = box;
                   }}
-                  label={`${macro === 'carbs' ? carbsName : names[macro]} in ${by}`}
+                  label={`${macroName(macro, net)} in ${by}`}
                   value={tenths(shown[macro])}
                   onChange={(value) => setOwn({ ...shown, [macro]: value ?? 0 })}
                   onNext={i < macros.length - 1 ? () => boxes.current[macros[i + 1]!]?.focus() : undefined}

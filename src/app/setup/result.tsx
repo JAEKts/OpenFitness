@@ -1,7 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { LoadedBar } from '@/components/loaded-bar';
+import { GoalBar } from '@/components/goals';
+import { MacroRow } from '@/components/macro-row';
 import { SetupPage } from '@/components/setup-page';
 import { Big, Button, Rule, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn } from '@/db/body';
@@ -92,7 +93,11 @@ export default function YourCalories() {
             : 'keeps your weight the same. A doctor can help you plan for less.'}
         </Txt>
       )}
-      <LoadedBar totals={totals} carbsName={net ? 'net carbs' : 'carbs'} />
+      <View style={styles.macros}>
+        <GoalBar totals={totals} targets={grams} />
+        <MacroRow totals={totals} net={net} />
+        <Txt quiet>Every day, the plates start empty and fill up as you get to these goals.</Txt>
+      </View>
       <Txt quiet>
         {proteinIsCapped(needs.kcal, weightKg)
           ? 'Protein is 35% of your calories, the top of the recommended range.'
@@ -132,6 +137,7 @@ const styles = StyleSheet.create({
   label: { flex: 1 },
   strong: { fontWeight: '700' },
   range: { marginTop: -6, paddingBottom: 8 },
+  macros: { gap: 12 },
   total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: -8 },
   actions: { gap: 12, paddingTop: 4 },
 });

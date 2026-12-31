@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
-import { LoadedBar } from '@/components/loaded-bar';
+import { MacroRow } from '@/components/macro-row';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
 import { Big, Button, Header, IconButton, Page, Rule, Txt } from '@/components/ui';
@@ -67,7 +67,7 @@ export default function RecipePage() {
             </Big>
             <Txt quiet>kcal in a serving{food.unit === 'g' && ` of ${weight(serving.amount)}`}</Txt>
           </View>
-          <LoadedBar totals={totals} carbsName={net ? 'net carbs' : 'carbs'} height={44} />
+          <MacroRow totals={totals} net={net} />
         </>
       )}
 

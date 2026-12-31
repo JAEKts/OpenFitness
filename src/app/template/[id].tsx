@@ -52,7 +52,7 @@ export default function TemplatePage() {
           ? 'Add the exercises you want in this workout.'
           : 'Set the weights and reps to start with. Changes save by themselves.'}
       </Txt>
-      <ExerciseBlocks holder="template" exercises={exercises} units={units} />
+      <ExerciseBlocks holder="template" id={id} exercises={exercises} units={units} />
 
       <View style={styles.actions}>
         <Button

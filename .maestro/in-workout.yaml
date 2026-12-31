@@ -1,0 +1,125 @@
+# Everything around a set: warm-ups, plates, notes, a record, how hard it was, another exercise and the stopwatch.
+# Then a workout from a day gone by, with its own time.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Workouts, .*
+    centerElement: true
+- tapOn: Workouts, .*
+- scrollUntilVisible:
+    element: Reps left
+    centerElement: true
+- tapOn: Reps left
+- takeScreenshot: 111-workout-settings
+- tapOn: Back
+- tapOn: Back
+
+- tapOn: Workouts(, tab.*)?
+- tapOn: History
+- tapOn:
+    text: .*Deadlift \(Barbell\).*
+    index: 0
+- tapOn: Workout options
+- tapOn: Do it again
+- assertVisible: 'Each side: .*'
+- tapOn: Deadlift \(Barbell\) options
+- takeScreenshot: 112-exercise-options
+- tapOn: Add warm-up sets
+- assertVisible: Just the bar
+- takeScreenshot: 113-warm-ups
+- tapOn: Set 1 options
+- assertVisible: 'Each side: .*'
+- takeScreenshot: 114-plates
+- tapOn: Close
+
+# A note for now, and one that stays with the exercise
+- tapOn: Deadlift \(Barbell\) options
+- tapOn: Add a note
+- tapOn: Note for this time
+- inputText: Mixed grip
+- tapOn: Note for every time
+- inputText: Belt on hole 5
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Save
+- assertVisible: Belt on hole 5
+- assertVisible: Mixed grip
+
+# Heavier than ever, with two reps left
+- tapOn: Set 1 weight in lb
+- eraseText
+- inputText: '455'
+- runFlow: steps/close-keyboard.yaml
+- tapOn:
+    text: Set 1 done
+    index: 0
+- assertVisible: How many more reps could you have done\?
+- takeScreenshot: 115-record
+- tapOn:
+    text: '2'
+    below: How many more reps could you have done\? # and not one of the boxes above it
+- assertVisible: 2 reps left
+- assertVisible: Set 1, a record, options
+
+# Something else instead of the overhead press
+- scrollUntilVisible:
+    element: Overhead Press \(Barbell\) options
+    centerElement: true
+- tapOn: Overhead Press \(Barbell\) options
+- tapOn: Swap exercise
+- tapOn: Search exercises
+- inputText: dumbbell shoulder press
+- tapOn: Shoulder Press \(Dumbbell\).*
+- tapOn: Swap
+- assertVisible: Shoulder Press \(Dumbbell\) options
+- assertNotVisible: Overhead Press \(Barbell\) options
+- takeScreenshot: 116-swapped
+- scrollUntilVisible:
+    element: Finish workout
+- tapOn: Finish workout
+- tapOn:
+    text: Finish workout
+    below: Finish workout\? # the one in the question, not the one behind it
+- tapOn: No thanks
+
+# A plank that wasn't logged yesterday
+- tapOn: Day before
+- scrollUntilVisible:
+    element: Log a workout
+    centerElement: true
+- tapOn: Log a workout
+- takeScreenshot: 117-past-workout
+- tapOn: Empty workout
+- tapOn: Add exercises
+- tapOn: Search exercises
+- inputText: plank
+- tapOn: Plank, .*
+- tapOn: Add 1 exercise
+- tapOn: Set 1 time in minutes and seconds
+- inputText: '100'
+- runFlow: steps/close-keyboard.yaml
+- tapOn: Tick every set
+- assertNotVisible: Tick every set
+- tapOn: Yesterday at .*
+- tapOn: Start in hours and minutes
+- eraseText
+- inputText: '615'
+- runFlow: steps/close-keyboard.yaml
+- tapOn: AM
+- takeScreenshot: 118-day-and-time
+- tapOn: Save
+- assertVisible: Yesterday at 6:15.*
+- takeScreenshot: 119-past-workout
+
+# And again today, with the stopwatch
+- tapOn: Workout options
+- tapOn: Do it again
+- tapOn: Time set 1
+- extendedWaitUntil:
+    visible: 0:03
+    timeout: 10000
+- takeScreenshot: 120-stopwatch
+- tapOn: Stop the clock and tick set 1
+- assertNotVisible: Stop the clock and tick set 1
+- takeScreenshot: 121-timed

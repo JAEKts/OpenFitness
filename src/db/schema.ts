@@ -542,4 +542,8 @@ INSERT INTO nutrient (id, tag, name, unit, category, position) VALUES
   ON CONFLICT (id) DO UPDATE SET
     tag = excluded.tag, name = excluded.name, category = excluded.category, position = excluded.position;
 `,
+  /* 9: a note that stays with an exercise, and the bar it's done with */ `
+ALTER TABLE exercise ADD COLUMN note TEXT;
+ALTER TABLE exercise ADD COLUMN bar_kg REAL CHECK (bar_kg > 0); -- null = the usual one for its equipment
+`,
 ];

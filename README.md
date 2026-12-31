@@ -49,6 +49,10 @@
     <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/recipe-dark.png">
     <img src="docs/pictures/recipe.png" width="264" alt="A recipe with its ingredients, servings and finished weight">
   </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/nutrients-dark.png">
+    <img src="docs/pictures/nutrients.png" width="264" alt="Vitamins a day over a week, each against what you need">
+  </picture>
 </p>
 
 ## Workouts

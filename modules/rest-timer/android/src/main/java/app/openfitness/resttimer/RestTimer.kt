@@ -9,6 +9,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -39,11 +41,16 @@ internal object RestTimer {
   @Volatile
   var inFront = false
 
+  /** Android stops a sound that nothing holds on to. */
+  private var playing: Ringtone? = null
+
   /** Tells the app about a button pressed on the notification. */
   @Volatile
   var onChange: (() -> Unit)? = null
 
-  fun start(context: Context, seconds: Int, title: String, text: String) {
+  /** `buzz` and `sound` say how it ends. */
+  fun start(context: Context, seconds: Int, title: String, text: String, buzz: Boolean, sound: Boolean) {
+    store(context).edit().putBoolean("buzz", buzz).putBoolean("sound", sound).apply()
     val now = System.currentTimeMillis()
     run(context, Rest(now, now + seconds * 1000L, title, text))
   }
@@ -71,13 +78,16 @@ internal object RestTimer {
     return rest.takeIf { it.endsAt > System.currentTimeMillis() }
   }
 
-  /** The end of the rest. Vibrates whether or not the app is open. */
+  /** The end of the rest. Vibrates and sounds whether or not the app is open. */
   fun over(context: Context) {
     val saved = store(context)
     val title = saved.getString("title", null) ?: return // skipped just before
     val text = saved.getString("text", "").orEmpty()
+    val buzz = saved.getBoolean("buzz", true)
+    val sound = saved.getBoolean("sound", false)
     stop(context)
-    vibrate(context)
+    if (buzz) vibrate(context)
+    if (sound) play(context)
     if (!inFront) notifications(context).notify(OVER_ID, overNote(context, title, text))
   }
 
@@ -173,10 +183,25 @@ internal object RestTimer {
     }
   }
 
+  /**
+   * The phone's own sound for notifications, as loud as those are, and silent when they are. With music on, it
+   * comes through the headphones.
+   */
+  private fun play(context: Context) {
+    val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return // set to none
+    val ringtone = RingtoneManager.getRingtone(context.applicationContext, sound) ?: return
+    ringtone.audioAttributes = AudioAttributes.Builder()
+      .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+      .build()
+    playing = ringtone
+    ringtone.play()
+  }
+
   private fun notifications(context: Context): NotificationManager {
     val manager = context.getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      // Neither makes a sound or vibrates. The vibration at the end is separate, so it always comes.
+      // Neither makes a sound or vibrates. Those come separately at the end, so they work with the app open too.
       val running = NotificationChannel(RUNNING_CHANNEL, "Rest timer", NotificationManager.IMPORTANCE_DEFAULT)
       val over = NotificationChannel(OVER_CHANNEL, "Rest over", NotificationManager.IMPORTANCE_HIGH)
       for (channel in listOf(running, over)) {

@@ -1,6 +1,8 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform, Share } from 'react-native';
 
+import { stepOut } from '@/state/lock';
+
 /** Android would start at the top of the storage, which apps can't save in. Documents is fine. */
 const startIn =
   Platform.OS === 'android'
@@ -34,12 +36,12 @@ export function removeLeftovers() {
 /** Lets you pick a file, and gives back what's in it. Null if you change your mind. */
 export async function pickText(): Promise<string | null> {
   // Phones disagree on what type a .csv file is, so every file can be picked.
-  const { canceled, result } = await File.pickFileAsync({ mimeTypes: ['*/*'] });
+  const { canceled, result } = await stepOut(() => File.pickFileAsync({ mimeTypes: ['*/*'] }));
   return canceled ? null : result.text();
 }
 
 export async function pickBytes(): Promise<Uint8Array | null> {
-  const { canceled, result } = await File.pickFileAsync({ mimeTypes: ['*/*'] });
+  const { canceled, result } = await stepOut(() => File.pickFileAsync({ mimeTypes: ['*/*'] }));
   if (canceled) return null;
   // An iPhone hands over the file while its picker is still sliding away, and a sheet that opens
   // during that never shows up.
@@ -56,16 +58,32 @@ export async function saveFile(name: string, type: string, data: Uint8Array): Pr
     file.create({ overwrite: true });
     file.write(data);
     const onlyCopies = 'com.apple.UIKit.activity.CopyToPasteboard'; // and that's gone with the next thing you copy
-    const { action } = await Share.share({ url: file.uri }, { excludedActivityTypes: [onlyCopies] });
+    const { action } = await stepOut(() => Share.share({ url: file.uri }, { excludedActivityTypes: [onlyCopies] }));
     return action === Share.sharedAction;
   }
-  let folder: Directory;
+  const folder = await pickFolder();
+  if (folder === null) return false;
+  new Directory(folder).createFile(name, type).write(data);
+  return true;
+}
+
+/** Lets you pick a folder, and gives back the phone's address for it. The app can use it from then on. */
+export async function pickFolder(): Promise<string | null> {
   try {
-    folder = await Directory.pickDirectoryAsync(startIn);
+    return (await stepOut(() => Directory.pickDirectoryAsync(startIn))).uri;
   } catch (error) {
-    if (/cancel/i.test(String(error))) return false;
+    if (/cancel/i.test(String(error))) return null;
     throw error;
   }
-  folder.createFile(name, type).write(data);
-  return true;
+}
+
+/** Saves a file in a folder that was picked before, and deletes the oldest ones that `isOld` names, beyond `keep`. */
+export function saveAndTidy(folder: string, name: string, type: string, data: Uint8Array, isOwn: RegExp, keep: number) {
+  const place = new Directory(folder);
+  place.createFile(name, type).write(data);
+  const own = place
+    .list()
+    .filter((file): file is File => file instanceof File && isOwn.test(file.name))
+    .sort((a, b) => (a.name < b.name ? 1 : -1));
+  for (const file of own.slice(keep)) file.delete();
 }

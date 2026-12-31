@@ -28,7 +28,7 @@ import { openPage } from '@/lib/open-page';
 import { showRest } from '@/lib/rest';
 import { showSet } from '@/lib/set-summary';
 import type { SetNumbers, SetType } from '@/lib/tracking';
-import type { WeightUnit } from '@/lib/units';
+import type { Units, WeightUnit } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { say } from '@/state/toast';
 import { isLarge, useTheme, useZoom } from '@/theme';
@@ -67,20 +67,20 @@ type Props = {
   /** What this one, or its superset, can be made a superset with. */
   below?: string | null;
   lastSets?: LoggedSet[];
-  unit: WeightUnit;
+  units: Units;
   /** Only while a workout is going on. */
   onTick?: (setId: string, done: boolean) => void;
 };
 
 /** One exercise with its sets, in a workout or a template. Everything saves as you type. */
-export function ExerciseSets({ holder, exercise, superset = null, below = null, lastSets = [], unit, onTick }: Props) {
+export function ExerciseSets({ holder, exercise, superset = null, below = null, lastSets = [], units, onTick }: Props) {
   const theme = useTheme();
   const save = useSave();
   const [asking, setAsking] = useState<'exercise' | Row | null>(null);
-  const rows = toRows(exercise.sets, lastSets, unit);
+  const rows = toRows(exercise.sets, lastSets, units.weight);
   // With large text there's no room for that column, so it's a line above the sets.
   const isTall = isLarge(useZoom());
-  const kind = { holder, tracking: exercise.tracking, unit, hasLast: lastSets.length > 0 && !isTall };
+  const kind = { holder, tracking: exercise.tracking, units, hasLast: lastSets.length > 0 && !isTall };
   const row = asking !== 'exercise' ? asking : null;
   const close = () => setAsking(null);
   const usualRest = useQuery(({ db }) => getUsualRest(db), []);
@@ -117,7 +117,7 @@ export function ExerciseSets({ holder, exercise, superset = null, below = null, 
       </View>
       {exercise.notes && <Txt quiet>{exercise.notes}</Txt>}
       {isTall && lastSets.length > 0 && (
-        <Txt quiet>Last time: {lastSets.map((set) => showSet(exercise.tracking, set, unit, true)).join(', ')}</Txt>
+        <Txt quiet>Last time: {lastSets.map((set) => showSet(exercise.tracking, set, units, true)).join(', ')}</Txt>
       )}
       {rows.length > 0 && <SetHeadings {...kind} />}
       {rows.map((item) => (

@@ -74,7 +74,7 @@ npm run android -- --variant release
 
 ## How releases work
 
-Pushing to `main` starts [the build](../.github/workflows/android.yml). GitHub runs the tests, builds the food lists from USDA's files, builds the app, signs it and publishes it. Build 12 becomes version 0.2.12. Pull requests are tested and built, but never signed or published. Changes to `.md` files and to `docs` alone don't start a build.
+Pushing to `main` starts [the build](../.github/workflows/android.yml). GitHub runs the tests, builds the food lists from USDA's files, builds the app, signs it and publishes it. Build 12 becomes version 0.3.12. What a release says about itself is at the top of [`src/lib/whats-new.ts`](../src/lib/whats-new.ts), which the app shows too, so write it there first. Pull requests are tested and built, but never signed or published. Changes to `.md` files and to `docs` alone don't start a build.
 
 ### Try a change first
 
@@ -107,6 +107,7 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 | `src/lib` | Plain functions with no screens or database: dates, units, barcodes, search, wording |
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
 | `modules/rest-timer` | The phone's side of the rest timer, in Kotlin. The phone keeps the countdown going while the app sleeps |
+| `modules/app-window` | The app's picture in the list of recent apps, and the color of the phone's own buttons below the app |
 | `modules/barcode-camera` | The camera that reads barcodes, in Kotlin. It uses [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) in place of Google's reader. It never saves a picture |
 | `docs` | This guide, how the numbers are worked out, every file format, and the README's pictures |
 | `data` | The everyday foods, each tied to an entry of USDA's. The exercise lists: the public one as it comes, and the common ones it lacks. Also the credits that are kept by hand |

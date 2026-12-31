@@ -1,5 +1,6 @@
 import { addDays, type Day } from '../lib/dates.ts';
 import { copyExercises, getExercises, type LoggedSet } from './sets.ts';
+import { getSettings } from './settings.ts';
 import { newId, now, type Db } from './types.ts';
 
 export type Workout = {
@@ -112,18 +113,21 @@ export function removeWorkout(db: Db, id: string) {
 
 /**
  * The sets you did the last time you did this exercise, in order. `before` leaves out the workout
- * you're looking at and anything after it.
+ * you're looking at and anything after it. In the settings, people can ask for the last time with the same
+ * template. If there was none, any other workout does.
  */
 export function lastTime(db: Db, exerciseId: string, before: Workout): LoggedSet[] {
+  const wantsTemplate = before.templateId !== null && getSettings(db).lastTime === 'template';
   const row = db.getFirstSync<{ workoutId: string; id: string }>(
     `SELECT w.id AS workoutId, we.id FROM workout_exercise we JOIN workout w ON w.id = we.workout_id
      WHERE we.exercise_id = ? AND we.deleted_at IS NULL AND w.deleted_at IS NULL
        AND w.finished_at IS NOT NULL AND w.started_at < ?
        AND EXISTS (SELECT 1 FROM workout_set s WHERE s.workout_exercise_id = we.id
                    AND s.completed_at IS NOT NULL AND s.deleted_at IS NULL)
-     ORDER BY w.started_at DESC, we.position LIMIT 1`,
+     ORDER BY coalesce(w.template_id = ?, 0) DESC, w.started_at DESC, we.position LIMIT 1`,
     exerciseId,
     before.startedAt,
+    wantsTemplate ? before.templateId : null,
   );
   if (!row) return [];
   const exercise = getExercises(db, 'workout', row.workoutId).find(({ id }) => id === row.id);

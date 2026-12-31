@@ -1,6 +1,6 @@
 # Health records (FHIR)
 
-Settings > Export > Health records writes what you logged as [FHIR](https://hl7.org/fhir/R4/), the standard that clinics, patient portals and their software use to exchange records. This page says what goes where. It's also the list of the app's own codes: a file names this page wherever it uses one, as `https://github.com/JAEKts/OpenFitness/blob/main/docs/fhir.md`. The code is in [`src/lib/fhir.ts`](../src/lib/fhir.ts).
+Settings > Your data > Export > Health records writes what you logged as [FHIR](https://hl7.org/fhir/R4/), the standard that clinics, patient portals and their software use to exchange records. This page says what goes where. It's also the list of the app's own codes: a file names this page wherever it uses one, as `https://github.com/JAEKts/OpenFitness/blob/main/docs/fhir.md`. The code is in [`src/lib/fhir.ts`](../src/lib/fhir.ts).
 
 ## The files
 

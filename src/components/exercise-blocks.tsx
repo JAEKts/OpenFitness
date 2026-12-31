@@ -4,7 +4,7 @@ import { ExerciseSets } from '@/components/exercise-sets';
 import { Txt } from '@/components/ui';
 import type { Holder, LoggedExercise, LoggedSet } from '@/db/sets';
 import { blocksOf } from '@/lib/supersets';
-import type { WeightUnit } from '@/lib/units';
+import type { Units } from '@/lib/units';
 import { gutter, useTheme } from '@/theme';
 
 type Props = {
@@ -12,12 +12,12 @@ type Props = {
   exercises: LoggedExercise[];
   /** The sets of each exercise last time, in the same order. */
   last?: LoggedSet[][];
-  unit: WeightUnit;
+  units: Units;
   onTick?: (setId: string, done: boolean) => void;
 };
 
 /** Every exercise of a workout or template with its sets. A bar along the side holds a superset together. */
-export function ExerciseBlocks({ holder, exercises, last, unit, onTick }: Props) {
+export function ExerciseBlocks({ holder, exercises, last, units, onTick }: Props) {
   const theme = useTheme();
   const blocks = blocksOf(exercises);
   return blocks.map((block, i) => {
@@ -30,7 +30,7 @@ export function ExerciseBlocks({ holder, exercises, last, unit, onTick }: Props)
         superset={isSuperset ? { then: block[j + 1]?.name ?? null } : null}
         below={blocks[i + 1]?.[0]?.name ?? null}
         lastSets={last?.[exercises.indexOf(exercise)]}
-        unit={unit}
+        units={units}
         onTick={onTick}
       />
     ));

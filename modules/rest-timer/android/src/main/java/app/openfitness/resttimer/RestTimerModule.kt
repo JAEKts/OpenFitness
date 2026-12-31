@@ -13,9 +13,9 @@ class RestTimerModule : Module() {
     Name("RestTimer")
     Events("onChange")
 
-    Function("start") { seconds: Int, title: String, text: String ->
+    Function("start") { seconds: Int, title: String, text: String, buzz: Boolean, sound: Boolean ->
       RestTimer.inFront = true
-      RestTimer.start(context, seconds, title, text)
+      RestTimer.start(context, seconds, title, text, buzz, sound)
     }
     Function("add") { seconds: Int ->
       RestTimer.add(context, seconds)

@@ -1,3 +1,4 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -9,7 +10,7 @@ import { RestBar } from '@/components/rest-bar';
 import { Sheet } from '@/components/sheet';
 import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
 import { records } from '@/db/history';
-import { getUsualRest, getWeightUnit } from '@/db/profile';
+import { getUsualRest, getUnits } from '@/db/profile';
 import { getExercises, lineUp } from '@/db/sets';
 import { getTemplate, goesBeyondTemplate, updateTemplate } from '@/db/templates';
 import {
@@ -28,6 +29,7 @@ import { openPage } from '@/lib/open-page';
 import { restAfter } from '@/lib/rest';
 import { useQuery, useSave } from '@/state/database';
 import { startRest, stopRest } from '@/state/rest';
+import { useSettings } from '@/state/settings';
 
 /** What the page is asking about, one sheet at a time. */
 type Asking = 'finish' | 'nothing ticked' | 'options' | 'delete' | 'update template' | 'save template';
@@ -35,8 +37,9 @@ type Asking = 'finish' | 'nothing ticked' | 'options' | 'delete' | 'update templ
 export default function WorkoutPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const save = useSave();
+  const { screenOn } = useSettings();
   const [asking, setAsking] = useState<Asking | null>(null);
-  const { workout, exercises, last, template, isNew, unit } = useQuery(
+  const { workout, exercises, last, template, isNew, units } = useQuery(
     ({ db }) => {
       const found = getWorkout(db, id);
       const list = found ? getExercises(db, 'workout', id) : [];
@@ -48,7 +51,7 @@ export default function WorkoutPage() {
         template,
         /** Whether it went beyond the template. Only asked about once it's over. */
         isNew: template !== null && goesBeyondTemplate(db, template.id, id),
-        unit: getWeightUnit(db),
+        units: getUnits(db),
       };
     },
     [id],
@@ -78,9 +81,9 @@ export default function WorkoutPage() {
       save(({ db }) => {
         const planned = getExercises(db, 'workout', id).map((exercise) => {
           const lastSets = lineUp(exercise.sets, lastTime(db, exercise.exerciseId, workout!));
-          return { ...exercise, sets: fillIn(exercise.sets, lastSets, unit) };
+          return { ...exercise, sets: fillIn(exercise.sets, lastSets, units.weight) };
         });
-        return restAfter(planned, setId, getUsualRest(db), unit);
+        return restAfter(planned, setId, getUsualRest(db), units);
       });
     if (plan) startRest(plan);
     else stopRest();
@@ -122,6 +125,7 @@ export default function WorkoutPage() {
           <IconButton label="Workout options" icon="ellipsis-horizontal" onPress={() => setAsking('options')} />
         </Header>
       }>
+      {running && screenOn && <ScreenOn />}
       {running ? <Elapsed since={workout.startedAt} /> : <Finished id={id} />}
       {workout.notes && <Txt style={styles.notes}>{workout.notes}</Txt>}
 
@@ -129,7 +133,7 @@ export default function WorkoutPage() {
         holder="workout"
         exercises={exercises}
         last={last}
-        unit={unit}
+        units={units}
         onTick={running ? rest : undefined}
       />
 
@@ -197,6 +201,16 @@ export default function WorkoutPage() {
         />
         {sets.some((set) => set.done) && <Button look="outlined" label="Save as template" onPress={saveAsTemplate} />}
         {!running && <DoAgain id={id} name={workout.name} onStart={close} />}
+        {running && (
+          <Button
+            look="outlined"
+            label="Rest, screen and last time"
+            onPress={() => {
+              close();
+              openPage('/settings/workouts');
+            }}
+          />
+        )}
         <Button
           look="outlined"
           icon="trash-outline"
@@ -216,13 +230,19 @@ export default function WorkoutPage() {
   );
 }
 
+/** Keeps the phone from locking, for as long as it's on the page. */
+function ScreenOn() {
+  useKeepAwake();
+  return null;
+}
+
 /** When it was, how long it took, and what it added up to. */
 function Finished({ id }: { id: string }) {
-  const { summary, beaten, unit } = useQuery(
+  const { summary, beaten, units } = useQuery(
     ({ db }) => ({
       summary: getSummary(db, id),
       beaten: records(db, id).get(id)?.size ?? 0,
-      unit: getWeightUnit(db),
+      units: getUnits(db),
     }),
     [id],
   );
@@ -232,7 +252,7 @@ function Finished({ id }: { id: string }) {
       <Txt quiet>
         {dayLabel(summary.day)} at {clockTime(summary.startedAt)}
       </Txt>
-      <Txt quiet>{workoutTotals(summary, beaten, unit)}</Txt>
+      <Txt quiet>{workoutTotals(summary, beaten, units)}</Txt>
     </View>
   );
 }

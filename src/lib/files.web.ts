@@ -25,6 +25,10 @@ export async function saveFile(name: string, type: string, data: Uint8Array): Pr
   return true;
 }
 
+/** A browser only saves files where it always does. */
+export const pickFolder = async (): Promise<string | null> => null;
+export function saveAndTidy() {}
+
 /** The browser has one place for databases, and leaves no copies behind. */
 export const listFolder: string | undefined = undefined;
 export function removeLeftovers() {}

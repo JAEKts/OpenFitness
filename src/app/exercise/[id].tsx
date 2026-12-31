@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ExerciseChart } from '@/components/charts';
 import { Big, Button, CheckRow, Choice, Header, Page, Rule, Txt } from '@/components/ui';
 import { getExercise, pastSets, setKeyLift } from '@/db/exercises';
-import { getWeightUnit } from '@/db/profile';
+import { getUnits } from '@/db/profile';
 import { type ExerciseDay, exerciseDays } from '@/db/progress';
 import { dayLabel } from '@/lib/dates';
 import { showClock, showNumber } from '@/lib/numbers';
@@ -13,7 +13,7 @@ import { openPage } from '@/lib/open-page';
 import { bestSet, oneRepMax, showSet } from '@/lib/set-summary';
 import { capital, withAnd } from '@/lib/text';
 import type { Tracking } from '@/lib/tracking';
-import { convertWeight, distanceUnit, fromMetres, type WeightUnit } from '@/lib/units';
+import { convertWeight, fromMetres, type Units } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 
 const firstShown = 10;
@@ -38,21 +38,21 @@ const measures: Record<Tracking, Measure[]> = {
 };
 
 /** Turns what's stored into what's shown. */
-function inWords(measure: Measure, unit: WeightUnit) {
+function inWords(measure: Measure, units: Units) {
   if (measure === 'longest')
     return { change: (value: number) => value / 60, show: (value: number) => showClock(value * 60) };
   if (measure === 'distance') {
     return {
-      change: (value: number) => fromMetres(value, unit),
-      show: (value: number) => `${showNumber(value, 2)} ${distanceUnit(unit)}`,
+      change: (value: number) => fromMetres(value, units.distance),
+      show: (value: number) => `${showNumber(value, 2)} ${units.distance}`,
     };
   }
   if (measure === 'mostReps' || measure === 'allReps') {
     return { change: (value: number) => value, show: (value: number) => `${showNumber(value)} reps` };
   }
   return {
-    change: (value: number) => convertWeight(value, 'kg', unit),
-    show: (value: number) => `${showNumber(value, measure === 'volume' ? 0 : 1)} ${unit}`,
+    change: (value: number) => convertWeight(value, 'kg', units.weight),
+    show: (value: number) => `${showNumber(value, measure === 'volume' ? 0 : 1)} ${units.weight}`,
   };
 }
 
@@ -62,11 +62,11 @@ export default function ExercisePage() {
   const [showAll, setShowAll] = useState(false);
   const [picked, setPicked] = useState<Measure | null>(null);
   const save = useSave();
-  const { exercise, past, unit, days } = useQuery(
+  const { exercise, past, units, days } = useQuery(
     ({ db }) => ({
       exercise: getExercise(db, id),
       past: pastSets(db, id),
-      unit: getWeightUnit(db),
+      units: getUnits(db),
       days: exerciseDays(db, id),
     }),
     [id],
@@ -82,12 +82,13 @@ export default function ExercisePage() {
   const { name, tracking, primary, secondary, instructions } = exercise;
   const working = past.flatMap(({ sets }) => sets).filter((set) => set.type !== 'warmup');
   const best = bestSet(tracking, working);
-  const inUnit = (set: (typeof working)[number]) => convertWeight(set.weight ?? 0, set.weightUnit ?? unit, unit);
+  const inUnit = (set: (typeof working)[number]) =>
+    convertWeight(set.weight ?? 0, set.weightUnit ?? units.weight, units.weight);
   const strongest = Math.max(0, ...working.map((set) => oneRepMax(inUnit(set), set.reps ?? 0) ?? 0));
   // Only what there are at least two of: one dot isn't a chart.
   const pointsOf = (measure: Measure) =>
     days.flatMap(({ day, [measure]: value }) =>
-      value !== null && value > 0 ? { day, value: inWords(measure, unit).change(value) } : [],
+      value !== null && value > 0 ? { day, value: inWords(measure, units).change(value) } : [],
     );
   const charts = measures[tracking].filter((measure) => pointsOf(measure).length > 1);
   const chart = picked !== null && charts.includes(picked) ? picked : charts[0];
@@ -105,13 +106,13 @@ export default function ExercisePage() {
         <View style={styles.section}>
           <View style={styles.line}>
             <Txt style={styles.grow}>{tracking === 'duration' ? 'Longest' : 'Best set'}</Txt>
-            <Big size={20}>{showSet(tracking, best, unit)}</Big>
+            <Big size={20}>{showSet(tracking, best, units)}</Big>
           </View>
           {strongest > 0 && (
             <View style={styles.line}>
               <Txt style={styles.grow}>Estimated one-rep max</Txt>
               <Big size={20}>
-                {showNumber(strongest)} {unit}
+                {showNumber(strongest)} {units.weight}
               </Big>
             </View>
           )}
@@ -127,7 +128,7 @@ export default function ExercisePage() {
               onChange={setPicked}
             />
           )}
-          <ExerciseChart title={names[chart]} points={pointsOf(chart)} show={inWords(chart, unit).show} />
+          <ExerciseChart title={names[chart]} points={pointsOf(chart)} show={inWords(chart, units).show} />
         </View>
       )}
       {strongest > 0 && (
@@ -157,7 +158,7 @@ export default function ExercisePage() {
             </View>
             <Txt style={styles.sets}>
               {time.sets
-                .map((set) => showSet(tracking, set, unit, true) + (set.type === 'warmup' ? ' warm-up' : ''))
+                .map((set) => showSet(tracking, set, units, true) + (set.type === 'warmup' ? ' warm-up' : ''))
                 .join('   ')}
             </Txt>
           </Pressable>

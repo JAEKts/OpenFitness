@@ -61,6 +61,14 @@ jobs:
             echo "::warning title=Built, but not released::There is no signing key yet. See 'The signing key' in docs/development.md."
           fi
 
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.found
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: steps.key.outputs.found
+        with:
+          node-version: 26
       - uses: actions/download-artifact@v8
         if: steps.key.outputs.found
         with:
@@ -85,6 +93,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: >-
-          gh release create "v$VERSION" "openfitness-$VERSION.apk"
-          --target "$GITHUB_SHA" --title "OpenFitness $VERSION" --generate-notes
+        run: |
+          # What's at the top of the app's own page about it, which Obtainium shows before an update
+          node --input-type=module -e '
+            const { versions } = await import("./src/lib/whats-new.ts");
+            console.log(versions[0].changes.map((change) => `- ${change}`).join("\n"));
+          ' > notes.md
+          gh release create "v$VERSION" "openfitness-$VERSION.apk" \
+            --target "$GITHUB_SHA" --title "OpenFitness $VERSION" --notes-file notes.md --generate-notes

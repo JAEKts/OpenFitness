@@ -7,14 +7,14 @@ import { Field, SetupPage } from '@/components/setup-page';
 import { Button, Choice, Notices, Txt } from '@/components/ui';
 import { YourData } from '@/components/your-data';
 import { getWeighIn, lastWeighIn, saveWeighIn } from '@/db/body';
-import { endSetup, getAbout, getWeightUnit, needsSetup, saveBody, setWeightUnit } from '@/db/profile';
+import { endSetup, getAbout, getUnits, needsSetup, saveBody, setWeightUnit } from '@/db/profile';
 import { getTargets } from '@/db/targets';
 import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { isAdult, type Sex } from '@/lib/needs';
 import { openPage } from '@/lib/open-page';
 import { withAnd } from '@/lib/text';
-import { convertWeight, fromFeet, toFeet, type WeightUnit } from '@/lib/units';
+import { convertWeight, fromFeet, type HeightUnit, toFeet, type WeightUnit } from '@/lib/units';
 import { getContents } from '@/state/backup';
 import { useQuery, useSave } from '@/state/database';
 import { useTheme } from '@/theme';
@@ -26,12 +26,12 @@ export default function AboutYou() {
   const theme = useTheme();
   const save = useSave();
   const focused = useIsFocused();
-  const { isNew, about, weighIn, unit, hasTarget, empty } = useQuery(
+  const { isNew, about, weighIn, units, hasTarget, empty } = useQuery(
     ({ db }) => ({
       isNew: needsSetup(db),
       about: getAbout(db),
       weighIn: getWeighIn(db, today()) ?? lastWeighIn(db, today()),
-      unit: getWeightUnit(db),
+      units: getUnits(db),
       hasTarget: getTargets(db, today()) !== null,
       empty: getContents(db).lastDay === null,
     }),
@@ -44,6 +44,7 @@ export default function AboutYou() {
   const [sex, setSex] = useState<Sex | 'none' | ''>(about.sex ?? (about.heightCm === null ? '' : 'none'));
   const [age, setAge] = useState(about.age);
   const [heightCm, setHeightCm] = useState(about.heightCm);
+  const { weight: unit } = units;
   const lastWeight = weighIn && tenths(convertWeight(weighIn.value, weighIn.unit, unit));
   const [weight, setWeight] = useState(lastWeight);
   const [problem, setProblem] = useState<string | null>(null);
@@ -107,14 +108,16 @@ export default function AboutYou() {
         )
       }>
       <Txt quiet>A few questions work out how much you need to eat. The app keeps your answers on this phone.</Txt>
-      <Choice
-        options={[
-          { value: 'lb', label: 'Pounds and feet' },
-          { value: 'kg', label: 'Kilograms and cm' },
-        ]}
-        value={unit}
-        onChange={changeUnit}
-      />
+      {first && ( // after that, Settings has a page for units
+        <Choice
+          options={[
+            { value: 'lb', label: 'Pounds and feet' },
+            { value: 'kg', label: 'Kilograms and cm' },
+          ]}
+          value={unit}
+          onChange={changeUnit}
+        />
+      )}
       <View style={styles.question}>
         <Txt kind="section" heading>
           Sex
@@ -150,8 +153,8 @@ export default function AboutYou() {
       )}
       <Field label="Height">
         <HeightBoxes
-          key={unit}
-          unit={unit}
+          key={units.height}
+          unit={units.height}
           cm={heightCm}
           onChange={setHeightCm}
           first={heightBox}
@@ -177,7 +180,7 @@ export default function AboutYou() {
 }
 
 type HeightProps = {
-  unit: WeightUnit;
+  unit: HeightUnit;
   cm: number | null;
   onChange: (cm: number | null) => void;
   first: RefObject<TextInputInstance | null>;
@@ -190,7 +193,7 @@ function HeightBoxes({ unit, cm, onChange, first, onNext }: HeightProps) {
   const [feet, setFeet] = useState(start && start.feet);
   const [inches, setInches] = useState(start && start.inches);
 
-  if (unit === 'kg') {
+  if (unit === 'cm') {
     return (
       <>
         <NumberBox

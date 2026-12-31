@@ -1,10 +1,11 @@
-# Makes a file of every kind that Settings > Export can, from a month of made-up data, and saves it in the phone's
+# Makes a file of every kind that Settings > Your data > Export can, from a month of made-up data, and saves it in the phone's
 # Documents folder. scripts/one-day.sh copies them from there to the pictures. Then it reads its own workouts
 # back in, and they have to be known already.
 appId: io.github.jaekts.openfitness
 ---
 - runFlow: steps/month-of-data.yaml
 - tapOn: Settings
+- tapOn: Your data, .*
 - scrollUntilVisible:
     element: Export, .*
 - tapOn: Export, .*

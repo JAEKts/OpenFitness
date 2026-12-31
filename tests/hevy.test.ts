@@ -7,6 +7,7 @@ import { getExercises } from '../src/db/sets.ts';
 import type { Db } from '../src/db/types.ts';
 import { readWorkouts } from '../src/lib/read-workouts.ts';
 import { showSet } from '../src/lib/set-summary.ts';
+import { unitsFor } from '../src/lib/units.ts';
 import { fixture, freshPhone } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
@@ -22,7 +23,7 @@ const file = fixture('hevy.csv');
 const outline = (db: Db, id: string) =>
   getExercises(db, 'workout', id).map(
     ({ name, tracking, group, sets }) =>
-      `${group ?? '-'} ${name}: ${sets.map((s) => showSet(tracking, s, s.weightUnit ?? 'kg') + (s.type === 'normal' ? '' : ` ${s.type}`)).join(', ')}`,
+      `${group ?? '-'} ${name}: ${sets.map((s) => showSet(tracking, s, unitsFor(s.weightUnit ?? 'kg')) + (s.type === 'normal' ? '' : ` ${s.type}`)).join(', ')}`,
   );
 
 test('a file from Hevy comes in whole', () => {

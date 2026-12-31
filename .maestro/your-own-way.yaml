@@ -21,6 +21,7 @@ appId: io.github.jaekts.openfitness
 - tapOn: Save targets
 
 # A meal of your own, further up, and one less
+- tapOn: Food, .*
 - tapOn: Meals, .*
 - tapOn: Add a meal
 - inputText: After training
@@ -40,14 +41,19 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: 54-meals
 - tapOn: Back
 - assertVisible: Meals, Breakfast, Lunch, After training, Dinner
+- tapOn: Back
+- assertVisible: Food, Breakfast, Lunch, After training, Dinner
 
 # Where the app's parts come from
 - scrollUntilVisible:
-    element: Free software under the GNU .* # further down, so the line isn't behind Android's own buttons
+    element: About, .*
+    centerElement: true
+- tapOn: About, .*
 - tapOn: Credits, .*
 - takeScreenshot: 55-credits
 - tapOn: Its license, .*
 - assertVisible: GNU AFFERO GENERAL PUBLIC LICENSE.*
+- tapOn: Back
 - tapOn: Back
 - tapOn: Back
 - tapOn: Back

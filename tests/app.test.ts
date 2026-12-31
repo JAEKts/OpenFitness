@@ -1,18 +1,23 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { backup, DatabaseSync } from 'node:sqlite';
 import { after, test } from 'node:test';
 
 import { getWeighIn, lastWeighIn, removeWeighIn, saveWeighIn } from '../src/db/body.ts';
 import { addEntry, addTotals, changeEntry, getEntries, lastAmount, removeEntry } from '../src/db/diary.ts';
 import { allExercises } from '../src/db/exercises.ts';
 import { foodCount, getFood, recentFoods, scaleMacros } from '../src/db/foods.ts';
+import { saveNote } from '../src/db/notes.ts';
 import { getWeightUnit, setWeightUnit } from '../src/db/profile.ts';
 import { migrations } from '../src/db/schema.ts';
-import { setUp } from '../src/db/setup.ts';
+import { setUp, startEmpty } from '../src/db/setup.ts';
 import { getTargets, setTargets } from '../src/db/targets.ts';
 import { newId } from '../src/db/types.ts';
 import { macroKcal, suggestMacros, toGrams, toPercent } from '../src/lib/macros.ts';
 import { readExercises } from '../scripts/build-reference.ts';
-import { freshPhone, usdaFoods } from './helpers.ts';
+import { freshPhone, usdaFoods, wrap } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
 const phone = () => {
@@ -40,6 +45,29 @@ test('a first run builds the database, and later runs leave it alone', () => {
 
   db.execSync('PRAGMA user_version = 99');
   assert.throws(() => setUp(db, ref, 'kg'), /newer version/);
+});
+
+test('deleting everything leaves an empty database in its place', async () => {
+  const { ref } = phone();
+  const folder = mkdtempSync(join(tmpdir(), 'openfitness-'));
+  phones.push({ cleanUp: () => rmSync(folder, { recursive: true, force: true }) });
+  const file = join(folder, 'user.db');
+  const full = new DatabaseSync(file);
+  full.exec('PRAGMA journal_mode = WAL');
+  setUp(wrap(full), ref, 'lb');
+  saveNote(wrap(full), day, 'Something private');
+  full.close();
+
+  const blank = new DatabaseSync(':memory:');
+  startEmpty(wrap(blank));
+  await backup(blank, file);
+  const again = new DatabaseSync(file);
+  setUp(wrap(again), ref, 'kg');
+  again.exec('VACUUM');
+  assert.equal(again.prepare('SELECT count(*) AS n FROM day').get()!.n, 0);
+  assert.equal(again.prepare('SELECT weight_unit FROM profile').get()!.weight_unit, 'kg');
+  again.close();
+  assert.ok(!readFileSync(file).includes('Something private'));
 });
 
 test('ids are valid and different', () => {

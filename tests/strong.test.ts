@@ -10,6 +10,7 @@ import type { Db } from '../src/db/types.ts';
 import { removeWorkout } from '../src/db/workouts.ts';
 import { readCsv } from '../src/lib/csv.ts';
 import { showSet } from '../src/lib/set-summary.ts';
+import { unitsFor } from '../src/lib/units.ts';
 import { readStrong } from '../src/lib/strong.ts';
 import { fixture, freshPhone } from './helpers.ts';
 
@@ -48,7 +49,7 @@ const files = {
 const outline = (db: Db, id: string) =>
   getExercises(db, 'workout', id).map(
     ({ name, tracking, sets }) =>
-      `${name}: ${sets.map((s) => showSet(tracking, s, s.weightUnit ?? 'kg') + (s.type === 'normal' ? '' : ` ${s.type}`)).join(', ')}`,
+      `${name}: ${sets.map((s) => showSet(tracking, s, unitsFor(s.weightUnit ?? 'kg')) + (s.type === 'normal' ? '' : ` ${s.type}`)).join(', ')}`,
   );
 const load = (db: Db, text: string, templates: string[] = []) =>
   importWorkouts(db, readStrong(text, 'lb').workouts, templates);

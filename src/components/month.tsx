@@ -2,8 +2,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Big, IconButton, Txt } from '@/components/ui';
 import { addMonths, type Day, dayLabel, type Month as MonthOf, monthLabel, today, toMonth, weeksOf } from '@/lib/dates';
-import { firstWeekday } from '@/lib/weekdays';
-import { onPlate, useTheme } from '@/theme';
+import { weekdayName, weekFrom } from '@/lib/weekdays';
+import { useFirstWeekday } from '@/state/settings';
+import { useTheme } from '@/theme';
 
 type Props = {
   month: MonthOf;
@@ -18,14 +19,10 @@ type Props = {
   onChoose: (day: Day | null) => void;
 };
 
-// 1 January 2023 was a Sunday.
-const weekdays = Array.from({ length: 7 }, (_, i) =>
-  new Date(2023, 0, 1 + firstWeekday + i, 12).toLocaleDateString(undefined, { weekday: 'narrow' }),
-);
-
 /** One month as a calendar, to see what you did on which days and to pick one. */
 export function Month({ month, onChangeMonth, done, doneMeans, canChoose, chosen, onChoose }: Props) {
   const theme = useTheme();
+  const firstWeekday = useFirstWeekday();
   const isThisMonth = month >= toMonth(today());
   return (
     <View>
@@ -44,9 +41,9 @@ export function Month({ month, onChangeMonth, done, doneMeans, canChoose, chosen
         </View>
       </View>
       <View style={styles.week} importantForAccessibility="no-hide-descendants" aria-hidden>
-        {weekdays.map((name, i) => (
-          <Txt key={i} kind="small" quiet style={styles.weekday}>
-            {name}
+        {weekFrom(firstWeekday).map((weekday) => (
+          <Txt key={weekday} kind="small" quiet style={styles.weekday}>
+            {weekdayName(weekday, 'narrow')}
           </Txt>
         ))}
       </View>
@@ -76,7 +73,7 @@ export function Month({ month, onChangeMonth, done, doneMeans, canChoose, chosen
                     maxFontSizeMultiplier={1.2}
                     style={[
                       styles.date,
-                      { color: isDone ? onPlate.light : canChoose && !isOpen ? theme.quiet : theme.ink },
+                      { color: isDone ? theme.onPlate : canChoose && !isOpen ? theme.quiet : theme.ink },
                       isDone && styles.done,
                     ]}>
                     {Number(day.slice(8))}

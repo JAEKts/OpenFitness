@@ -158,7 +158,8 @@ function datesBetween(from: Day, to: Day, isUs: boolean): { day: Day; label: str
 }
 
 export function makeSummary(data: Summary, name: string): Pdf {
-  const { from, to, about, unit, goal, trend, weighIns, eaten, targets, food, burn, training } = data;
+  const { from, to, about, units, goal, trend, weighIns, eaten, targets, food, burn, training } = data;
+  const unit = units.weight;
   const isUs = unit === 'lb';
   const [width, height] = isUs ? [612, 792] : [595, 842]; // Letter or A4
   const sheet = paper(width, height);
@@ -181,7 +182,7 @@ export function makeSummary(data: Summary, name: string): Pdf {
     name,
     about.sex,
     about.age === null ? null : `${about.age} years old`,
-    about.heightCm === null ? null : showHeight(about.heightCm, unit),
+    about.heightCm === null ? null : showHeight(about.heightCm, units.height),
   ].filter(Boolean);
   if (who.length > 0) sheet.paragraph(capital(who.join(', ')), { size: 11, bold: name !== '' });
   sheet.paragraph(`${period}, ${count(days, 'day')}`, { size: 11 });
@@ -364,7 +365,7 @@ export function makeSummary(data: Summary, name: string): Pdf {
         name,
         show(workouts),
         show(sets),
-        showSet(tracking, best, unit),
+        showSet(tracking, best, units),
         from === null || to === null ? '' : `${show(convertWeight(from, 'kg', unit))} to ${weight(to, 0)}`,
       ]),
     );

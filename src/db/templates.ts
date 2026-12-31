@@ -2,6 +2,7 @@ import type { Day } from '../lib/dates.ts';
 import { showSet } from '../lib/set-summary.ts';
 import { blocksOf } from '../lib/supersets.ts';
 import type { Tracking } from '../lib/tracking.ts';
+import { unitsFor } from '../lib/units.ts';
 import {
   addExercise,
   addSet,
@@ -94,7 +95,8 @@ const supersetsDone = (compared: { exercise: { group: number | null }; planned?:
 
 /** Whether you did anything the template doesn't have: other weights, reps, rests or supersets, or more of something. */
 export function goesBeyondTemplate(db: Db, id: string, workoutId: string): boolean {
-  const text = (tracking: Tracking, set: LoggedSet) => set.type + showSet(tracking, set, set.weightUnit ?? 'kg');
+  const text = (tracking: Tracking, set: LoggedSet) =>
+    set.type + showSet(tracking, set, unitsFor(set.weightUnit ?? 'kg'));
   const compared = compare(db, id, workoutId);
   const planned = blocksOf(getExercises(db, 'template', id)).map((block) => block.map((exercise) => exercise.id));
   return (

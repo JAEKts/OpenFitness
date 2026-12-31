@@ -42,6 +42,7 @@ appId: io.github.jaekts.openfitness
 # The same from Hevy, which the file picker shows next to the other one
 - tapOn: Today
 - tapOn: Settings
+- tapOn: Your data, .*
 - scrollUntilVisible:
     element: Import from Strong or Hevy
 - tapOn: Import from Strong or Hevy
@@ -64,6 +65,7 @@ appId: io.github.jaekts.openfitness
 # A copy of everything, in the phone's Documents folder
 - tapOn: Today
 - tapOn: Settings
+- tapOn: Your data, .*
 - tapOn: Save a copy
 - extendedWaitUntil:
     visible: Use this folder
@@ -78,6 +80,7 @@ appId: io.github.jaekts.openfitness
 
 # Lose a workout
 - tapOn: Back
+- tapOn: Back
 - tapOn: Workouts
 - tapOn: History
 - tapOn:
@@ -91,6 +94,7 @@ appId: io.github.jaekts.openfitness
 # And get it back
 - tapOn: Today
 - tapOn: Settings
+- tapOn: Your data, .*
 - tapOn: Restore a copy
 # The phone opens the folder used last, which is where the copy went.
 - extendedWaitUntil:
@@ -106,6 +110,7 @@ appId: io.github.jaekts.openfitness
 - extendedWaitUntil:
     visible: Restored 6 workouts.*
     timeout: 20000
+- tapOn: Back
 - tapOn: Back
 - tapOn: Workouts
 - tapOn: History

@@ -2,11 +2,11 @@ import { type Day, today } from '../lib/dates.ts';
 import { average, groupBy } from '../lib/scale.ts';
 import type { SetNumbers, Tracking } from '../lib/tracking.ts';
 import { type Point, smooth } from '../lib/trend.ts';
-import type { WeightUnit } from '../lib/units.ts';
+import type { Units, WeightUnit } from '../lib/units.ts';
 import { getBurn } from './burn.ts';
 import { getGoal, type Goal } from './goals.ts';
 import { loggedDays } from './logged-days.ts';
-import { type About, getAbout, getNetCarbs, getWeightUnit } from './profile.ts';
+import { type About, getAbout, getNetCarbs, getUnits } from './profile.ts';
 import { type FoodDay, foodDays, setsByMuscle, weighIns } from './progress.ts';
 import type { Targets } from './targets.ts';
 import { dayTargets } from './training-plan.ts';
@@ -31,7 +31,7 @@ export type Summary = {
   from: Day;
   to: Day;
   about: About;
-  unit: WeightUnit;
+  units: Units;
   goal: Goal | null;
   /** In kilograms: the weigh-ins, and the line through them. */
   weighIns: Point[];
@@ -79,7 +79,7 @@ export function getSummary(db: Db, from: Day, to: Day, now: Day = today()): Summ
     from,
     to,
     about: getAbout(db),
-    unit: getWeightUnit(db),
+    units: getUnits(db),
     goal: getGoal(db),
     weighIns: weights.filter(within),
     trend: smooth(weights).filter(within),

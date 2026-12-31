@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Elapsed } from '@/components/elapsed';
 import { Sheet } from '@/components/sheet';
 import { Button, Rule, Txt } from '@/components/ui';
-import { getWeightUnit } from '@/db/profile';
+import { getUnits } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getTemplates, type Template } from '@/db/templates';
 import { currentWorkout, hasWorkouts, type StartFrom, startWorkout } from '@/db/workouts';
@@ -25,7 +25,7 @@ export function StartWorkout() {
   const zoom = useZoom();
   const save = useSave();
   const [chosen, setChosen] = useState<Plan | null>(null);
-  const { running, templates, unit, isNew } = useListQuery(({ db }) => {
+  const { running, templates, units, isNew } = useListQuery(({ db }) => {
     const list = getTemplates(db).map((template) => ({
       ...template,
       exercises: getExercises(db, 'template', template.id),
@@ -33,7 +33,7 @@ export function StartWorkout() {
     return {
       running: currentWorkout(db),
       templates: list,
-      unit: getWeightUnit(db),
+      units: getUnits(db),
       isNew: list.length === 0 && !hasWorkouts(db),
     };
   }, []);
@@ -111,7 +111,7 @@ export function StartWorkout() {
                     {sets.length} × {name}
                   </Txt>
                   <Txt quiet style={styles.number}>
-                    {sets[0] ? showSet(tracking, bestSet(tracking, sets)!, unit) : ''}
+                    {sets[0] ? showSet(tracking, bestSet(tracking, sets)!, units) : ''}
                   </Txt>
                 </View>
               ))}

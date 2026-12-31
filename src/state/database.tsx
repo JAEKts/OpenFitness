@@ -6,11 +6,13 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useState
 import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { endSetup, needsSetup } from '@/db/profile';
-import { setUp } from '@/db/setup';
+import { getSettings } from '@/db/settings';
+import { setUp, startEmpty } from '@/db/setup';
 import type { Db } from '@/db/types';
 import { listFolder, removeLeftovers } from '@/lib/files';
 import { unitForRegion } from '@/lib/units';
 import { makeCopy, putBack } from '@/state/backup';
+import { refreshSettings } from '@/state/settings';
 
 /** `db` is everything the user logs. `ref` is the built-in list of foods and exercises. */
 export type Databases = { db: SQLiteDatabase; ref: Db };
@@ -72,6 +74,7 @@ function prepare({ db, ref }: Databases) {
   db.execSync('PRAGMA journal_mode = WAL');
   const locale = getLocales()[0];
   setUp(db, ref, unitForRegion(locale?.measurementSystem, locale?.regionCode));
+  refreshSettings(getSettings(db)); // before the first page shows, so it has the right colours at once
 }
 
 const DatabaseContext = createContext<Databases | null>(null);
@@ -97,7 +100,7 @@ export function DatabaseProvider({ children, onReady }: { children: ReactNode; o
   return data && <DatabaseContext.Provider value={data}>{children}</DatabaseContext.Provider>;
 }
 
-function useDatabases(): Databases {
+export function useDatabases(): Databases {
   const data = useContext(DatabaseContext);
   if (!data) throw new Error('This screen needs to be inside DatabaseProvider');
   return data;
@@ -141,12 +144,13 @@ export function useSave() {
     data.db.withTransactionSync(() => {
       result = change(data);
     });
-    refresh();
+    refresh(data);
     return result;
   };
 }
 
-function refresh() {
+function refresh({ db }: Databases) {
+  refreshSettings(getSettings(db));
   changes++;
   watchers.forEach((watcher) => watcher());
 }
@@ -160,7 +164,17 @@ export function useBackup() {
       await putBack(data.db, copy);
       prepare(data); // the copy can be from an older version of the app
       if (needsSetup(data.db)) endSetup(data.db); // whoever made it has started already
-      refresh();
+      refresh(data);
+    },
+    /** Starts over, as on a new phone. */
+    erase: async () => {
+      const blank = await openDatabaseAsync(':memory:', { useNewConnection: true });
+      startEmpty(blank);
+      await putBack(data.db, blank).finally(() => blank.closeAsync());
+      prepare(data);
+      refresh(data);
+      // What was there would otherwise stay in the file until something is written over it.
+      data.db.execSync('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);');
     },
   };
 }

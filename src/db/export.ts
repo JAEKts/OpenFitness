@@ -3,12 +3,12 @@ import { type Day, today } from '../lib/dates.ts';
 import type { FoodUnit } from '../lib/portions.ts';
 import { groupBy } from '../lib/scale.ts';
 import type { SetNumbers, SetType, Tracking } from '../lib/tracking.ts';
-import type { WeightUnit } from '../lib/units.ts';
+import type { DistanceUnit, WeightUnit } from '../lib/units.ts';
 import type { WeighIn } from './body.ts';
 import { getBurn } from './burn.ts';
 import type { Goal } from './goals.ts';
 import { loggedDays } from './logged-days.ts';
-import { type About, getAbout, getWeightUnit } from './profile.ts';
+import { type About, getAbout, getUnits } from './profile.ts';
 import { targetHistory, type Targets } from './targets.ts';
 import { dayTargets, getTrainingPlan } from './training-plan.ts';
 import { type Db, newId } from './types.ts';
@@ -63,6 +63,7 @@ export type Logged = {
   to: Day;
   about: About;
   unit: WeightUnit;
+  distance: DistanceUnit;
   weighIns: (WeighIn & { at: string })[];
   food: EatenFood[];
   /** The nutrients that anything in `food` has, in the usual order. */
@@ -106,12 +107,14 @@ export function getLogged(db: Db, from: Day, to: Day, now: Day = today()): Logge
   const within = 'deleted_at IS NULL AND log_date BETWEEN ? AND ?';
   const targets = targetHistory(db).filter(({ from: start }) => start <= to);
   const targetOn = dayTargets(db);
+  const units = getUnits(db);
   const counting = loggedDays(db, now).filter(({ day, counts }) => counts && day >= from && day <= to);
   return {
     from,
     to,
     about: getAbout(db),
-    unit: getWeightUnit(db),
+    unit: units.weight,
+    distance: units.distance,
     weighIns: db.getAllSync(
       `SELECT id, log_date AS day, value, unit, measured_at AS at FROM body_entry
        WHERE kind = 'weight' AND ${within} ORDER BY log_date`,

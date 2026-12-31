@@ -126,8 +126,8 @@ test('heights in feet and inches', () => {
   assert.deepEqual(toFeet(180.34), { feet: 5, inches: 11 });
   assert.deepEqual(toFeet(182), { feet: 6, inches: 0 }, 'never 5 ft 12 in');
   assert.ok(Math.abs(fromFeet(5, 11) - 180.34) < 0.001);
-  assert.equal(showHeight(180.34, 'lb'), '5 ft 11 in');
-  assert.equal(showHeight(180.34, 'kg'), '180 cm');
+  assert.equal(showHeight(180.34, 'ft'), '5 ft 11 in');
+  assert.equal(showHeight(180.34, 'cm'), '180 cm');
 });
 
 test('answers are kept, and the age moves on by itself', () => {

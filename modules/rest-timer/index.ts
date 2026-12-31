@@ -10,7 +10,8 @@ export type Rest = {
 };
 
 declare class RestTimer extends NativeModule<{ onChange: () => void }> {
-  start(seconds: number, title: string, text: string): void;
+  /** With `buzz` it vibrates at the end, and with `sound` it plays the phone's sound for notifications. */
+  start(seconds: number, title: string, text: string, buzz: boolean, sound: boolean): void;
   add(seconds: number): void;
   stop(): void;
   current(): Rest | null;

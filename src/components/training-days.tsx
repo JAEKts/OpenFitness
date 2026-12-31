@@ -5,13 +5,9 @@ import { CheckRow, Txt } from '@/components/ui';
 import type { Targets } from '@/db/targets';
 import { showNumber } from '@/lib/numbers';
 import { isTooMuch, targetsFor, type TrainingPlan } from '@/lib/training-days';
-import { firstWeekday } from '@/lib/weekdays';
+import { weekdayName, weekFrom } from '@/lib/weekdays';
+import { useFirstWeekday } from '@/state/settings';
 import { useTheme } from '@/theme';
-
-// 1 January 2023 was a Sunday.
-const nameOf = (weekday: number, weekdayStyle: 'narrow' | 'long') =>
-  new Date(2023, 0, 1 + weekday, 12).toLocaleDateString(undefined, { weekday: weekdayStyle });
-const week = Array.from({ length: 7 }, (_, i) => (firstWeekday + i) % 7);
 
 /** Whether a plan can be saved: at least one training day and one rest day, and enough left to eat. */
 export const planFits = (plan: TrainingPlan, kcal: number): boolean =>
@@ -30,6 +26,7 @@ type Props = {
 /** More to eat on the days you train, taken from the days you don't. */
 export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChange }: Props) {
   const theme = useTheme();
+  const week = weekFrom(useFirstWeekday());
   const { weekdays, extra } = plan;
   const toggle = (weekday: number) =>
     onChange({
@@ -58,7 +55,7 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
                 <Pressable
                   key={weekday}
                   accessibilityRole="checkbox"
-                  accessibilityLabel={nameOf(weekday, 'long')}
+                  accessibilityLabel={weekdayName(weekday, 'long')}
                   aria-checked={chosen}
                   onPress={() => toggle(weekday)}
                   style={[
@@ -69,7 +66,7 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
                   <Text
                     maxFontSizeMultiplier={1.2}
                     style={[styles.letter, { color: chosen ? theme.ground : theme.ink }]}>
-                    {nameOf(weekday, 'narrow')}
+                    {weekdayName(weekday, 'narrow')}
                   </Text>
                 </Pressable>
               );

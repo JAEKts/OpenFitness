@@ -12,14 +12,12 @@ import { average, daysIn, groupBy, startOf, type Step, stepsBetween, ticks } fro
 import type { Point } from '@/lib/trend';
 import { capital } from '@/lib/text';
 import { convertWeight, type WeightUnit } from '@/lib/units';
-import { firstWeekday } from '@/lib/weekdays';
 import { useTheme, useZoom } from '@/theme';
 
 /** The dates every chart on the page covers. */
-export type Span = { from: Day; to: Day; step: Step };
+export type Span = { from: Day; to: Day; step: Step; /** 0 for Sunday. */ weekStart: number };
 export type TargetFrom = Targets & { from: Day };
 
-const barOf = (day: Day, step: Step) => startOf(day, step, firstWeekday);
 /** The middle of a day, and the middle of a bar. */
 const noon = (day: Day) => dayNumber(day) + 0.5;
 const middle = (start: Day, step: Step) => dayNumber(start) + daysIn(start, step) / 2;
@@ -45,8 +43,8 @@ type FoodStep = { start: Day; at: number; counts: boolean } & Record<'kcal' | 'p
  * One bar for each day, or the average day of each week. Averages leave out today and the odd days,
  * unless a week has no others. Those bars are drawn faint.
  */
-export function foodSteps(days: FoodDay[], { step }: Span): FoodStep[] {
-  const groups = groupBy(days, ({ day }) => barOf(day, step));
+export function foodSteps(days: FoodDay[], { step, weekStart }: Span): FoodStep[] {
+  const groups = groupBy(days, ({ day }) => startOf(day, step, weekStart));
   return [...groups].map(([start, all]) => {
     const counting = all.filter((day) => day.counts);
     const used = counting.length > 0 ? counting : all;
@@ -172,7 +170,7 @@ type TimelineProps = {
 /** Strength, food, body weight and burn over the same dates. */
 export function Timeline({ span, strength, steps, targets, trend, estimates, unit }: TimelineProps) {
   const rows: Row[] = [];
-  const lifted = strength.filter(({ day }) => day >= barOf(span.from, 'week'));
+  const lifted = strength.filter(({ day }) => day >= startOf(span.from, 'week', span.weekStart));
   if (lifted.length > 0) {
     const base = lifted[0]!.value;
     const points = lifted.map(({ day, value }) => ({
@@ -407,8 +405,8 @@ export function TrainingCharts({ span, days, muscles, unit }: TrainingProps) {
   const theme = useTheme();
   const zoom = useZoom();
   const step: Step = span.step === 'month' ? 'month' : 'week';
-  const starts = stepsBetween(span.from, span.to, step, firstWeekday);
-  const groups = groupBy(days, ({ day }) => barOf(day, step));
+  const starts = stepsBetween(span.from, span.to, step, span.weekStart);
+  const groups = groupBy(days, ({ day }) => startOf(day, step, span.weekStart));
   const total = (start: Day, name: 'workouts' | 'volumeKg') =>
     (groups.get(start) ?? []).reduce((sum, day) => sum + day[name], 0);
   const row = (
@@ -477,7 +475,7 @@ export function ExerciseChart({ title, points, show }: ExerciseProps) {
   // A little room before the first dot, or half of it would be off the chart.
   const from = addDays(first, -Math.ceil((dayNumber(to) - dayNumber(first)) / 60));
   const placed = points.map(({ day, value }) => ({ day, at: noon(day), value }));
-  const span: Span = { from, to, step: 'day' };
+  const span: Span = { from, to, step: 'day', weekStart: 0 }; // which makes no difference to days
   const highest = Math.max(...points.map(({ value }) => value));
   const row = lineRow(
     {

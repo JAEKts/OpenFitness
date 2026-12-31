@@ -2,7 +2,7 @@ import { showClock } from './numbers.ts';
 import { showSet } from './set-summary.ts';
 import { blocksOf } from './supersets.ts';
 import type { SetNumbers, SetType, Tracking } from './tracking.ts';
-import type { WeightUnit } from './units.ts';
+import type { Units, WeightUnit } from './units.ts';
 
 type PlannedSet = SetNumbers & { id: string; type: SetType; weightUnit: WeightUnit | null; done: boolean };
 type PlannedExercise = {
@@ -21,12 +21,7 @@ export type RestPlan = { seconds: number; title: string; text: string };
  * straight after, and when that was the last set of the workout. In a superset, it waits until you've
  * done a set of each.
  */
-export function restAfter(
-  exercises: PlannedExercise[],
-  setId: string,
-  usual: number,
-  unit: WeightUnit,
-): RestPlan | null {
+export function restAfter(exercises: PlannedExercise[], setId: string, usual: number, units: Units): RestPlan | null {
   const all = exercises.flatMap((exercise) => exercise.sets.map((set) => ({ exercise, set })));
   const at = all.findIndex(({ set }) => set.id === setId);
   if (at < 0) return null;
@@ -60,7 +55,7 @@ export function restAfter(
   const name = `${set.type === 'warmup' ? 'Warm-up' : 'Set'} ${place}`;
   return {
     seconds,
-    title: numbers ? `${name}, ${showSet(exercise.tracking, numbers, unit)}` : name,
+    title: numbers ? `${name}, ${showSet(exercise.tracking, numbers, units)}` : name,
     text: exercise.name,
   };
 }

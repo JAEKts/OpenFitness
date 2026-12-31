@@ -1,6 +1,6 @@
 import { showClock, showNumber } from './numbers.ts';
 import type { SetNumbers, Tracking } from './tracking.ts';
-import { convertWeight, distanceUnit, fromMetres, type WeightUnit } from './units.ts';
+import { convertWeight, fromMetres, type Units, type WeightUnit } from './units.ts';
 
 type Numbers = SetNumbers & { weightUnit: WeightUnit | null };
 
@@ -8,9 +8,14 @@ const inKg = ({ weight, weightUnit }: Numbers) => convertWeight(weight ?? 0, wei
 const isTimed = (tracking: Tracking) => tracking === 'duration' || tracking === 'distance_duration';
 
 /** One set: "100 kg × 5", "12 reps" or "5 km in 25:00". Short leaves out units a heading already gives. */
-export function showSet(tracking: Tracking, set: Numbers, unit: WeightUnit, short = false): string {
+export function showSet(
+  tracking: Tracking,
+  set: Numbers,
+  units: Pick<Units, 'weight' | 'distance'>,
+  short = false,
+): string {
   if (isTimed(tracking)) {
-    const distance = set.distance_m && `${showNumber(fromMetres(set.distance_m, unit), 2)} ${distanceUnit(unit)}`;
+    const distance = set.distance_m && `${showNumber(fromMetres(set.distance_m, units.distance), 2)} ${units.distance}`;
     const time = set.duration_s && showClock(set.duration_s);
     return [distance, time].filter(Boolean).join(short ? ', ' : ' in ') || '–';
   }
@@ -18,6 +23,7 @@ export function showSet(tracking: Tracking, set: Numbers, unit: WeightUnit, shor
   const noWeight = set.weight === null || (set.weight === 0 && tracking !== 'weight_reps');
   if (noWeight || tracking === 'reps') return short ? String(reps) : `${reps} ${reps === 1 ? 'rep' : 'reps'}`;
 
+  const { weight: unit } = units;
   const weight = convertWeight(set.weight!, set.weightUnit ?? unit, unit);
   const plus = tracking === 'bodyweight_reps' && weight > 0 ? '+' : '';
   return `${plus}${showNumber(weight, 1)}${short ? '' : ` ${unit}`} × ${reps}`;
@@ -38,17 +44,17 @@ export function bestSet<T extends Numbers>(tracking: Tracking, sets: T[]): T | u
 /** One line for an exercise you've done: "3 sets, best 100 kg × 5". */
 export function summarise(
   { tracking, sets }: { tracking: Tracking; sets: (Numbers & { done: boolean })[] },
-  unit: WeightUnit,
+  units: Units,
 ): string {
   const done = sets.filter((set) => set.done);
   if (done.length === 0) return 'No sets ticked yet';
 
   if (tracking === 'distance_duration') {
     const total = (field: 'distance_m' | 'duration_s') => done.reduce((sum, set) => sum + (set[field] ?? 0), 0);
-    return showSet(tracking, { ...done[0]!, distance_m: total('distance_m'), duration_s: total('duration_s') }, unit);
+    return showSet(tracking, { ...done[0]!, distance_m: total('distance_m'), duration_s: total('duration_s') }, units);
   }
   const count = done.length === 1 ? '1 set' : `${done.length} sets`;
-  const best = showSet(tracking, bestSet(tracking, done)!, unit);
+  const best = showSet(tracking, bestSet(tracking, done)!, units);
   return `${count}, ${tracking === 'duration' ? 'longest' : 'best'} ${best}`;
 }
 

@@ -526,4 +526,11 @@ CREATE TABLE training_plan (
 CREATE TRIGGER training_plan_touch AFTER UPDATE ON training_plan WHEN NEW.updated_at = OLD.updated_at
 BEGIN UPDATE training_plan SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE valid_from = NEW.valid_from; END;
 `,
+  /* 7: what people set their own way, with a row for each thing they changed */ `
+CREATE TABLE setting (
+  name       TEXT PRIMARY KEY,                         -- src/lib/settings.ts lists them, and what each can be
+  value      TEXT NOT NULL CHECK (json_valid(value)),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+) STRICT, WITHOUT ROWID;
+`,
 ];

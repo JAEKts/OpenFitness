@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, PermissionsAndroid, Platform, Vibration } from 'react-native';
 
 import type { RestPlan } from '@/lib/rest';
+import { settings } from '@/state/settings';
 import { type Rest, restTimer as phone } from '../../modules/rest-timer';
 
 /** How long "Rest over" stays on the workout page. */
@@ -49,7 +50,8 @@ function buzzAtTheEnd() {
 
 export function startRest({ seconds, title, text }: RestPlan) {
   if (phone) {
-    phone.start(seconds, title, text);
+    const { restBuzz, restSound } = settings();
+    phone.start(seconds, title, text, restBuzz, restSound);
     change(phone.current());
     askToNotify();
   } else {

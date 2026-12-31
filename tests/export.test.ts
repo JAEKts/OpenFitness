@@ -19,6 +19,7 @@ import { startOfLast } from '../src/lib/dates.ts';
 import { fitText, textWidth, wrapText } from '../src/lib/pdf.ts';
 import { readWorkouts } from '../src/lib/read-workouts.ts';
 import { showSet } from '../src/lib/set-summary.ts';
+import { unitsFor } from '../src/lib/units.ts';
 import { freshPhone } from './helpers.ts';
 import { last, month as madeUpMonth, now, on, start } from './made-up-month.ts';
 
@@ -253,7 +254,7 @@ test('other apps get their own layouts, and what goes out comes back in', () => 
   const outline = (from: Db) =>
     getExercises(from, 'workout', pastWorkouts(from)[0]!.id).map(
       ({ name, tracking, sets }) =>
-        `${name}: ${sets.map((set) => `${showSet(tracking, set, 'lb')} ${set.type}`).join(', ')}`,
+        `${name}: ${sets.map((set) => `${showSet(tracking, set, unitsFor('lb'))} ${set.type}`).join(', ')}`,
     );
   const before = outline(db);
   const { name, data } = make(db, 'workouts', 'ignored, or the other app couldn’t read it');

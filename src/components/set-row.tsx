@@ -9,9 +9,9 @@ import { buzz } from '@/lib/feedback';
 import { withHint } from '@/lib/hints';
 import { showSet } from '@/lib/set-summary';
 import { missingFrom, type SetField, setFields, type SetNumbers, type Tracking } from '@/lib/tracking';
-import { distanceUnit, fromMetres, toMetres, type WeightUnit } from '@/lib/units';
+import { fromMetres, toMetres, type Units } from '@/lib/units';
 import { useSave } from '@/state/database';
-import { onPlate, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 /** "Set" has to stay as narrow as its column. */
 const mostHeadingZoom = 1.35;
@@ -20,17 +20,17 @@ type Kind = {
   /** A template has no ticks and no last time. */
   holder: Holder;
   tracking: Tracking;
-  unit: WeightUnit;
+  units: Units;
   /** Whether there's a column for last time. */
   hasLast: boolean;
 };
 
 /** The words over each column of boxes. */
-export function SetHeadings({ holder, tracking, unit, hasLast }: Kind) {
+export function SetHeadings({ holder, tracking, units, hasLast }: Kind) {
   const heading: Record<SetField, string> = {
-    weight: tracking === 'bodyweight_reps' ? `Added ${unit}` : unit,
+    weight: tracking === 'bodyweight_reps' ? `Added ${units.weight}` : units.weight,
     reps: 'Reps',
-    distance_m: distanceUnit(unit),
+    distance_m: units.distance,
     duration_s: 'Time',
   };
   return (
@@ -69,7 +69,7 @@ type Props = Kind & {
 };
 
 export function SetRow(props: Props) {
-  const { holder, set, label, spoken, last, hint, hasLast, tracking, unit, onOptions, onTick } = props;
+  const { holder, set, label, spoken, last, hint, hasLast, tracking, units, onOptions, onTick } = props;
   const theme = useTheme();
   const save = useSave();
   const [problem, setProblem] = useState<string | null>(null);
@@ -79,11 +79,11 @@ export function SetRow(props: Props) {
     // A ticked set always keeps its numbers. Clearing a box to retype it doesn't erase what was there.
     if (set.done && value === null) return;
     setProblem(null);
-    save(({ db }) => saveSetValue(db, holder, set.id, field, value, set.weightUnit ?? unit));
+    save(({ db }) => saveSetValue(db, holder, set.id, field, value, set.weightUnit ?? units.weight));
   }
 
   function toggle() {
-    const filled = withHint(set, hint, unit);
+    const filled = withHint(set, hint, units.weight);
     const missing = set.done ? null : missingFrom(tracking, filled);
     setProblem(missing);
     if (missing) return;
@@ -95,7 +95,7 @@ export function SetRow(props: Props) {
   const fields = setFields[tracking];
   const boxes: Record<SetField, ComponentProps<typeof NumberBox>> = {
     weight: {
-      label: `${spoken} weight in ${set.weightUnit ?? unit}`,
+      label: `${spoken} weight in ${set.weightUnit ?? units.weight}`,
       value: set.weight,
       hint: hint?.weight,
       onChange: (value) => change('weight', value),
@@ -108,10 +108,10 @@ export function SetRow(props: Props) {
       onChange: (value) => change('reps', value),
     },
     distance_m: {
-      label: `${spoken} distance in ${distanceUnit(unit)}`,
-      value: set.distance_m === null ? null : fromMetres(set.distance_m, unit),
-      hint: hint?.distance_m == null ? null : fromMetres(hint.distance_m, unit),
-      onChange: (value) => change('distance_m', value === null ? null : toMetres(value, unit)),
+      label: `${spoken} distance in ${units.distance}`,
+      value: set.distance_m === null ? null : fromMetres(set.distance_m, units.distance),
+      hint: hint?.distance_m == null ? null : fromMetres(hint.distance_m, units.distance),
+      onChange: (value) => change('distance_m', value === null ? null : toMetres(value, units.distance)),
     },
     duration_s: {
       kind: 'clock',
@@ -141,9 +141,9 @@ export function SetRow(props: Props) {
           <Txt
             kind="small"
             quiet
-            accessibilityLabel={last ? `Last time, ${showSet(tracking, last, unit)}` : 'Nothing last time'}
+            accessibilityLabel={last ? `Last time, ${showSet(tracking, last, units)}` : 'Nothing last time'}
             style={styles.last}>
-            {last ? showSet(tracking, last, unit, true) : '–'}
+            {last ? showSet(tracking, last, units, true) : '–'}
           </Txt>
         )}
         {fields.map((field, i) => (
@@ -155,7 +155,7 @@ export function SetRow(props: Props) {
               settled={set.done}
             />
             {/* Only shown when a set was typed in the other unit. */}
-            {field === 'weight' && set.weightUnit !== null && set.weightUnit !== unit && (
+            {field === 'weight' && set.weightUnit !== null && set.weightUnit !== units.weight && (
               <Txt kind="small" quiet style={styles.otherUnit}>
                 {set.weightUnit}
               </Txt>
@@ -175,7 +175,7 @@ export function SetRow(props: Props) {
                 { borderColor: set.done ? theme.green : theme.edge },
                 set.done && { backgroundColor: theme.green },
               ]}>
-              <Ionicons name="checkmark" size={24} color={set.done ? onPlate.light : theme.edge} />
+              <Ionicons name="checkmark" size={24} color={set.done ? theme.onPlate : theme.edge} />
             </View>
           </Pressable>
         )}

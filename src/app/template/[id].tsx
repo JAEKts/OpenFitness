@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ExerciseBlocks } from '@/components/exercise-blocks';
 import { Sheet } from '@/components/sheet';
 import { Button, Header, IconButton, Page, Txt } from '@/components/ui';
-import { getWeightUnit } from '@/db/profile';
+import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
 import { getTemplate, getTemplates, moveTemplate, removeTemplate } from '@/db/templates';
 import { currentWorkout, startWorkout } from '@/db/workouts';
@@ -19,11 +19,11 @@ export default function TemplatePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const save = useSave();
   const [asking, setAsking] = useState<'options' | 'delete' | null>(null);
-  const { template, exercises, unit, busy, place, places } = useQuery(
+  const { template, exercises, units, busy, place, places } = useQuery(
     ({ db }) => ({
       template: getTemplate(db, id),
       exercises: getExercises(db, 'template', id),
-      unit: getWeightUnit(db),
+      units: getUnits(db),
       busy: currentWorkout(db) !== null,
       place: getTemplates(db).findIndex((other) => other.id === id) + 1,
       places: getTemplates(db).length,
@@ -52,7 +52,7 @@ export default function TemplatePage() {
           ? 'Add the exercises you want in this workout.'
           : 'Set the weights and reps to start with. Changes save by themselves.'}
       </Txt>
-      <ExerciseBlocks holder="template" exercises={exercises} unit={unit} />
+      <ExerciseBlocks holder="template" exercises={exercises} units={units} />
 
       <View style={styles.actions}>
         <Button

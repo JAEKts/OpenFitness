@@ -5,7 +5,7 @@ import { hevyName } from './exercise-names.ts';
 import { amountText } from './portions.ts';
 import { groupBy } from './scale.ts';
 import { smooth } from './trend.ts';
-import { convertWeight, type WeightUnit } from './units.ts';
+import { convertWeight, fromMetres, type WeightUnit } from './units.ts';
 
 /** The files for a spreadsheet or an AI, by their names. */
 export function makeCsvFiles(data: Logged): Record<string, string> {
@@ -121,17 +121,17 @@ const theirs = (exercise: DoneWorkout['exercises'][number]) => ({
 });
 
 /** The columns that Hevy exports, which most other apps can read. */
-function hevyTable({ workouts, unit }: Logged) {
+function hevyTable({ workouts, unit, distance: far }: Logged) {
   const setTypes = { normal: 'normal', warmup: 'warmup', drop: 'dropset', failure: 'failure' };
   const written = (at: string) => {
     const date = new Date(at);
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}, ${clock(date)}`;
   };
-  const distance = unit === 'lb' ? { name: 'distance_miles', metres: 1609.344 } : { name: 'distance_km', metres: 1000 };
+  const distance = far === 'mi' ? 'distance_miles' : 'distance_km';
   return [
     [
       ...['title', 'start_time', 'end_time', 'description', 'exercise_title', 'superset_id', 'exercise_notes'],
-      ...['set_index', 'set_type', unit === 'lb' ? 'weight_lbs' : 'weight_kg', 'reps', distance.name],
+      ...['set_index', 'set_type', unit === 'lb' ? 'weight_lbs' : 'weight_kg', 'reps', distance],
       ...['duration_seconds', 'rpe'],
     ],
     ...workouts.flatMap((workout) =>
@@ -147,7 +147,7 @@ function hevyTable({ workouts, unit }: Logged) {
             setTypes[set.type],
             weigh(set.weight, set.weightUnit, unit),
           ],
-          ...[set.reps, set.distance_m && set.distance_m / distance.metres, set.duration_s, set.rpe],
+          ...[set.reps, set.distance_m && fromMetres(set.distance_m, far), set.duration_s, set.rpe],
         ]);
       }),
     ),

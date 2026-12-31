@@ -5,13 +5,13 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Month } from '@/components/month';
 import { Big, Button, Rule, Txt } from '@/components/ui';
 import { pastWorkouts, records } from '@/db/history';
-import { getWeightUnit } from '@/db/profile';
+import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
 import type { WorkoutSummary } from '@/db/workouts';
 import { type Day, dayLabel, duration, type Month as MonthOf, monthLabel, today, toMonth } from '@/lib/dates';
 import { openPage } from '@/lib/open-page';
 import { bestSet, showSet } from '@/lib/set-summary';
-import { showWeight, type WeightUnit } from '@/lib/units';
+import { showWeight, type Units } from '@/lib/units';
 import { useListQuery } from '@/state/database';
 import { gutter, useTheme } from '@/theme';
 
@@ -19,8 +19,8 @@ type Section = { month: MonthOf; count: number; data: WorkoutSummary[] };
 
 /** Every finished workout by month, or with the calendar open, the ones in the month it shows. */
 export function History({ calendar }: { calendar: boolean }) {
-  const { workouts, beaten, unit } = useListQuery(
-    ({ db }) => ({ workouts: pastWorkouts(db), beaten: records(db), unit: getWeightUnit(db) }),
+  const { workouts, beaten, units } = useListQuery(
+    ({ db }) => ({ workouts: pastWorkouts(db), beaten: records(db), units: getUnits(db) }),
     [],
   );
   const [month, setMonth] = useState<MonthOf>(() => toMonth(workouts[0]?.day ?? today()));
@@ -96,25 +96,25 @@ export function History({ calendar }: { calendar: boolean }) {
         </View>
       )}
       ItemSeparatorComponent={Rule}
-      renderItem={({ item }) => <PastWorkout workout={item} beaten={beaten.get(item.id)} unit={unit} />}
+      renderItem={({ item }) => <PastWorkout workout={item} beaten={beaten.get(item.id)} units={units} />}
     />
   );
 }
 
 /** "43 min, 6,370 lb lifted, 3 records" */
-export function workoutTotals(workout: WorkoutSummary, beaten: number, unit: WeightUnit): string {
+export function workoutTotals(workout: WorkoutSummary, beaten: number, units: Units): string {
   return [
     duration(workout.startedAt, workout.finishedAt ?? workout.startedAt),
-    workout.volumeKg > 0 && `${showWeight(workout.volumeKg, 'kg', unit, 0)} lifted`,
+    workout.volumeKg > 0 && `${showWeight(workout.volumeKg, 'kg', units.weight, 0)} lifted`,
     beaten > 0 && (beaten === 1 ? '1 record' : `${beaten} records`),
   ]
     .filter(Boolean)
     .join(', ');
 }
 
-type Props = { workout: WorkoutSummary; beaten: Set<string> | undefined; unit: WeightUnit };
+type Props = { workout: WorkoutSummary; beaten: Set<string> | undefined; units: Units };
 
-function PastWorkout({ workout, beaten, unit }: Props) {
+function PastWorkout({ workout, beaten, units }: Props) {
   const theme = useTheme();
   const exercises = useListQuery(({ db }) => getExercises(db, 'workout', workout.id), [workout.id]);
   return (
@@ -129,7 +129,7 @@ function PastWorkout({ workout, beaten, unit }: Props) {
         <Txt quiet>{dayLabel(workout.day)}</Txt>
       </View>
       <Txt kind="small" quiet style={styles.totals}>
-        {workoutTotals(workout, beaten?.size ?? 0, unit)}
+        {workoutTotals(workout, beaten?.size ?? 0, units)}
       </Txt>
       {exercises.map(({ id, exerciseId, name, tracking, sets }) => {
         const best =
@@ -145,7 +145,7 @@ function PastWorkout({ workout, beaten, unit }: Props) {
             </Txt>
             {record && <Ionicons name="trophy" size={13} color={theme.ink} accessibilityLabel="Record" />}
             <Txt kind="small" style={[styles.best, record && styles.record]}>
-              {best ? showSet(tracking, best, unit) : '–'}
+              {best ? showSet(tracking, best, units) : '–'}
             </Txt>
           </View>
         );

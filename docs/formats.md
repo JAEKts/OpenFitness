@@ -4,11 +4,11 @@ What you log is yours. Whatever goes into this app can come out again, in a form
 
 | Where it goes | File | In the app |
 | --- | --- | --- |
-| [Another phone, or this one again](#a-full-copy) | `.db` | Settings > Save a copy |
-| [A doctor, dietitian or coach](#the-summary) | `.pdf` | Settings > Export |
-| [A spreadsheet or an AI](#csv-files) | `.zip` with CSV files | Settings > Export |
-| [Another workout app](#workouts-for-another-app) | `.csv` | Settings > Export |
-| [Health records](fhir.md) | `.json` or `.phr` | Settings > Export |
+| [Another phone, or this one again](#a-full-copy) | `.db` | Settings > Your data > Save a copy |
+| [A doctor, dietitian or coach](#the-summary) | `.pdf` | Settings > Your data > Export |
+| [A spreadsheet or an AI](#csv-files) | `.zip` with CSV files | The same page |
+| [Another workout app](#workouts-for-another-app) | `.csv` | The same page |
+| [Health records](fhir.md) | `.json` or `.phr` | The same page |
 
 ## What the app reads
 
@@ -17,7 +17,7 @@ What you log is yours. Whatever goes into this app can come out again, in a form
 | Strong | `.csv`, in its newest layout and three older ones | Strong's Settings > Export Data |
 | Strong | The text of a workout you share | Pasted, one or several at a time |
 | Hevy | `.csv` | Hevy's Settings > Export & Import Data > Export Data > Export Workouts |
-| OpenFitness | A full copy, or either of its own workout files | Settings |
+| OpenFitness | A full copy, or either of its own workout files | Settings > Your data |
 
 Reading the same file twice adds nothing the second time, and neither does reading a workout from Strong that Hevy had taken over. Exercises are matched by name with the ones the app knows, and one that it doesn't know becomes your own. The code is in [`src/lib/strong.ts`](../src/lib/strong.ts), [`src/lib/hevy.ts`](../src/lib/hevy.ts) and [`src/lib/exercise-names.ts`](../src/lib/exercise-names.ts).
 
@@ -25,7 +25,9 @@ Reading the same file twice adds nothing the second time, and neither does readi
 
 `openfitness-2026-12-30.db` is the app's own database with everything in it, and restoring it puts all of it back. It's an SQLite 3 file, so [DB Browser for SQLite](https://sqlitebrowser.org) and most programming languages open it. [`src/db/schema.ts`](../src/db/schema.ts) explains every table and column.
 
-It has no password. Keep it somewhere only you can open.
+The app can also save one by itself, every day or every week, in a folder you pick. Those are called `openfitness-auto-2026-12-30.db`, and it keeps the latest five.
+
+A copy has no password. Keep it somewhere only you can open.
 
 ## The summary
 

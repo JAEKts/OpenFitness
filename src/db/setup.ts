@@ -4,6 +4,9 @@ import { usualMeals } from './meals.ts';
 import { migrations } from './schema.ts';
 import type { Db } from './types.ts';
 
+/** Makes a new database one that can take the place of another. Without this, it has no pages to copy. */
+export const startEmpty = (db: Db) => db.execSync('CREATE TABLE page (a); DROP TABLE page;');
+
 /** Brings the user's database up to date, and fills in what a first run needs. */
 export function setUp(db: Db, ref: Db, defaultUnit: WeightUnit) {
   // Off while the tables change: with it on, making a table again would empty the ones that point to it.

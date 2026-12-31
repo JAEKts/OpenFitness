@@ -4,12 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Totals } from '@/db/diary';
 import { kcalPerGram } from '@/lib/macros';
 import { showNumber } from '@/lib/numbers';
-import { display, gutter, onPlate, useTheme } from '@/theme';
+import { display, gutter, useTheme } from '@/theme';
 
 const plates = [
-  { macro: 'protein', colour: 'red', lettering: onPlate.light },
-  { macro: 'carbs', colour: 'blue', lettering: onPlate.light },
-  { macro: 'fat', colour: 'yellow', lettering: onPlate.dark },
+  { macro: 'protein', colour: 'red', lettering: 'onPlate' },
+  { macro: 'carbs', colour: 'blue', lettering: 'onPlate' },
+  { macro: 'fat', colour: 'yellow', lettering: 'onYellow' },
 ] as const;
 
 type Props = {
@@ -44,11 +44,11 @@ export function LoadedBar({ totals, carbsName, height = 88 }: Props) {
               { height, backgroundColor: theme[colour], flexGrow: totals[macro].amount * kcalPerGram[macro] },
               colour === 'yellow' && { borderWidth: 1, borderColor: theme.yellowEdge },
             ]}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.grams, { color: lettering }]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.grams, { color: theme[lettering] }]}>
               {grams(totals[macro])}
               <Text style={styles.unit}> g</Text>
             </Text>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.name, { color: lettering }]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.name, { color: theme[lettering] }]}>
               {name(macro)}
             </Text>
           </View>

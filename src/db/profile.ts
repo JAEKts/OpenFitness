@@ -1,11 +1,14 @@
 import { type Day, today } from '../lib/dates.ts';
 import type { Sex } from '../lib/needs.ts';
-import type { WeightUnit } from '../lib/units.ts';
+import { type Units, unitsFor, type WeightUnit } from '../lib/units.ts';
+import { getSettings } from './settings.ts';
 import { now, type Db } from './types.ts';
 
 export function getWeightUnit(db: Db): WeightUnit {
   return db.getFirstSync<{ unit: WeightUnit }>('SELECT weight_unit AS unit FROM profile WHERE id = 1')!.unit;
 }
+
+export const getUnits = (db: Db): Units => unitsFor(getWeightUnit(db), getSettings(db));
 
 export function setWeightUnit(db: Db, unit: WeightUnit) {
   db.runSync('UPDATE profile SET weight_unit = ? WHERE id = 1', unit);

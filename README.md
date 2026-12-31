@@ -117,7 +117,7 @@ Take it with you whenever you like, for any days you pick and with a password if
 
 Get the `.apk` from the [latest release](https://github.com/JAEKts/OpenFitness/releases/latest) and open it on your phone. You need Android 7 or newer, but no Google services.
 
-For updates, add `https://github.com/JAEKts/OpenFitness` to [Obtainium](https://obtainium.imranr.dev). Uninstalling the app deletes your data, so save a copy in Settings first.
+For updates, add `https://github.com/JAEKts/OpenFitness` to [Obtainium](https://obtainium.imranr.dev). Uninstalling the app deletes your data, so save a copy in Settings first, or let the app save one every day.
 
 ## Contribute
 
@@ -125,4 +125,4 @@ Something wrong or missing? [Open an issue](https://github.com/JAEKts/OpenFitnes
 
 ## License
 
-[AGPL-3.0 or later](LICENSE), with [an exception for app stores](docs/development.md#license). Foods come from [USDA FoodData Central](https://fdc.nal.usda.gov) and Open Food Facts ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). Health records use codes from [LOINC and UCUM](docs/fhir.md#notices). The app lists everything else it's built from under Settings > Credits.
+[AGPL-3.0 or later](LICENSE), with [an exception for app stores](docs/development.md#license). Foods come from [USDA FoodData Central](https://fdc.nal.usda.gov) and Open Food Facts ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), exercises from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). Health records use codes from [LOINC and UCUM](docs/fhir.md#notices). The app lists everything else it's built from under Settings > About > Credits.

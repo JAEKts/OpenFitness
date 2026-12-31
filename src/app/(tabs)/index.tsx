@@ -15,7 +15,7 @@ import { checkIsReady } from '@/db/burn';
 import { addTotals, type Entry, getEntries } from '@/db/diary';
 import { getMeals, later, type Meal, mealInText } from '@/db/meals';
 import { getNote } from '@/db/notes';
-import { getNetCarbs, getWeightUnit, needsSetup } from '@/db/profile';
+import { getNetCarbs, getUnits, needsSetup } from '@/db/profile';
 import { getExercises, type LoggedExercise } from '@/db/sets';
 import { getDayTargets, setTrains } from '@/db/training-plan';
 import { type WorkoutSummary, workoutsOn } from '@/db/workouts';
@@ -24,7 +24,7 @@ import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { amountText } from '@/lib/portions';
 import { summarise } from '@/lib/set-summary';
-import { showWeight, type WeightUnit } from '@/lib/units';
+import { showWeight, type Units } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
 import { useTheme } from '@/theme';
@@ -32,7 +32,7 @@ import { useTheme } from '@/theme';
 export default function Today() {
   const { day, isToday, setDay, openDay, opened } = useLogTarget();
   const save = useSave();
-  const { isNew, meals, entries, workouts, weighIn, note, unit, targets, trains, net, checkReady } = useQuery(
+  const { isNew, meals, entries, workouts, weighIn, note, units, targets, trains, net, checkReady } = useQuery(
     ({ db }) => ({
       isNew: needsSetup(db),
       meals: getMeals(db, day),
@@ -40,7 +40,7 @@ export default function Today() {
       workouts: workoutsOn(db, day).map((workout) => ({ ...workout, done: getExercises(db, 'workout', workout.id) })),
       weighIn: getWeighIn(db, day),
       note: getNote(db, day),
-      unit: getWeightUnit(db),
+      units: getUnits(db),
       ...getDayTargets(db, day),
       net: getNetCarbs(db),
       checkReady: isToday && checkIsReady(db, day),
@@ -109,11 +109,11 @@ export default function Today() {
         {meals.map((meal) => (
           <MealSection key={meal.id} meal={meal} entries={entries.filter((entry) => entry.mealId === meal.id)} />
         ))}
-        <WorkoutSection workouts={workouts} unit={unit} canStart={isToday} />
+        <WorkoutSection workouts={workouts} units={units} canStart={isToday} />
         <View style={styles.section}>
           <SectionHead
             title="Body weight"
-            value={weighIn && showWeight(weighIn.value, weighIn.unit, unit)}
+            value={weighIn && showWeight(weighIn.value, weighIn.unit, units.weight)}
             icon={weighIn ? 'create-outline' : 'add'}
             action={weighIn ? 'Change body weight' : 'Weigh in'}
             onPress={() => openPage('/weigh-in')}
@@ -247,9 +247,9 @@ function MealSection({ meal, entries }: { meal: Meal; entries: Entry[] }) {
   );
 }
 
-type Props = { workouts: (WorkoutSummary & { done: LoggedExercise[] })[]; unit: WeightUnit; canStart: boolean };
+type Props = { workouts: (WorkoutSummary & { done: LoggedExercise[] })[]; units: Units; canStart: boolean };
 
-function WorkoutSection({ workouts, unit, canStart }: Props) {
+function WorkoutSection({ workouts, units, canStart }: Props) {
   const running = workouts.some((workout) => workout.finishedAt === null);
   if (workouts.length === 0 && !canStart) return null;
   return (
@@ -281,7 +281,7 @@ function WorkoutSection({ workouts, unit, canStart }: Props) {
               <View key={exercise.id}>
                 <Txt>{exercise.name}</Txt>
                 <Txt kind="small" quiet>
-                  {summarise(exercise, unit)}
+                  {summarise(exercise, units)}
                 </Txt>
               </View>
             ))}

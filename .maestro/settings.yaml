@@ -1,0 +1,88 @@
+# Goes through the settings: other colors, other units, a copy that saves itself, and starting over.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- tapOn: Settings
+- takeScreenshot: 91-settings
+
+- tapOn: Appearance, .*
+- tapOn: Black, .*
+- takeScreenshot: 92-black
+- tapOn: Back
+- assertVisible: Appearance, Black
+- tapOn: Accessibility, .*
+- tapOn: High contrast, .*
+- tapOn: Colors that are easier to tell apart, .*
+- takeScreenshot: 93-contrast
+- tapOn: Back
+- assertVisible: Accessibility, High contrast and clearer colors
+
+- tapOn: Units, .*
+- tapOn: Kilometers
+- tapOn: Centimeters
+- tapOn: Monday
+- takeScreenshot: 94-units
+- tapOn: Back
+- assertVisible: Units, Pounds, kilometers, centimeters
+- assertVisible: About you, .* cm
+
+- tapOn: Workouts, .*
+- tapOn: Longer rest
+- tapOn: Play a sound, .*
+- tapOn: Same template
+- takeScreenshot: 95-workouts
+- tapOn: Back
+- assertVisible: Workouts, Rest for 2:15
+
+# A copy that the app saves by itself, the first one right away
+- tapOn: Your data, .*
+- scrollUntilVisible:
+    element: Every day
+    centerElement: true
+- tapOn: Every day
+- extendedWaitUntil:
+    visible: Use this folder
+    timeout: 30000
+- tapOn: Use this folder
+- tapOn: Allow
+- extendedWaitUntil:
+    visible: The last one was saved today\.
+    timeout: 20000
+- assertVisible: Folder, Documents
+- takeScreenshot: 96-own-copies
+- tapOn: Back
+
+- scrollUntilVisible:
+    element: About, .*
+    centerElement: true
+- tapOn: About, .*
+- tapOn: What’s new, .*
+- takeScreenshot: 97-whats-new
+- tapOn: Back
+- tapOn: Back
+
+# All of it is still there after a restart
+- launchApp
+- extendedWaitUntil:
+    visible: Breakfast.*
+    timeout: 60000
+- takeScreenshot: 98-restarted
+- tapOn: Settings
+- assertVisible: Appearance, Black
+- assertVisible: Your data, Last copy today
+
+# And gone after this
+- tapOn: Privacy, .*
+- scrollUntilVisible:
+    element: Delete everything
+    centerElement: true
+- takeScreenshot: 99-privacy
+- tapOn:
+    text: Delete everything
+    index: 1 # the button, not the heading
+- assertVisible: Delete everything\?
+- tapOn: Delete it all
+- extendedWaitUntil:
+    visible: Set up OpenFitness
+    timeout: 20000
+- takeScreenshot: 100-started-over

@@ -10,7 +10,7 @@ import { oneRepMax, showSet, summarise } from '../src/lib/set-summary.ts';
 import { groups, isIn } from '../src/lib/muscles.ts';
 import { plain, singular, stem } from '../src/lib/text.ts';
 import { missingFrom, type Tracking } from '../src/lib/tracking.ts';
-import { convertWeight, fromMetres, showWeight, toMetres, unitForRegion } from '../src/lib/units.ts';
+import { convertWeight, fromMetres, showWeight, toMetres, unitForRegion, unitsFor } from '../src/lib/units.ts';
 
 test('days step over month ends, leap days and clock changes', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
@@ -67,14 +67,22 @@ test('weights and distances convert, and stay put when the unit is the same', ()
   assert.equal(convertWeight(45, 'lb', 'lb'), 45);
   assert.equal(showWeight(45, 'lb', 'kg'), '20.4 kg');
   assert.equal(showWeight(100, 'kg', 'lb'), '220.5 lb');
-  assert.equal(toMetres(5, 'kg'), 5000);
-  assert.ok(Math.abs(fromMetres(toMetres(3.1, 'lb'), 'lb') - 3.1) < 1e-9);
+  assert.equal(toMetres(5, 'km'), 5000);
+  assert.ok(Math.abs(fromMetres(toMetres(3.1, 'mi'), 'mi') - 3.1) < 1e-9);
   assert.deepEqual(
     ['us', 'uk', 'metric', null].map((system) => unitForRegion(system)),
     ['lb', 'kg', 'kg', 'kg'],
   );
   assert.equal(unitForRegion(null, 'US'), 'lb');
   assert.equal(unitForRegion('metric', 'US'), 'kg', 'the phone’s own setting wins');
+});
+
+test('distances and heights go along with weights, unless someone says otherwise', () => {
+  assert.deepEqual(unitsFor('lb'), { weight: 'lb', distance: 'mi', height: 'ft' });
+  const british = unitsFor('kg', { distance: 'mi', height: null });
+  assert.deepEqual(british, { weight: 'kg', distance: 'mi', height: 'cm' });
+  const run = { weight: null, weightUnit: null, reps: null, distance_m: 1609.344, duration_s: 480 };
+  assert.equal(showSet('distance_duration', run, british), '1 mi in 8:00');
 });
 
 test('words match their plurals', () => {
@@ -222,7 +230,7 @@ test('plus and minus step sensibly', () => {
 test('each kind of exercise sums up in one line', () => {
   const base = { weight: null, weightUnit: null, reps: null, distance_m: null, duration_s: null, done: true };
   const line = (tracking: Tracking, sets: object[], unit: 'kg' | 'lb' = 'kg') =>
-    summarise({ tracking, sets: sets.map((s) => ({ ...base, ...s })) }, unit);
+    summarise({ tracking, sets: sets.map((s) => ({ ...base, ...s })) }, unitsFor(unit));
   const kg = (weight: number, reps: number) => ({ weight, weightUnit: 'kg', reps });
   assert.equal(line('weight_reps', [kg(100, 5), kg(100, 6), kg(90, 10)]), '3 sets, best 100 kg × 6');
   assert.equal(line('weight_reps', [kg(100, 5)], 'lb'), '1 set, best 220.5 lb × 5');
@@ -241,18 +249,18 @@ test('each kind of exercise sums up in one line', () => {
 test('a set shows with its unit, or without one where a heading gives it', () => {
   const none = { weight: null, weightUnit: null, reps: null, distance_m: null, duration_s: null };
   const pounds = { ...none, weight: 95, weightUnit: 'lb' as const, reps: 12 };
-  assert.equal(showSet('weight_reps', pounds, 'lb'), '95 lb × 12');
-  assert.equal(showSet('weight_reps', pounds, 'lb', true), '95 × 12');
-  assert.equal(showSet('weight_reps', pounds, 'kg', true), '43.1 × 12');
-  assert.equal(showSet('weight_reps', { ...pounds, weight: 0 }, 'lb'), '0 lb × 12');
-  assert.equal(showSet('bodyweight_reps', { ...none, reps: 1 }, 'lb'), '1 rep');
-  assert.equal(showSet('bodyweight_reps', { ...pounds, weight: 25 }, 'lb', true), '+25 × 12');
-  assert.equal(showSet('bodyweight_reps', { ...pounds, weight: -40 }, 'lb', true), '-40 × 12', 'assisted');
+  assert.equal(showSet('weight_reps', pounds, unitsFor('lb')), '95 lb × 12');
+  assert.equal(showSet('weight_reps', pounds, unitsFor('lb'), true), '95 × 12');
+  assert.equal(showSet('weight_reps', pounds, unitsFor('kg'), true), '43.1 × 12');
+  assert.equal(showSet('weight_reps', { ...pounds, weight: 0 }, unitsFor('lb')), '0 lb × 12');
+  assert.equal(showSet('bodyweight_reps', { ...none, reps: 1 }, unitsFor('lb')), '1 rep');
+  assert.equal(showSet('bodyweight_reps', { ...pounds, weight: 25 }, unitsFor('lb'), true), '+25 × 12');
+  assert.equal(showSet('bodyweight_reps', { ...pounds, weight: -40 }, unitsFor('lb'), true), '-40 × 12', 'assisted');
   assert.equal(
-    showSet('distance_duration', { ...none, distance_m: 5000, duration_s: 1500 }, 'kg', true),
+    showSet('distance_duration', { ...none, distance_m: 5000, duration_s: 1500 }, unitsFor('kg'), true),
     '5 km, 25:00',
   );
-  assert.equal(showSet('weight_reps', none, 'lb'), '– reps');
+  assert.equal(showSet('weight_reps', none, unitsFor('lb')), '– reps');
   assert.equal(oneRepMax(100, 1), 100);
   assert.equal(oneRepMax(90, 10), 120);
   assert.equal(oneRepMax(50, 20), null);

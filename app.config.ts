@@ -1,7 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Gives each build made on GitHub its own version: build 12 becomes 0.2.12.
+ * Gives each build made on GitHub its own version: build 12 becomes 0.3.12.
  *
  * Android refuses an update with a lower number than the app it replaces, so the number has to keep
  * going up. Builds on your own computer use app.json as it is.

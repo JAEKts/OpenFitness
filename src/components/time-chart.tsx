@@ -6,7 +6,6 @@ import { Big, Txt } from '@/components/ui';
 import { type Day, dayLabel, dayNumber, fromDayNumber, monthLabel, shortDate, toMonth } from '@/lib/dates';
 import { bandPath, barPath, dateMarks, dotsPath, linePath } from '@/lib/paths';
 import { daysIn, startOf, type Step, stepsBetween } from '@/lib/scale';
-import { firstWeekday } from '@/lib/weekdays';
 import { type Theme, useTheme, useZoom } from '@/theme';
 
 /** `at` counts days, so the middle of a day is its number and a half. */
@@ -45,6 +44,8 @@ type Props = {
   to: Day;
   /** What one bar stands for, and how far the marker jumps. */
   step: Step;
+  /** The day a week starts on, 0 for Sunday. */
+  weekStart: number;
   rows: Row[];
   /** What a screen reader says in place of the picture. */
   spoken: string;
@@ -60,7 +61,7 @@ type Props = {
  * One or more rows over the same dates, so you can see what moved together. Hold or drag to look back:
  * the numbers beside the titles follow your finger.
  */
-export function TimeChart({ from, to, step, rows, spoken, stops, latest, hint = false }: Props) {
+export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, latest, hint = false }: Props) {
   const theme = useTheme();
   const zoom = Math.min(useZoom(), mostZoom);
   const [side, dates] = [usualSide * zoom, usualDates * zoom];
@@ -68,8 +69,8 @@ export function TimeChart({ from, to, step, rows, spoken, stops, latest, hint = 
   const [chosen, setChosen] = useState<Day | null>(null);
   const touch = useRef<{ x: number; y: number; before: Day | null; wait: ReturnType<typeof setTimeout> } | null>(null);
 
-  const first = dayNumber(startOf(from, step, firstWeekday));
-  const lastStep = startOf(to, step, firstWeekday);
+  const first = dayNumber(startOf(from, step, weekStart));
+  const lastStep = startOf(to, step, weekStart);
   const last = dayNumber(lastStep) + daysIn(lastStep, step);
   const plot = Math.max(0, width - side);
   const x = (at: number) => ((at - first) / (last - first)) * plot;
@@ -79,7 +80,7 @@ export function TimeChart({ from, to, step, rows, spoken, stops, latest, hint = 
 
   const dayAt = (position: number): Day => {
     const number = Math.floor(first + (position / plot) * (last - first));
-    return startOf(fromDayNumber(Math.min(dayNumber(to), Math.max(first, number))), step, firstWeekday);
+    return startOf(fromDayNumber(Math.min(dayNumber(to), Math.max(first, number))), step, weekStart);
   };
   const start = ({ nativeEvent: { locationX, pageY } }: GestureResponderEvent) => {
     const show = () => setChosen(dayAt(locationX));
@@ -110,7 +111,7 @@ export function TimeChart({ from, to, step, rows, spoken, stops, latest, hint = 
 
   /** The same without a finger on it: to the next date, or the one before. After the last comes the latest. */
   const go = (by: 1 | -1) => {
-    const all = stops ?? stepsBetween(from, to, step, firstWeekday);
+    const all = stops ?? stepsBetween(from, to, step, weekStart);
     const now = day === null ? all.length : all.filter((stop) => stop <= day).length - 1;
     setChosen(all[Math.max(0, now + by)] ?? null);
   };

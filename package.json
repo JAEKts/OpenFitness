@@ -1,6 +1,6 @@
 {
   "name": "openfitness",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": "github:JAEKts/OpenFitness",
@@ -28,7 +28,9 @@
     "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
+    "expo-keep-awake": "~58.0.4",
     "expo-linking": "~58.0.18",
+    "expo-local-authentication": "~58.0.3",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.1.2",
     "expo-splash-screen": "~58.0.16",

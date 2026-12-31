@@ -18,6 +18,7 @@ import {
   saveSetValue,
   tickSet,
 } from '../src/db/sets.ts';
+import { changeSettings } from '../src/db/settings.ts';
 import { setUp } from '../src/db/setup.ts';
 import {
   createTemplate,
@@ -41,7 +42,7 @@ import {
   workoutsOn,
 } from '../src/db/workouts.ts';
 import { showSet } from '../src/lib/set-summary.ts';
-import type { WeightUnit } from '../src/lib/units.ts';
+import { unitsFor, type WeightUnit } from '../src/lib/units.ts';
 import { emptyDatabase, freshPhone } from './helpers.ts';
 
 const phones: { cleanUp: () => void }[] = [];
@@ -60,7 +61,7 @@ const find = (db: Db, name: string) => allExercises(db).find((e) => e.name === n
 /** What's in a workout or template, as text: "Squat (Barbell): 100 × 5, 100 × 5". */
 const outline = (db: Db, holder: Holder, id: string, unit: WeightUnit = 'kg') =>
   getExercises(db, holder, id).map(
-    ({ name, tracking, sets }) => `${name}: ${sets.map((s) => showSet(tracking, s, unit, true)).join(', ')}`,
+    ({ name, tracking, sets }) => `${name}: ${sets.map((s) => showSet(tracking, s, unitsFor(unit), true)).join(', ')}`,
   );
 
 /** Logs a finished workout. The start is set by hand, since a test's workouts all begin at once. */
@@ -310,11 +311,39 @@ test('a past workout can be done again', () => {
   assert.equal(getWorkout(db, again)!.templateId, null);
 });
 
+test('last time can be the latest workout from the same template', () => {
+  const { db } = phone();
+  const bench = find(db, 'Bench Press (Barbell)').id;
+  const [heavy, light] = ['Heavy', 'Light'].map((name) => {
+    const template = createTemplate(db, name);
+    addExercise(db, 'template', template, bench);
+    return template;
+  });
+  const train = (template: string, startedAt: string, weight: number | null) => {
+    const id = startWorkout(db, day, 'Push', { holder: 'template', id: template });
+    db.runSync('UPDATE workout SET started_at = ? WHERE id = ?', startedAt, id);
+    if (weight === null) return id;
+    const set = getExercises(db, 'workout', id)[0]!.sets[0]!.id;
+    tickSet(db, set, true, { weight, reps: 5, distance_m: null, duration_s: null, weightUnit: 'kg' });
+    finishWorkout(db, id);
+    return id;
+  };
+  const last = (id: string) => lastTime(db, bench, getWorkout(db, id)!).map(({ weight }) => weight);
+  train(heavy!, '2026-12-19T18:00:00.000Z', 100);
+  train(light!, '2026-12-22T18:00:00.000Z', 60);
+  const now = train(heavy!, '2026-12-23T18:00:00.000Z', null);
+  assert.deepEqual(last(now), [60], 'the latest workout, whichever it is');
+  changeSettings(db, { lastTime: 'template' });
+  assert.deepEqual(last(now), [100]);
+  db.runSync('UPDATE workout SET template_id = NULL WHERE id = ?', now);
+  assert.deepEqual(last(now), [60], 'without a template, it’s any workout');
+});
+
 test('last time is the latest finished workout before this one', () => {
   const { db } = phone();
   const bench = find(db, 'Bench Press (Barbell)').id;
   const sets = (id: string) =>
-    lastTime(db, bench, getWorkout(db, id)!).map((set) => showSet('weight_reps', set, 'kg', true));
+    lastTime(db, bench, getWorkout(db, id)!).map((set) => showSet('weight_reps', set, unitsFor('kg'), true));
   const first = log(db, '2026-12-19T18:00:00.000Z', 'Push', {
     'Bench Press (Barbell)': [
       [60, 8],

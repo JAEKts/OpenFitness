@@ -27,8 +27,8 @@ import { startOf, stepFor } from '@/lib/scale';
 import { standsOut } from '@/lib/stands-out';
 import { strengthLine } from '@/lib/strength';
 import { smooth, weeklyChange } from '@/lib/trend';
-import { firstWeekday } from '@/lib/weekdays';
 import { useListQuery } from '@/state/database';
+import { useFirstWeekday } from '@/state/settings';
 
 const ranges = [
   { value: 'month', label: '4 weeks', days: 28 },
@@ -42,6 +42,7 @@ type Range = (typeof ranges)[number]['value'];
 export default function Progress() {
   const [range, setRange] = useState<Range>('quarter');
   const to = today();
+  const weekStart = useFirstWeekday();
   const data = useListQuery(
     ({ db }) => {
       const first = firstDay(db) ?? to;
@@ -57,7 +58,7 @@ export default function Progress() {
       const counting = new Set(logged.flatMap(({ day, counts }) => (counts ? day : [])));
       return {
         isEmpty: firstDay(db) === null,
-        span: { ...span, step } satisfies Span,
+        span: { ...span, step, weekStart } satisfies Span,
         net,
         unit: getWeightUnit(db),
         food: foodDays(db, startOf(span.from, 'month', 0), to, net, counting),
@@ -76,11 +77,11 @@ export default function Progress() {
         muscles: setsByMuscle(db, span.from, to),
       };
     },
-    [range, to],
+    [range, to, weekStart],
   );
   const { span, unit, targets, weights, trend, burn, goal } = data;
-  const steps = foodSteps(data.food, span).filter(({ start }) => start >= startOf(span.from, span.step, firstWeekday));
-  const strength = strengthLine(data.lifts, (day) => startOf(day, 'week', firstWeekday));
+  const steps = foodSteps(data.food, span).filter(({ start }) => start >= startOf(span.from, span.step, weekStart));
+  const strength = strengthLine(data.lifts, (day) => startOf(day, 'week', weekStart));
 
   const recent = weights.filter(({ day }) => day > addDays(to, -checkDays));
   const weekly = weeklyChange(recent);

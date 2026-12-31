@@ -200,19 +200,33 @@ export function Segments<T extends string>({
 }
 
 /** A line that opens another page, with what it's set to now. */
-export function LinkRow({ label, detail, onPress }: { label: string; detail?: string; onPress: () => void }) {
+export function LinkRow({
+  label,
+  detail,
+  icon,
+  leaves = false,
+  onPress,
+}: {
+  label: string;
+  detail?: string;
+  icon?: IconName;
+  /** It opens something outside the app. */
+  leaves?: boolean;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={leaves ? 'link' : 'button'}
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       onPress={onPress}
       style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
+      {icon && <Ionicons name={icon} size={24} color={theme.ink} />}
       <View style={styles.title}>
         <Txt kind="section">{label}</Txt>
         {detail !== undefined && <Txt quiet>{detail}</Txt>}
       </View>
-      <Ionicons name="chevron-forward" size={22} color={theme.quiet} />
+      <Ionicons name={leaves ? 'open-outline' : 'chevron-forward'} size={22} color={theme.quiet} />
     </Pressable>
   );
 }

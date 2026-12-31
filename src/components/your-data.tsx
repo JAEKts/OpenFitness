@@ -75,7 +75,7 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
       {!newPhone && (
         <>
           <Txt kind="section" heading>
-            Your data
+            A copy of everything
           </Txt>
           <Txt quiet>
             The app keeps everything on this phone, so save a copy now and then.{' '}

@@ -5,13 +5,19 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 
+import { LockGate } from '@/components/lock-gate';
 import { PageBroke } from '@/components/page-broke';
 import { ToastBar } from '@/components/toast';
+import { themeFor } from '@/lib/palette';
+import { AutoCopies } from '@/state/copies';
 import { DatabaseProvider } from '@/state/database';
 import { LogTargetProvider } from '@/state/log-target';
-import { display, useTheme } from '@/theme';
+import { useSettings } from '@/state/settings';
+import { display, ThemeContext } from '@/theme';
+
+import { appWindow } from '../../modules/app-window';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,8 +26,11 @@ export const unstable_settings = { screenErrorBoundary: PageBroke };
 export { PageBroke as ErrorBoundary };
 
 export default function RootLayout() {
-  const theme = useTheme();
-  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+  const { theme: wanted, highContrast, clearColors } = useSettings();
+  const phones = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const look = wanted === 'phone' ? phones : wanted;
+  const theme = themeFor({ base: look, highContrast, clearColors });
+  const base = look === 'light' ? DefaultTheme : DarkTheme;
   const [fontReady, fontProblem] = useFonts({ [display]: ArchivoBlack_400Regular });
   const [dataReady, setDataReady] = useState(false);
   const onDataReady = useCallback(() => setDataReady(true), []);
@@ -35,19 +44,34 @@ export default function RootLayout() {
     SystemUI.setBackgroundColorAsync(theme.ground);
   }, [theme.ground]);
 
+  // So what the phone draws in the app goes along with it, such as menus over selected text. Browsers have no such thing.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    Appearance.setColorScheme(wanted === 'phone' ? 'auto' : wanted === 'light' ? 'light' : 'dark');
+  }, [wanted]);
+
+  useEffect(() => {
+    appWindow?.matchButtons(look !== 'light').catch(() => {});
+  }, [look]);
+
   return (
     <ThemeProvider
       value={{
         ...base,
         colors: { ...base.colors, background: theme.ground, card: theme.ground, text: theme.ink, border: theme.line },
       }}>
-      <StatusBar style="auto" />
-      <DatabaseProvider onReady={onDataReady}>
-        <LogTargetProvider>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.ground } }} />
-          <ToastBar />
-        </LogTargetProvider>
-      </DatabaseProvider>
+      <StatusBar style={look === 'light' ? 'dark' : 'light'} />
+      <ThemeContext.Provider value={theme}>
+        <DatabaseProvider onReady={onDataReady}>
+          <LockGate>
+            <LogTargetProvider>
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.ground } }} />
+              <ToastBar />
+              <AutoCopies />
+            </LogTargetProvider>
+          </LockGate>
+        </DatabaseProvider>
+      </ThemeContext.Provider>
     </ThemeProvider>
   );
 }

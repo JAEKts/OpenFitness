@@ -24,6 +24,7 @@ export const versions: Version[] = [
       'Shorter menus, and buttons that stay in sight below a long list',
       'Fixed: with large text, the start of a workout and its length were on top of each other',
       'Fixed: a search for an exercise that isn’t there showed an empty page',
+      'Fixed: in January, every date from December had its year, and a chart cut those off',
     ],
   },
   {

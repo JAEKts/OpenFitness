@@ -34,17 +34,20 @@ export function dayNumber(day: Day): number {
 }
 export const fromDayNumber = (number: number): Day => new Date(number * 86_400_000).toISOString().slice(0, 10);
 
+/** Whether a day needs its year. In January, everyone knows which December you mean. */
+const needsYear = (day: Day, now: Day) =>
+  day.slice(0, 4) !== now.slice(0, 4) && Math.abs(dayNumber(day) - dayNumber(now)) > 183;
+
 /** "Today", "Yesterday", or a short date such as "Fri 25 Dec" in the phone's own style. */
 export function dayLabel(day: Day, now: Day = today()): string {
   if (day === now) return 'Today';
   if (day === addDays(now, -1)) return 'Yesterday';
   if (day === addDays(now, 1)) return 'Tomorrow';
-  const sameYear = day.slice(0, 4) === now.slice(0, 4);
   return midday(day).toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
+    ...(needsYear(day, now) && { year: 'numeric' }),
   });
 }
 
@@ -54,15 +57,13 @@ export function dayInText(day: Day, now: Day = today()): string {
   return /\d/.test(label) ? label : label.toLowerCase();
 }
 
-/** "Dec 25", with the year when it isn't this one. */
-export function shortDate(day: Day, now: Day = today()): string {
-  const sameYear = day.slice(0, 4) === now.slice(0, 4);
-  return midday(day).toLocaleDateString(undefined, {
+/** "Dec 25", with the year when that isn't clear. */
+export const shortDate = (day: Day, now: Day = today()): string =>
+  midday(day).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
+    ...(needsYear(day, now) && { year: 'numeric' }),
   });
-}
 
 const english = {
   full: { day: 'numeric', month: 'long', year: 'numeric' },

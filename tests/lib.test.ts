@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { readExercises } from '../scripts/build-reference.ts';
-import { addDays, dayLabel, mealForHour, toDay, workoutName } from '../src/lib/dates.ts';
+import { addDays, dayLabel, mealForHour, shortDate, toDay, workoutName } from '../src/lib/dates.ts';
 import { everyday, searchExercises } from '../src/lib/exercise-search.ts';
 import { isRow } from '../src/lib/is-row.ts';
 import { editNumber, placeDigits, readClock, readNumber, showClock, showNumber } from '../src/lib/numbers.ts';
@@ -30,6 +30,13 @@ test('days are named the way people say them', () => {
   assert.equal(dayLabel('2026-12-26', '2026-12-27'), 'Yesterday');
   assert.match(dayLabel('2026-12-20', '2026-12-27'), /20/);
   assert.match(dayLabel('2025-12-20', '2026-12-27'), /2025/);
+});
+
+test('in January, a day in December doesn’t need its year', () => {
+  assert.doesNotMatch(dayLabel('2026-12-29', '2027-01-01'), /2026/);
+  assert.doesNotMatch(shortDate('2026-12-11', '2027-01-01'), /2026/);
+  assert.doesNotMatch(shortDate('2027-03-02', '2026-12-31'), /2027/);
+  assert.match(shortDate('2026-06-20', '2027-01-01'), /2026/);
 });
 
 test('names and meals follow the clock', () => {

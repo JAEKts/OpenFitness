@@ -44,9 +44,15 @@ appId: io.github.jaekts.openfitness
     element: Show all .*
     centerElement: true
 - tapOn: Show all .*
+# The rest comes in between, so some of it is above what's on the screen now
+- scrollUntilVisible:
+    element: What else is in it
+    direction: UP
 - scrollUntilVisible:
     element: Vitamin C, .* milligrams, .*% of a day
     centerElement: true
+    speed: 20 # the top of the page stays, so a quick swipe goes past it
+    timeout: 60000
 - takeScreenshot: 105-what-else
 - tapOn: Add to (breakfast|lunch|dinner|snacks)
 

@@ -28,7 +28,7 @@ export function useLeaveGuard(content: unknown) {
       title="Leave without saving?"
       text="What you changed on this page will be gone.">
       <Button label="Stay here" onPress={() => setGoOn(null)} />
-      <Button look="outlined" label="Leave" onPress={() => goOn && leave(goOn)} />
+      <Button look="tonal" label="Leave" onPress={() => goOn && leave(goOn)} />
     </Sheet>
   );
   return { leave, question };

@@ -6,6 +6,7 @@ Turns the drawings of Workout Guide into the ones the app shows, for `npm run fo
 They're by Everkinetic and Bryl Lim, under CC BY-SA 4.0, and so is what comes out: data/drawings.json. What this
 changes: in many drawings every line is two thin ones, so those become one again. All lines get the same width,
 the drawings of an exercise get the same size and place, and the result is a small path instead of a big one.
+Afterwards, scripts/fill-drawings.py colors them in.
 Needs numpy, scipy, scikit-image, pillow and potracer.
 """
 
@@ -285,7 +286,7 @@ def whole(drawings: list[dict]) -> str:
         '(https://github.com/bryllim/workout-guide), licensed under CC BY-SA 4.0 '
         '(https://creativecommons.org/licenses/by-sa/4.0/). Changed for OpenFitness by scripts/drawings.py: every '
         'line is a single one of the same width, and the drawings are lined up, cropped and traced as smaller paths. '
-        'This file has the same license.'
+        'Then scripts/fill-drawings.py colored them in. This file has the same license.'
     )
     lines = ',\n'.join(json.dumps(one, ensure_ascii=False, separators=(',', ':')) for one in drawings)
     return f'{{"about":{json.dumps(about)},"drawings":[\n{lines}\n]}}\n'

@@ -1,6 +1,7 @@
 import { showClock } from './numbers.ts';
 import { showSet } from './set-summary.ts';
 import { blocksOf } from './supersets.ts';
+import { unbroken } from './text.ts';
 import type { SetNumbers, SetType, Tracking } from './tracking.ts';
 import type { Units, WeightUnit } from './units.ts';
 
@@ -55,7 +56,7 @@ export function restAfter(exercises: PlannedExercise[], setId: string, usual: nu
   const name = `${set.type === 'warmup' ? 'Warm-up' : 'Set'} ${place}`;
   return {
     seconds,
-    title: numbers ? `${name}, ${showSet(exercise.tracking, numbers, units)}` : name,
+    title: numbers ? `${name}, ${unbroken(showSet(exercise.tracking, numbers, units))}` : name,
     text: exercise.name,
   };
 }

@@ -1,9 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform } from 'react-native';
 
+import { Card } from '@/components/card';
+import { Section } from '@/components/section';
 import { Sheet } from '@/components/sheet';
-import { Button, CheckRow, Notices, Txt } from '@/components/ui';
+import { Button, Notices, SwitchRow, Txt } from '@/components/ui';
 import { countPhotos } from '@/db/photos';
 import { changeSettings } from '@/db/settings';
 import { dayInText, today } from '@/lib/dates';
@@ -75,37 +77,43 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
       setNote({ text: `Restored ${describe(found.contents, found.photos)}.`, bad: false });
     });
 
-  return (
-    <View style={!newPhone && styles.section}>
-      {!newPhone && (
-        <>
-          <Txt kind="section" heading>
-            A copy of everything
-          </Txt>
-          <Txt quiet>
-            The app keeps everything on this phone, so save a copy now and then.{' '}
-            {Platform.OS === 'ios'
-              ? 'Keep it in the Files app, or send it to your computer.'
-              : 'You pick the folder, such as Documents.'}{' '}
-            If your phone makes backups of its own, they can include what you log.
-          </Txt>
-          {photos > 0 && (
-            <CheckRow
-              label={photos === 1 ? 'With your photo in it' : `With your ${showNumber(photos)} photos in it`}
-              detail="A copy has no password, so anyone who gets it can open it"
-              checked={copyPhotos}
-              onChange={(on) => save(({ db }) => changeSettings(db, { copyPhotos: on }))}
-            />
-          )}
-          <Button look="outlined" label="Save a copy" onPress={saveCopy} />
-        </>
-      )}
+  const restoring = (
+    <>
       <Button
-        look={newPhone ? 'plain' : 'outlined'}
+        look={newPhone ? 'plain' : 'tonal'}
         label={newPhone ? 'Restore a copy from another phone' : 'Restore a copy'}
         onPress={chooseCopy}
       />
       <Notices>{note && <Txt style={{ color: note.bad ? theme.problem : theme.ink }}>{note.text}</Txt>}</Notices>
+    </>
+  );
+  return (
+    <>
+      {newPhone ? (
+        restoring
+      ) : (
+        <Section title="A copy of everything">
+          <Card>
+            <Txt quiet>
+              The app keeps everything on this phone, so save a copy now and then.{' '}
+              {Platform.OS === 'ios'
+                ? 'Keep it in the Files app, or send it to your computer.'
+                : 'You pick the folder, such as Documents.'}{' '}
+              If your phone makes backups of its own, they can include what you log.
+            </Txt>
+            {photos > 0 && (
+              <SwitchRow
+                label={photos === 1 ? 'With your photo in it' : `With your ${showNumber(photos)} photos in it`}
+                detail="A copy has no password, so anyone who gets it can open it"
+                checked={copyPhotos}
+                onChange={(on) => save(({ db }) => changeSettings(db, { copyPhotos: on }))}
+              />
+            )}
+            <Button look="tonal" label="Save a copy" onPress={saveCopy} />
+            {restoring}
+          </Card>
+        </Section>
+      )}
       <Sheet
         open={found !== null}
         onClose={forget}
@@ -119,10 +127,8 @@ export function YourData({ newPhone = false }: { newPhone?: boolean }) {
             : ''
         }>
         <Button label={empty ? 'Restore it' : 'Replace everything'} onPress={restore} />
-        <Button look="outlined" label={empty ? 'Not now' : 'Keep what’s in the app'} onPress={forget} />
+        <Button look="tonal" label={empty ? 'Not now' : 'Keep what’s in the app'} onPress={forget} />
       </Sheet>
-    </View>
+    </>
   );
 }
-
-const styles = StyleSheet.create({ section: { gap: 10, paddingVertical: 20 } });

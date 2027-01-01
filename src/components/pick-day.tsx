@@ -50,7 +50,7 @@ function Calendar({ day, onChoose, title, green = 'food', canChoose = () => true
       />
       <Txt quiet>{green === 'food' ? 'Green days have food on them.' : 'Green days have a workout.'}</Txt>
       {title === undefined && day !== today() && (
-        <Button look="outlined" label="Go to today" onPress={() => onChoose(today())} />
+        <Button look="tonal" label="Go to today" onPress={() => onChoose(today())} />
       )}
     </>
   );

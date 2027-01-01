@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { NumberBox } from '@/components/number-box';
-import { Button, Header, LinkRow, Page, Txt } from '@/components/ui';
+import { big, Button, Header, LinkRow, Page, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn, removeWeighIn, restoreWeighIn, saveWeighIn } from '@/db/body';
 import { getWeightUnit } from '@/db/profile';
 import { dayInText } from '@/lib/dates';
@@ -24,57 +25,60 @@ export default function WeighIn() {
 
   return (
     <Page header={<Header back title={isToday ? 'Weigh in' : `Weigh in, ${dayInText(day)}`} />}>
-      <View style={styles.content}>
-        <View style={styles.entry}>
-          <NumberBox
-            label={`Body weight in ${unit === 'kg' ? 'kilograms' : 'pounds'}`}
-            value={weight}
-            onChange={setWeight}
-            size={48}
-            autoFocus
-            style={styles.box}
-          />
-          <Txt aria-hidden kind="section" quiet>
-            {unit}
-          </Txt>
-        </View>
-        <Txt quiet>
-          {last
-            ? `${showWeight(last.value, last.unit, unit)} last time, ${dayInText(last.day)}.`
-            : 'Mornings before breakfast give the steadiest numbers.'}
+      <View style={styles.entry}>
+        <NumberBox
+          label={`Body weight in ${unit === 'kg' ? 'kilograms' : 'pounds'}`}
+          value={weight}
+          onChange={setWeight}
+          size={big.number}
+          autoFocus
+          style={styles.box}
+        />
+        <Txt aria-hidden quiet>
+          {unit}
         </Txt>
+      </View>
+      <Txt quiet style={styles.last}>
+        {last
+          ? `${showWeight(last.value, last.unit, unit)} last time, ${dayInText(last.day)}.`
+          : 'Mornings before breakfast give the steadiest numbers.'}
+      </Txt>
+      <Button
+        label="Save"
+        disabled={!weight || weight <= 0}
+        onPress={() => {
+          save(({ db }) => saveWeighIn(db, day, weight!, unit));
+          goBack();
+        }}
+      />
+      {saved && (
         <Button
-          label="Save"
-          disabled={!weight || weight <= 0}
+          look="tonal"
+          icon="trash-outline"
+          label="Remove this weigh-in"
           onPress={() => {
-            save(({ db }) => saveWeighIn(db, day, weight!, unit));
+            save(({ db }) => removeWeighIn(db, day));
+            say('Weigh-in removed', () => save(({ db }) => restoreWeighIn(db, saved)));
             goBack();
           }}
         />
-        {saved && (
-          <Button
-            look="outlined"
-            icon="trash-outline"
-            label="Remove this weigh-in"
-            onPress={() => {
-              save(({ db }) => removeWeighIn(db, day));
-              say('Weigh-in removed', () => save(({ db }) => restoreWeighIn(db, saved)));
-              goBack();
-            }}
+      )}
+      <View style={styles.more}>
+        <Rows>
+          <LinkRow
+            label="Measurements"
+            detail="Waist, body fat, photos and more"
+            onPress={() => openPage('/measurements')}
           />
-        )}
-        <LinkRow
-          label="Measurements"
-          detail="Waist, body fat, photos and more"
-          onPress={() => openPage('/measurements')}
-        />
+        </Rows>
       </View>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 16, paddingTop: 8 },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  box: { flex: 1, minHeight: 84 },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  box: { flex: 1, minHeight: 72 },
+  more: { paddingTop: 16 },
+  last: { paddingBottom: 8 },
 });

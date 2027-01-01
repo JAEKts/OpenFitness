@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Big, Button, Choice, Header, Page, Rule, Txt } from '@/components/ui';
+import { Card } from '@/components/card';
+import { Button, Choice, Header, Page, Txt } from '@/components/ui';
 import { getEntries, moveEntry } from '@/db/diary';
 import { getMeals, later } from '@/db/meals';
 import { clockTime, dayInText } from '@/lib/dates';
@@ -31,38 +32,34 @@ export default function SortFood() {
             : `${left} foods have no meal yet.`}
       </Txt>
       {list.map(({ id, mealId, name, portion, quantity, amount, unit, kcal, loggedAt }) => (
-        <View key={id}>
-          <View style={styles.food}>
-            <View style={styles.line}>
-              <Txt kind="section" heading style={styles.grow}>
-                {name}
-              </Txt>
-              <Big size={18} accessibilityLabel={kcal === null ? 'Calories unknown' : `${showNumber(kcal)} calories`}>
-                {kcal === null ? '–' : showNumber(kcal)}
-              </Big>
-            </View>
-            <Txt quiet>
-              {amountText(portion, quantity, amount, unit)}, logged at {clockTime(loggedAt)}
+        <Card key={id}>
+          <View style={styles.line}>
+            <Txt kind="strong" accessibilityRole="header" style={styles.grow}>
+              {name}
             </Txt>
-            <Choice
-              options={meals.map((meal) => ({ value: meal.id, label: meal.name }))}
-              value={mealId}
-              onChange={(next) => save(({ db }) => moveEntry(db, id, next))}
-            />
+            <Txt accessibilityLabel={kcal === null ? 'Calories unknown' : `${showNumber(kcal)} calories`}>
+              {kcal === null ? '–' : showNumber(kcal)}
+            </Txt>
           </View>
-          <Rule />
-        </View>
+          <Txt kind="small" quiet>
+            {amountText(portion, quantity, amount, unit)}, logged at {clockTime(loggedAt)}
+          </Txt>
+          <Choice
+            options={meals.map((meal) => ({ value: meal.id, label: meal.name }))}
+            value={mealId}
+            onChange={(next) => save(({ db }) => moveEntry(db, id, next))}
+          />
+        </Card>
       ))}
       <View style={styles.done}>
-        <Button look={left === 0 ? 'filled' : 'outlined'} label="Done" onPress={goBack} />
+        <Button look={left === 0 ? 'filled' : 'tonal'} label="Done" onPress={goBack} />
       </View>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  food: { gap: 8, paddingVertical: 16 },
-  line: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  line: { flexDirection: 'row', alignItems: 'baseline', gap: 16 },
   grow: { flex: 1 },
-  done: { paddingTop: 20 },
+  done: { paddingTop: 8 },
 });

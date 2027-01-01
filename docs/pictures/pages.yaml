@@ -74,9 +74,17 @@ appId: io.github.jaekts.openfitness
 - takeScreenshot: check
 - tapOn: Back
 - openLink: openfitness:///report
-# Right under the drawing, so all of it is in the picture
-- scrollUntilVisible:
-    element: Sets a week for each muscle
+- tapOn: Earlier # this month may have just begun
+# To the muscles, on this phone. Slowly, because then the page stops where the finger does.
+- swipe:
+    start: 540, 1900
+    end: 540, 845
+    duration: 9600
+- swipe:
+    start: 540, 1900
+    end: 540, 845
+    duration: 9600
+- assertVisible: Sets a week for each muscle
 - waitForAnimationToEnd
 - takeScreenshot: report
 - tapOn: Back

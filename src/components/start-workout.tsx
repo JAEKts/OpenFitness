@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Card, Rows } from '@/components/card';
+import { Figure } from '@/components/drawing';
+import { Tap, wide } from '@/components/tap';
 import { Elapsed } from '@/components/elapsed';
 import { FolderMenu } from '@/components/folder-menu';
 import { MenuRow } from '@/components/menu-row';
 import { SearchBox } from '@/components/search-box';
 import { Sheet } from '@/components/sheet';
 import { type Plan, TemplateSheet } from '@/components/template-sheet';
-import { Big, Button, Icon, IconButton, LinkRow, Rule, Txt } from '@/components/ui';
+import { Big, big, Button, Heading, Icon, IconButton, LinkRow, Txt } from '@/components/ui';
 import { getFolders, openFolder } from '@/db/folders';
 import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
@@ -16,9 +20,9 @@ import { currentWorkout, hasWorkouts, lastOf, type StartFrom, startWorkout } fro
 import { dayInText, dayLabel, duration, today, workoutName } from '@/lib/dates';
 import { nextUp } from '@/lib/next-up';
 import { openPage } from '@/lib/open-page';
-import { firstFew, plain, shortName } from '@/lib/text';
+import { firstFew, plain, shortName, unbrokenDate } from '@/lib/text';
 import { useListQuery, useSave } from '@/state/database';
-import { gutter, useTheme } from '@/theme';
+import { between, gutter, useTheme } from '@/theme';
 
 const open = (id: string) => openPage({ pathname: '/workout/[id]', params: { id } });
 /** From here on, a search is quicker than looking. */
@@ -72,133 +76,139 @@ export function StartWorkout() {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
       {running ? (
-        <View style={styles.top}>
+        <Card style={styles.top}>
           <View style={styles.line}>
             <Txt kind="small" quiet style={styles.grow}>
               Going on now
             </Txt>
             <Elapsed since={running.startedAt} />
           </View>
-          <Big size={26} accessibilityRole="header">
+          <Big size={big.title} accessibilityRole="header" style={styles.running}>
             {running.name}
           </Big>
           <Button label="Continue workout" onPress={() => open(running.id)} />
-        </View>
+        </Card>
       ) : next ? (
-        <View style={styles.top}>
-          <Pressable
+        <Card style={styles.top}>
+          <Tap
             accessibilityRole="button"
             accessibilityHint="Shows what’s in it"
             onPress={() => setChosen(next)}
-            style={({ pressed }) => [styles.next, pressed && styles.pressed]}>
-            <Txt kind="small" quiet>
-              Next up
-            </Txt>
-            <Big size={26}>{next.name}</Big>
-            <Txt quiet>
-              {last
-                ? `Last time ${[dayInText(last.day), took].filter(Boolean).join(', ')}`
-                : 'You haven’t done this one yet'}
-            </Txt>
-          </Pressable>
+            style={[wide, styles.next]}>
+            <View style={styles.words}>
+              <Txt kind="small" quiet>
+                Next up
+              </Txt>
+              <Big size={big.title}>{next.name}</Big>
+              <Txt kind="small" quiet>
+                {last
+                  ? `Last time ${[unbrokenDate(dayInText(last.day)), took].filter(Boolean).join(', ')}`
+                  : 'You haven’t done this one yet'}
+              </Txt>
+            </View>
+            {/* It stands on the button. */}
+            <Figure exerciseId={next.exercises[0]!.exerciseId} room={116} />
+          </Tap>
           <Button label={`Start ${next.name}`} onPress={() => startFrom(next)} />
-          <Button look="plain" label="Start an empty workout" onPress={() => start(workoutName(new Date()))} />
-        </View>
+          <Button look="tonal" label="Empty workout" onPress={() => start(workoutName(new Date()))} />
+        </Card>
       ) : (
-        <View style={styles.top}>
-          <Button
-            look={templates.length === 0 ? 'filled' : 'outlined'}
-            label="Start an empty workout"
-            onPress={() => start(workoutName(new Date()))}
-          />
-        </View>
+        <Button
+          look={templates.length === 0 ? 'filled' : 'tonal'}
+          label="Start an empty workout"
+          onPress={() => start(workoutName(new Date()))}
+        />
       )}
 
-      <View style={[styles.line, styles.heading]}>
-        <Txt kind="section" heading style={styles.grow}>
-          Templates
-        </Txt>
-        {templates.length > 0 && (
-          <Button
-            look="plain"
-            icon="add"
-            label="New"
-            accessibilityLabel="New template or folder"
-            onPress={() => setAdding(true)}
-          />
-        )}
-      </View>
+      <Heading
+        action={
+          templates.length > 0 && (
+            <Button
+              look="plain"
+              icon="add"
+              label="New"
+              accessibilityLabel="New template or folder"
+              onPress={() => setAdding(true)}
+            />
+          )
+        }>
+        Templates
+      </Heading>
       {templates.length === 0 && (
-        <View style={styles.top}>
-          <Txt quiet>
-            A template holds the exercises, weights and reps of a workout you repeat, such as Push or Pull. Then one tap
-            starts it.
-          </Txt>
-          <Button
-            look="outlined"
-            icon="add"
-            label="New template"
-            onPress={() => openPage({ pathname: '/name', params: { of: 'new-template' } })}
-          />
-          {isNew && (
-            <Button look="outlined" label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
-          )}
-        </View>
+        <Card>
+          <Empty
+            inside
+            art="clipboard"
+            title="Do a workout more than once?"
+            text="A template holds its exercises, weights and reps, such as Push or Pull. Then one tap starts it.">
+            <Button
+              look="tonal"
+              icon="add"
+              label="New template"
+              onPress={() => openPage({ pathname: '/name', params: { of: 'new-template' } })}
+            />
+            {isNew && (
+              <Button look="tonal" label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
+            )}
+          </Empty>
+        </Card>
       )}
       {templates.length > many && <SearchBox label="Search by name or exercise" value={text} onChange={setText} />}
       {words.length > 0 ? (
-        <View>
-          {found.map(row)}
+        <>
+          <Rows>{found.map(row)}</Rows>
           {found.length === 0 && <Txt quiet>No template has “{text.trim()}” in its name or exercises.</Txt>}
-        </View>
+        </>
       ) : (
-        <View>
-          {templates.filter(({ folderId }) => folderId === null).map(row)}
+        <>
+          <Rows>{templates.filter(({ folderId }) => folderId === null).map(row)}</Rows>
           {folders.map((folder) => {
             const inside = templates.filter((template) => template.folderId === folder.id);
             return (
-              <View key={folder.id}>
-                <View style={styles.line}>
-                  <Pressable
+              <Rows key={folder.id}>
+                <View style={styles.folderLine}>
+                  <Tap
                     accessibilityRole="button"
                     accessibilityState={{ expanded: folder.isOpen }}
                     accessibilityLabel={`${folder.name}, ${count(inside.length)}`}
                     onPress={() => save(({ db }) => openFolder(db, folder.id, !folder.isOpen))}
-                    style={({ pressed }) => [styles.folder, pressed && styles.pressed]}>
+                    style={styles.folder}>
                     <Icon name={folder.isOpen ? 'chevron-down' : 'chevron-forward'} size={20} color={theme.quiet} />
-                    <Txt kind="section" style={styles.shrink}>
+                    <Txt kind="strong" style={styles.grow}>
                       {folder.name}
                     </Txt>
-                    {!folder.isOpen && <Txt quiet>{count(inside.length)}</Txt>}
-                  </Pressable>
+                    {!folder.isOpen && (
+                      <Txt kind="small" quiet>
+                        {count(inside.length)}
+                      </Txt>
+                    )}
+                  </Tap>
                   <IconButton
                     label={`${folder.name} options`}
                     icon="ellipsis-horizontal"
                     onPress={() => setFolderId(folder.id)}
                   />
                 </View>
-                <Rule />
                 {folder.isOpen && inside.map(row)}
                 {folder.isOpen && inside.length === 0 && (
-                  <>
-                    <Button
-                      look="plain"
-                      icon="add"
-                      label="Add its first template"
-                      onPress={() => openPage({ pathname: '/name', params: { of: 'new-template', id: folder.id } })}
-                    />
-                    <Rule />
-                  </>
+                  <Button
+                    look="plain"
+                    icon="add"
+                    label="Add its first template"
+                    onPress={() => openPage({ pathname: '/name', params: { of: 'new-template', id: folder.id } })}
+                  />
                 )}
-              </View>
+              </Rows>
             );
           })}
-          <LinkRow
-            label="Programs"
-            detail="Whole plans for a week, ready to use"
-            onPress={() => openPage('/programs')}
-          />
-        </View>
+          <Rows>
+            <LinkRow
+              label="Programs"
+              detail="Whole plans for a week, ready to use"
+              onPress={() => openPage('/programs')}
+            />
+          </Rows>
+        </>
       )}
 
       <TemplateSheet
@@ -220,33 +230,35 @@ export function StartWorkout() {
         onClose={() => setFolderId(null)}
       />
       <Sheet open={isAdding} onClose={() => setAdding(false)} title="New">
-        <MenuRow
-          icon="add"
-          label="Template"
-          note="You pick the exercises"
-          onPress={() => {
-            setAdding(false);
-            openPage({ pathname: '/name', params: { of: 'new-template' } });
-          }}
-        />
-        <MenuRow
-          icon="calendar-outline"
-          label="Templates from a program"
-          note="A whole plan for a week"
-          onPress={() => {
-            setAdding(false);
-            openPage('/programs');
-          }}
-        />
-        <MenuRow
-          icon="folder-outline"
-          label="Folder"
-          note="Keeps templates together"
-          onPress={() => {
-            setAdding(false);
-            openPage({ pathname: '/name', params: { of: 'new-folder' } });
-          }}
-        />
+        <View>
+          <MenuRow
+            icon="add"
+            label="Template"
+            note="You pick the exercises"
+            onPress={() => {
+              setAdding(false);
+              openPage({ pathname: '/name', params: { of: 'new-template' } });
+            }}
+          />
+          <MenuRow
+            icon="calendar-outline"
+            label="Templates from a program"
+            note="A whole plan for a week"
+            onPress={() => {
+              setAdding(false);
+              openPage('/programs');
+            }}
+          />
+          <MenuRow
+            icon="folder-outline"
+            label="Folder"
+            note="Keeps templates together"
+            onPress={() => {
+              setAdding(false);
+              openPage({ pathname: '/name', params: { of: 'new-folder' } });
+            }}
+          />
+        </View>
       </Sheet>
     </ScrollView>
   );
@@ -257,36 +269,38 @@ const count = (templates: number) => (templates === 1 ? '1 template' : `${templa
 function TemplateRow({ plan, onPress }: { plan: Plan; onPress: () => void }) {
   const names = plan.exercises.map(({ name }) => shortName(name));
   return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => [styles.template, pressed && styles.pressed]}>
-        <View style={styles.line}>
-          <Txt style={[styles.grow, styles.name]}>{plan.name}</Txt>
-          <Txt kind="small" quiet>
-            {plan.lastDay ? dayLabel(plan.lastDay) : 'Not done yet'}
-          </Txt>
-        </View>
-        <Txt kind="small" quiet>
-          {firstFew(names) || 'No exercises yet'}
+    <Tap accessibilityRole="button" onPress={onPress} style={[wide, styles.template]}>
+      <View style={styles.line}>
+        <Txt kind="strong" style={styles.grow}>
+          {plan.name}
         </Txt>
-      </Pressable>
-      <Rule />
-    </>
+        <Txt kind="small" quiet>
+          {plan.lastDay ? dayLabel(plan.lastDay) : 'Not done yet'}
+        </Txt>
+      </View>
+      <Txt kind="small" quiet>
+        {firstFew(names) || 'No exercises yet'}
+      </Txt>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 12, padding: gutter, paddingBottom: 48 },
-  top: { gap: 12 },
-  next: { gap: 2 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  page: { gap: between, padding: gutter, paddingBottom: 48 },
+  top: { paddingBottom: gutter },
+  running: { paddingBottom: 8 },
+  next: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    marginTop: -12,
+    marginBottom: -between,
+    paddingTop: 12,
+  },
+  words: { flex: 1, gap: 4, alignSelf: 'flex-start', paddingTop: 4, paddingBottom: 16 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   grow: { flex: 1 },
-  heading: { minHeight: 48, paddingTop: 8, marginBottom: -10 },
-  folder: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 },
-  shrink: { flexShrink: 1 },
-  template: { minHeight: 64, paddingVertical: 12, gap: 3 },
-  name: { fontWeight: '700' },
-  pressed: { opacity: 0.6 },
+  folderLine: { flexDirection: 'row', alignItems: 'center', marginLeft: -gutter, marginRight: -12 },
+  folder: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, paddingHorizontal: gutter },
+  template: { minHeight: 64, justifyContent: 'center', paddingVertical: 8 },
 });

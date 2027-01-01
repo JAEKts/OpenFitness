@@ -13,7 +13,7 @@ import {
 
 import { editNumber, placeDigits, readClock, readNumber, showClock } from '@/lib/numbers';
 import { spoken } from '@/lib/spoken';
-import { display, useTheme } from '@/theme';
+import { corner, display, useTheme } from '@/theme';
 
 type Props = {
   value: number | null;
@@ -114,6 +114,7 @@ export function NumberBox({
   const fits = room === null ? size : room / (Math.max(widthOf(text || faint), 0.667) * zoom);
   const input = (
     <TextInput
+      disableFullscreenUI // on its side, a phone would show only this box and the keyboard
       ref={box}
       {...spoken(label, text, faint)}
       value={text}
@@ -167,9 +168,9 @@ const styles = StyleSheet.create({
     fontFamily: display,
     minHeight: 48,
     minWidth: 0,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: corner.box,
     borderWidth: 1,
     textAlign: 'center',
     textAlignVertical: 'center',

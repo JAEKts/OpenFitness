@@ -74,6 +74,6 @@ export function PlatePicture(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  line: { textAlign: 'right', paddingBottom: 6 },
+  line: { textAlign: 'right', paddingBottom: 4 },
   all: { gap: 8 },
 });

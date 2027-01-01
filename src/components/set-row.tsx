@@ -1,9 +1,11 @@
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, type TextInputInstance, View, type ViewInstance } from 'react-native';
+import { StyleSheet, type TextInputInstance, View, type ViewInstance } from 'react-native';
 
+import { Tap } from '@/components/tap';
 import { NumberBox } from '@/components/number-box';
 import { PlateLine } from '@/components/plates';
-import { Big, Choice, Icon, IconButton, Notices, Txt, useShow } from '@/components/ui';
+import { Art } from '@/components/art';
+import { Big, big, Choice, Icon, IconButton, Notices, Txt, useShow } from '@/components/ui';
 import { type Holder, type LoggedSet, type Range, saveSetValue, setEffort, tickSet } from '@/db/sets';
 import { effortChoices, showEffort, speakEffort } from '@/lib/effort';
 import { buzz } from '@/lib/feedback';
@@ -16,7 +18,7 @@ import { fromMetres, toMetres, type Units } from '@/lib/units';
 import { useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 import { startStopwatch, stopStopwatch, useStopwatch } from '@/state/stopwatch';
-import { useTheme } from '@/theme';
+import { corner, useTheme } from '@/theme';
 
 /** "Set" has to stay as narrow as its column. */
 const mostHeadingZoom = 1.35;
@@ -168,22 +170,22 @@ export function SetRow(props: Props) {
   return (
     <View ref={row} collapsable={false}>
       <View style={styles.row}>
-        <Pressable
+        <Tap
           accessibilityRole="button"
           accessibilityLabel={isRecord ? `${spoken}, a record, options` : `${spoken} options`}
           hitSlop={{ left: 16 }}
           onPress={onOptions}
-          style={({ pressed }) => [styles.number, styles.options, pressed && styles.pressed]}>
-          <View style={[styles.chip, { backgroundColor: theme.line }]}>
+          style={[styles.number, styles.options]}>
+          <View style={[styles.chip, !isRecord && { backgroundColor: theme.tone }]}>
             {isRecord ? (
-              <Icon name="trophy" size={16} color={theme.ink} />
+              <Art name="medal" size={28} />
             ) : (
               <Txt maxFontSizeMultiplier={1.4} style={styles.digits}>
                 {label}
               </Txt>
             )}
           </View>
-        </Pressable>
+        </Tap>
         {hasLast && (
           <Txt
             kind="small"
@@ -195,7 +197,7 @@ export function SetRow(props: Props) {
         )}
         {seconds !== null && (
           <View style={[styles.box, styles.clock]} accessibilityRole="timer">
-            <Big size={24}>{showClock(seconds)}</Big>
+            <Big size={big.title}>{showClock(seconds)}</Big>
           </View>
         )}
         {fields.map((field, i) => (
@@ -224,12 +226,12 @@ export function SetRow(props: Props) {
           />
         )}
         {holder === 'workout' && (
-          <Pressable
+          <Tap
             accessibilityRole="checkbox"
             accessibilityLabel={`${spoken} done`}
             aria-checked={set.done}
             onPress={toggle}
-            style={({ pressed }) => [styles.tick, styles.tickButton, pressed && styles.pressed]}>
+            style={[styles.tick, styles.tickButton]}>
             <View
               style={[
                 styles.plate,
@@ -238,7 +240,7 @@ export function SetRow(props: Props) {
               ]}>
               <Icon name="checkmark" size={24} color={set.done ? theme.onPlate : theme.edge} />
             </View>
-          </Pressable>
+          </Tap>
         )}
       </View>
       {bar !== null && (
@@ -273,19 +275,19 @@ export function SetRow(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   headings: { paddingBottom: 0 },
   number: { width: 32 },
   options: { minHeight: 48, justifyContent: 'center' },
   // A shade behind the number, so it looks like something you can tap.
-  chip: { minHeight: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 32, borderRadius: corner.box, alignItems: 'center', justifyContent: 'center' },
   digits: { fontVariant: ['tabular-nums'], fontWeight: '700' },
   // Wide enough for "102.5 × 12".
   last: { width: 72, fontVariant: ['tabular-nums'] },
   heading: { flex: 1, textAlign: 'center' },
   box: { flex: 1 },
   otherUnit: { position: 'absolute', right: 8, bottom: 4 },
-  tick: { width: 48 },
+  tick: { width: 48, marginRight: -4 },
   tickButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   plate: {
     width: 40,
@@ -295,10 +297,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  problem: { textAlign: 'right', paddingBottom: 6 },
-  under: { textAlign: 'right', paddingRight: 56, paddingBottom: 4 },
-  effort: { gap: 6, paddingTop: 2, paddingBottom: 10 },
+  problem: { textAlign: 'right', paddingBottom: 8 },
+  under: { textAlign: 'right', paddingRight: 52, paddingBottom: 4 },
+  effort: { gap: 4, paddingTop: 4, paddingBottom: 8 },
   clock: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   hidden: { display: 'none' },
-  pressed: { opacity: 0.6 },
 });

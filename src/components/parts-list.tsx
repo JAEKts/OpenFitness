@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { CheckRow, IconButton } from '@/components/ui';
 
 type Props<T extends string> = {
@@ -21,7 +22,7 @@ export function PartsList<T extends string>({ names, listed, shown, detail, onCh
   }
 
   return (
-    <View style={styles.list}>
+    <Rows>
       {listed.map((part) => {
         const at = shown.indexOf(part);
         return (
@@ -53,12 +54,11 @@ export function PartsList<T extends string>({ names, listed, shown, detail, onCh
           </View>
         );
       })}
-    </View>
+    </Rows>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { paddingVertical: 10 },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', marginRight: -12, minHeight: 56 },
   grow: { flex: 1 },
 });

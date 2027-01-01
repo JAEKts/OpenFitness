@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Card } from '@/components/card';
 import { PhotoImage } from '@/components/photo-image';
 import { Choice, Header, IconButton, Page, Txt } from '@/components/ui';
 import { comparable, getPhotos, type Photo } from '@/db/photos';
@@ -12,6 +14,7 @@ import { type Pose, poses } from '@/lib/poses';
 import { smooth } from '@/lib/trend';
 import { showWeight } from '@/lib/units';
 import { useQuery } from '@/state/database';
+import { between } from '@/theme';
 
 /** Two photos next to each other: the first and the latest, or any two days in between. */
 export default function ComparePhotos() {
@@ -44,7 +47,7 @@ export default function ComparePhotos() {
           <IconButton label="Earlier" icon="chevron-back" disabled={place <= from} onPress={() => go(place - 1)} />
           <IconButton label="Later" icon="chevron-forward" disabled={place >= to} onPress={() => go(place + 1)} />
         </View>
-        <Txt style={styles.day}>{dayLabel(photo.day)}</Txt>
+        <Txt kind="strong">{dayLabel(photo.day)}</Txt>
         {weight !== null && <Txt quiet>{showWeight(weight, 'kg', unit)}</Txt>}
       </View>
     );
@@ -68,19 +71,24 @@ export default function ComparePhotos() {
             {side(before, left, (to) => setPlaces({ left: to, right }), 0, right - 1)}
             {side(after, right, (to) => setPlaces({ left, right: to }), left + 1, photos.length - 1)}
           </View>
-          <Txt kind="section">{apartText(before.day, after.day, weightOn(before.day), weightOn(after.day), unit)}</Txt>
+          <Card>
+            <Txt kind="strong">{apartText(before.day, after.day, weightOn(before.day), weightOn(after.day), unit)}</Txt>
+          </Card>
         </View>
       ) : (
-        <Txt quiet>Once there are photos from two days, you can put them next to each other here.</Txt>
+        <Empty
+          art="camera"
+          title="Nothing to compare yet"
+          text="Once there are photos from two days, you can put them next to each other here."
+        />
       )}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 16, paddingTop: 4 },
-  pair: { flexDirection: 'row', gap: 10 },
+  content: { gap: between },
+  pair: { flexDirection: 'row', gap: 8 },
   side: { flex: 1 },
   arrows: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: { fontWeight: '700' },
 });

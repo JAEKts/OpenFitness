@@ -70,7 +70,7 @@ export default function ImportFood() {
           Export Servings for your food, and Export Biometrics for your weight and measurements.
         </Txt>
         <Txt quiet>Choose the files here one after the other.</Txt>
-        <Button look={plan || body ? 'outlined' : 'filled'} label="Choose a file" disabled={isBusy} onPress={choose} />
+        <Button look={plan || body ? 'tonal' : 'filled'} label="Choose a file" disabled={isBusy} onPress={choose} />
         <Notices>{trouble && <Txt>{trouble}</Txt>}</Notices>
 
         {plan && foods && (
@@ -126,4 +126,4 @@ export default function ImportFood() {
   );
 }
 
-const styles = StyleSheet.create({ content: { gap: 14, paddingTop: 4 } });
+const styles = StyleSheet.create({ content: { gap: 12 } });

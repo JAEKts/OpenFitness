@@ -1,14 +1,13 @@
-import Svg, { G, Path, Text as Letters } from 'react-native-svg';
+import Svg, { G, Text as Letters } from 'react-native-svg';
 
+import { Shapes } from '@/components/art';
 import { barbellEnd, halfBar, type Plate, plateBox } from '@/lib/barbell-art';
 import { useTheme } from '@/theme';
 
 /** A barbell from the side, `width` wide, with the same plates on both ends. They're listed from the collar out. */
 export function Barbell({ plates, width }: { plates: Plate[]; width: number }) {
   const theme = useTheme();
-  const end = barbellEnd(plates, theme).map(({ d, fill = 'none', stroke, width: thick }, i) => (
-    <Path key={i} d={d} fill={fill} stroke={stroke} strokeWidth={thick} strokeLinecap="round" strokeLinejoin="round" />
-  ));
+  const end = <Shapes shapes={barbellEnd(plates, theme)} />;
   return (
     <Svg width={width} height={Math.round((width * 100) / (2 * halfBar))} viewBox={`${-halfBar} 0 ${2 * halfBar} 100`}>
       <G>{end}</G>

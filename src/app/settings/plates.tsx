@@ -1,5 +1,4 @@
-import { View } from 'react-native';
-
+import { Rows } from '@/components/card';
 import { Section } from '@/components/section';
 import { CheckRow, Header, Page, Txt } from '@/components/ui';
 import { getUnits } from '@/db/profile';
@@ -28,7 +27,7 @@ export default function Plates() {
     <Page header={<Header back title="Your plates" />}>
       <Section title={unit === 'lb' ? 'In pounds' : 'In kilograms'}>
         <Txt quiet>Untick what your gym doesn’t have.</Txt>
-        <View>
+        <Rows>
           {[...gymPlates[unit], ...extra]
             .sort((a, b) => b - a)
             .map((plate) => (
@@ -39,7 +38,7 @@ export default function Plates() {
                 onChange={(on) => choose(plate, on)}
               />
             ))}
-        </View>
+        </Rows>
       </Section>
     </Page>
   );

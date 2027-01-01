@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Big, Txt } from '@/components/ui';
+import { Big, big, Button, Txt } from '@/components/ui';
 import { showClock } from '@/lib/numbers';
 import { addRest, setRestBarHeight, stopRest, useRest } from '@/state/rest';
 import { useRoomBelow } from '@/state/typing';
@@ -31,18 +31,26 @@ export function RestBar() {
   return (
     <View
       onLayout={({ nativeEvent }) => setRestBarHeight(nativeEvent.layout.height - room)}
-      style={[styles.bar, { backgroundColor: theme.field, borderColor: theme.line, paddingBottom: room + 10 }]}>
+      style={[styles.bar, { backgroundColor: theme.card, borderColor: theme.cardEdge, paddingBottom: room + 8 }]}>
       <View style={[styles.line, { width: `${share * 100}%`, backgroundColor: theme.ink }]} />
       {isTall && next}
       <View style={styles.row}>
-        <Big size={isOver ? 20 : 34} accessibilityLiveRegion={isOver ? 'polite' : 'none'} style={styles.time}>
+        <Big
+          size={isOver ? big.line : big.number}
+          accessibilityLiveRegion={isOver ? 'polite' : 'none'}
+          style={styles.time}>
           {isOver ? 'Rest over' : showClock(left)}
         </Big>
         {isTall ? <View style={styles.next} /> : next}
         {!isOver && (
           <>
-            <Action label="+30 s" spoken="Rest 30 seconds longer" onPress={() => addRest(30)} />
-            <Action label="Skip" spoken="Skip the rest" onPress={stopRest} />
+            <Button
+              look="plain"
+              label="+30 s"
+              accessibilityLabel="Rest 30 seconds longer"
+              onPress={() => addRest(30)}
+            />
+            <Button look="plain" label="Skip" accessibilityLabel="Skip the rest" onPress={stopRest} />
           </>
         )}
       </View>
@@ -50,26 +58,11 @@ export function RestBar() {
   );
 }
 
-function Action({ label, spoken, onPress }: { label: string; spoken: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-      <Txt style={styles.actionLabel}>{label}</Txt>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  bar: { paddingTop: 12, paddingHorizontal: gutter, borderTopWidth: StyleSheet.hairlineWidth },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  bar: { paddingTop: 12, paddingHorizontal: gutter, borderTopWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   line: { position: 'absolute', top: 0, left: 0, height: 4 },
   time: { fontVariant: ['tabular-nums'] },
   next: { flex: 1 },
   set: { fontWeight: '600' },
-  action: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { fontWeight: '700' },
-  pressed: { opacity: 0.6 },
 });

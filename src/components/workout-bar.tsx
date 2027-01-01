@@ -1,8 +1,10 @@
 import { useSegments } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Tap } from '@/components/tap';
 import { Elapsed } from '@/components/elapsed';
-import { Big, Icon, Txt } from '@/components/ui';
+import { Big, big, Icon, Txt } from '@/components/ui';
 import { currentWorkout } from '@/db/workouts';
 import { showClock } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
@@ -10,7 +12,7 @@ import { useQuery } from '@/state/database';
 import { useRest } from '@/state/rest';
 import { gutter, useTheme } from '@/theme';
 
-export const workoutBarHeight = 52;
+export const workoutBarHeight = 56;
 
 /** The workout that's going on, on the tabs that show a way back to it. The Workouts tab has its own. */
 export function useWorkoutBar() {
@@ -24,31 +26,32 @@ export function WorkoutBar() {
   const theme = useTheme();
   const running = useWorkoutBar();
   const rest = useRest();
+  const { left, right } = useSafeAreaInsets();
   if (!running) return null;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={`Continue ${running.name}`}
       onPress={() => openPage({ pathname: '/workout/[id]', params: { id: running.id } })}
-      style={({ pressed }) => [
+      style={[
         styles.bar,
-        { backgroundColor: theme.field, borderColor: theme.line },
-        pressed && styles.pressed,
+        { backgroundColor: theme.field, borderColor: theme.cardEdge },
+        { paddingLeft: gutter + left, paddingRight: gutter + right },
       ]}>
-      <Icon name="barbell-outline" size={22} color={theme.ink} />
+      <Icon name="barbell" size={24} color={theme.ink} />
       <Txt numberOfLines={1} style={styles.name}>
         {running.name}
       </Txt>
       {rest ? (
         <>
           <Txt quiet>Rest</Txt>
-          <Big size={18}>{rest.left === 0 ? 'over' : showClock(rest.left)}</Big>
+          <Big size={big.line}>{rest.left === 0 ? 'over' : showClock(rest.left)}</Big>
         </>
       ) : (
         <Elapsed since={running.startedAt} />
       )}
-      <Icon name="chevron-forward" size={22} color={theme.quiet} />
-    </Pressable>
+      <Icon name="chevron-forward" size={20} color={theme.quiet} />
+    </Tap>
   );
 }
 
@@ -57,10 +60,8 @@ const styles = StyleSheet.create({
     minHeight: workoutBarHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: gutter,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+    borderTopWidth: 1,
   },
   name: { flex: 1, fontWeight: '700' },
-  pressed: { opacity: 0.6 },
 });

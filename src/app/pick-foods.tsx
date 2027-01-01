@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActionBar } from '@/components/action-bar';
+import { Card, Rows } from '@/components/card';
 import { PickDay } from '@/components/pick-day';
-import { Button, CheckRow, Choice, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Section } from '@/components/section';
+import { Button, CheckRow, Choice, Header, Heading, IconButton, LinkRow, Page, Txt } from '@/components/ui';
 import { copyEntries, getEntries, lastDayWithFood, removeEntry } from '@/db/diary';
 import { getMeals, later } from '@/db/meals';
 import { getRecipe, logApart } from '@/db/recipes';
@@ -110,33 +112,35 @@ export default function PickFoods() {
         </Header>
       }>
       {recipeId === undefined && (
-        <>
+        <Rows>
           <LinkRow
             label="From which day"
-            detail={from === null ? 'No day with food yet' : dayLabel(from)}
+            value={from === null ? 'No day with food yet' : dayLabel(from)}
             onPress={() => setPicking(true)}
           />
-          <Rule />
-        </>
+        </Rows>
       )}
       {groups.map(({ title, foods }) => {
         const ids = foods.map(({ id }) => id);
         const none = ids.some((id) => without.includes(id));
         return (
-          <View key={title ?? 'all'} style={styles.group}>
+          <Rows key={title ?? 'all'} ruled={false}>
             {title !== null && (
-              <View style={styles.head}>
-                <Txt kind="section" heading style={styles.grow}>
+              <View style={styles.meal}>
+                <Heading
+                  inside
+                  action={
+                    foods.length > 1 && (
+                      <Button
+                        look="plain"
+                        label={none ? 'Pick all' : 'Pick none'}
+                        accessibilityLabel={`${none ? 'Pick all' : 'Pick none'}, ${title}`}
+                        onPress={() => tick(ids, none)}
+                      />
+                    )
+                  }>
                   {title}
-                </Txt>
-                {foods.length > 1 && (
-                  <Button
-                    look="plain"
-                    label={none ? 'All of it' : 'None of it'}
-                    accessibilityLabel={`${none ? 'All of it' : 'None of it'}, ${title}`}
-                    onPress={() => tick(ids, none)}
-                  />
-                )}
+                </Heading>
               </View>
             )}
             {foods.map(({ id, name, portion, quantity, amount, unit, kcal }) => (
@@ -148,25 +152,23 @@ export default function PickFoods() {
                 onChange={(on) => tick([id], on)}
               />
             ))}
-          </View>
+          </Rows>
         );
       })}
-      <Rule />
-      <View style={styles.content}>
-        <Txt kind="section" heading>
-          Meal
-        </Txt>
-        <Choice
-          options={[
-            ...(recipeId === undefined ? [{ value: 'same', label: 'Same as there' }] : []),
-            ...meals.map(({ id, name }) => ({ value: id, label: name })),
-            ...(recipeId === undefined ? [] : [{ value: later.id, label: later.name }]),
-          ]}
-          value={mealId}
-          onChange={setMealId}
-        />
-        <Txt quiet>{showNumber(kcal)} kcal together.</Txt>
-      </View>
+      <Section title="Meal">
+        <Card>
+          <Choice
+            options={[
+              ...(recipeId === undefined ? [{ value: 'same', label: 'Same as there' }] : []),
+              ...meals.map(({ id, name }) => ({ value: id, label: name })),
+              ...(recipeId === undefined ? [] : [{ value: later.id, label: later.name }]),
+            ]}
+            value={mealId}
+            onChange={setMealId}
+          />
+          <Txt quiet>{showNumber(kcal)} kcal together.</Txt>
+        </Card>
+      </Section>
       <PickDay
         open={isPicking}
         onClose={() => setPicking(false)}
@@ -183,9 +185,4 @@ export default function PickFoods() {
   );
 }
 
-const styles = StyleSheet.create({
-  group: { paddingVertical: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  grow: { flex: 1 },
-  content: { gap: 14, paddingTop: 16 },
-});
+const styles = StyleSheet.create({ meal: { minHeight: 56, justifyContent: 'center' } });

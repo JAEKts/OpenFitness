@@ -3,7 +3,7 @@ import { Pressable, type SectionListInstance, StyleSheet, TextInput, type TextIn
 
 import { Icon, IconButton } from '@/components/ui';
 import { spoken } from '@/lib/spoken';
-import { useTheme } from '@/theme';
+import { corner, useTheme } from '@/theme';
 
 type Props = { label: string; value: string; onChange: (text: string) => void; autoFocus?: boolean };
 
@@ -19,6 +19,7 @@ export function SearchBox({ label, value, onChange, autoFocus }: Props) {
       style={[styles.box, { backgroundColor: theme.field, borderColor: theme.edge }]}>
       <Icon name="search" size={20} color={theme.quiet} />
       <TextInput
+        disableFullscreenUI // on its side, a phone would show only this box and the keyboard
         ref={box}
         {...spoken(label, value, '')}
         placeholder={label}
@@ -53,11 +54,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: 48,
-    marginTop: 4,
-    marginBottom: 8,
+    marginVertical: 4,
     paddingLeft: 12,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.button,
   },
-  text: { flex: 1, minWidth: 0, fontSize: 17, minHeight: 46, paddingVertical: 8 },
+  text: { flex: 1, minWidth: 0, fontSize: 16, minHeight: 46, paddingVertical: 8 },
 });

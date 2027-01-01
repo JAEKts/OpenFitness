@@ -2,10 +2,11 @@ import { useRef, useState } from 'react';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { ActionBar } from '@/components/action-bar';
+import { Card } from '@/components/card';
 import { useLeaveGuard } from '@/components/leave-guard';
 import { NumberBox } from '@/components/number-box';
 import { planFits, TrainingDays } from '@/components/training-days';
-import { Button, Choice, Header, Page, Rule, Txt } from '@/components/ui';
+import { big, Button, Choice, Header, Page, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn } from '@/db/body';
 import { getNetCarbs, getWeightUnit } from '@/db/profile';
 import { getTargets, hasOwnTargets, setTargets } from '@/db/targets';
@@ -30,7 +31,7 @@ import { openPage } from '@/lib/open-page';
 import { convertWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { say } from '@/state/toast';
-import { useTheme } from '@/theme';
+import { corner, useTheme } from '@/theme';
 
 const each = (grams: Grams, change: (value: number, macro: Macro) => number): Grams => ({
   protein: change(grams.protein, 'protein'),
@@ -95,40 +96,37 @@ export default function TargetsPage() {
           />
         </ActionBar>
       }>
-      <View style={styles.section}>
-        <View style={styles.energy}>
-          <NumberBox
-            kind="whole"
-            label="Calories a day"
-            value={kcal}
-            onChange={setKcal}
-            size={40}
-            autoFocus={saved === null}
-            style={styles.energyBox}
-          />
-          <Txt aria-hidden kind="section" quiet>
-            kcal a day
-          </Txt>
-        </View>
-        <Txt quiet>
-          {energy === 0
-            ? 'What you want to eat each day. Next, share it out between protein, carbs and fat.'
-            : hasPlan
-              ? 'The average day, from today until you change it.'
-              : 'The same every day, from today until you change it.'}
-        </Txt>
-        <Button
-          look="plain"
-          icon="calculator-outline"
-          label={saved ? 'Work it out again' : 'Work it out for me'}
-          onPress={() => openPage('/setup')}
+      <View style={styles.energy}>
+        <NumberBox
+          kind="whole"
+          label="Calories a day"
+          value={kcal}
+          onChange={setKcal}
+          size={big.number}
+          autoFocus={saved === null}
+          style={styles.energyBox}
         />
+        <Txt aria-hidden quiet>
+          kcal a day
+        </Txt>
       </View>
+      <Txt quiet>
+        {energy === 0
+          ? 'What you want to eat each day. Next, share it out between protein, carbs and fat.'
+          : hasPlan
+            ? 'The average day, from today until you change it.'
+            : 'The same every day, from today until you change it.'}
+      </Txt>
+      <Button
+        look="plain"
+        icon="calculator-outline"
+        label={saved ? 'Work it out again' : 'Work it out for me'}
+        onPress={() => openPage('/setup')}
+      />
 
       {energy > 0 && (
         <>
-          <Rule />
-          <View style={styles.section}>
+          <Card>
             <Choice
               options={[
                 { value: 'grams', label: 'Grams' },
@@ -202,8 +200,7 @@ export default function TargetsPage() {
                 , 30% from fat, and the rest from carbs. Change what you like.
               </Txt>
             )}
-          </View>
-          <Rule />
+          </Card>
           <TrainingDays
             targets={{ kcal: energy, ...each(grams, tenths) }}
             carbsName={carbsName.toLowerCase()}
@@ -212,21 +209,18 @@ export default function TargetsPage() {
             plan={plan}
             onChange={setPlan}
           />
-          <Rule />
-          <View style={styles.section}>
-            <Txt quiet>
-              {net
-                ? 'Carbs are net carbs here, without fiber. You can change that in Settings, Food.'
-                : 'Carbs include fiber. For net carbs, go to Settings, Food.'}
-            </Txt>
-          </View>
+          <Txt kind="small" quiet>
+            {net
+              ? 'Carbs are net carbs here, without fiber. You can change that in Settings, Food.'
+              : 'Carbs include fiber. For net carbs, go to Settings, Food.'}
+          </Txt>
         </>
       )}
 
       <View style={styles.actions}>
         {saved && (
           <Button
-            look="outlined"
+            look="tonal"
             label="Stop using targets"
             onPress={() => {
               const source = save(({ db }) => {
@@ -246,14 +240,13 @@ export default function TargetsPage() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 14, paddingVertical: 18 },
-  energy: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  energy: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   energyBox: { flex: 1, minHeight: 72 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  plate: { width: 8, height: 34, borderRadius: 3, marginRight: 4 },
+  plate: { width: 8, height: 32, borderRadius: corner.mark, marginRight: 4 },
   grow: { flex: 1 },
-  box: { width: 92 },
-  unit: { minWidth: 20 },
+  box: { width: 88 },
+  unit: { minWidth: 16 },
   other: { minWidth: 56, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  actions: { gap: 12, paddingTop: 6 },
+  actions: { paddingTop: 8 },
 });

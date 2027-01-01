@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Rows } from '@/components/card';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, LinkRow, Page } from '@/components/ui';
 import { Weekdays } from '@/components/weekdays';
 import { getRepeats, goOnRepeating, setWeekdays, stopRepeat } from '@/db/repeats';
 import { amountText } from '@/lib/portions';
@@ -32,21 +33,22 @@ export default function Repeats() {
   return (
     <Page header={<Header back title="Foods that repeat" />}>
       {repeats.length === 0 && (
-        <Txt quiet>
-          Nothing repeats yet. Open a food you log and pick the days under Repeat, such as every day for a vitamin. It’s
-          in your diary by itself from then on.
-        </Txt>
+        <Empty
+          art="mug"
+          title="Nothing repeats yet"
+          text="Open a food you log and pick the days under Repeat, such as every day for your coffee. It’s in your diary by itself from then on."
+        />
       )}
-      {repeats.map(({ id, name, portion, quantity, amount, unit, meal, weekdays }, i) => (
-        <View key={id}>
-          {i > 0 && <Rule />}
+      <Rows>
+        {repeats.map(({ id, name, portion, quantity, amount, unit, meal, weekdays }) => (
           <LinkRow
+            key={id}
             label={name}
             detail={`${amountText(portion, quantity, amount, unit)}, ${meal}\n${weekdaysText(weekdays, weekStart)}`}
             onPress={() => setOpen(id)}
           />
-        </View>
-      ))}
+        ))}
+      </Rows>
       <Sheet
         open={chosen !== undefined}
         onClose={close}
@@ -57,7 +59,7 @@ export default function Repeats() {
           onChange={(weekdays) => last && weekdays.length > 0 && save(({ db }) => setWeekdays(db, last.id, weekdays))}
         />
         <Button
-          look="outlined"
+          look="tonal"
           icon="trash-outline"
           label="Stop repeating it"
           onPress={() => last && stop(last.id, last.name)}

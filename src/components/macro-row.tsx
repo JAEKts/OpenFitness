@@ -1,10 +1,10 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Big, Txt } from '@/components/ui';
 import type { Totals } from '@/db/diary';
 import { eaten, leftOf, type Words } from '@/lib/left';
 import { type Grams, macroColour, macroName, macros } from '@/lib/macros';
-import { gutter, mostBigZoom, useTheme } from '@/theme';
+import { mostBigZoom, usePageWidth, useTheme, useZoom } from '@/theme';
 
 type Props = {
   totals: Totals;
@@ -23,8 +23,8 @@ export function MacroRow({ totals, targets, net }: Props) {
   const big = targets ? 18 : 22;
 
   // On a narrow phone or with large text, one that doesn't fit makes all three smaller, so they stay alike.
-  const { width, fontScale } = useWindowDimensions();
-  const room = (Math.min(width, 600) - 2 * gutter - 2 * between) / 3;
+  const fontScale = useZoom();
+  const room = (usePageWidth() - 2 * between) / 3;
   const nameSize = Math.min(16, (room - 18) / fontScale / Math.max(...all.map(({ name }) => name.length / 2)));
   const widths = all.map(
     ({ grams }) =>

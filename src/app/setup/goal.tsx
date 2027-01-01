@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Rows } from '@/components/card';
+import { Section } from '@/components/section';
 import { SetupPage } from '@/components/setup-page';
-import { CheckRow, Txt } from '@/components/ui';
+import { CheckRow } from '@/components/ui';
 import { getWeighIn, lastWeighIn } from '@/db/body';
 import { getGoal } from '@/db/goals';
 import { getAbout, getWeightUnit } from '@/db/profile';
@@ -48,40 +50,41 @@ export default function YourGoal() {
         onPress: () => openPage({ pathname: '/setup/result', params: { rate: String(rate) } }),
       }}>
       <View accessibilityRole="radiogroup">
-        {kinds.map((option) => {
-          const closed = option.kind === 'lose' && tooLight;
-          return (
-            <CheckRow
-              key={option.kind}
-              oneOf
-              label={option.label}
-              detail={closed ? 'Not offered, because your weight is already low for your height' : option.detail}
-              checked={option.kind === kind}
-              disabled={closed}
-              onChange={() => option.kind !== kind && setRate(rates[option.kind][0])}
-            />
-          );
-        })}
+        <Rows>
+          {kinds.map((option) => {
+            const closed = option.kind === 'lose' && tooLight;
+            return (
+              <CheckRow
+                key={option.kind}
+                oneOf
+                label={option.label}
+                detail={closed ? 'Not offered, because your weight is already low for your height' : option.detail}
+                checked={option.kind === kind}
+                disabled={closed}
+                onChange={() => option.kind !== kind && setRate(rates[option.kind][0])}
+              />
+            );
+          })}
+        </Rows>
       </View>
       {kind !== null && kind !== 'maintain' && weightKg !== null && (
-        <View accessibilityRole="radiogroup">
-          <Txt kind="section" heading style={styles.question}>
-            How fast?
-          </Txt>
-          {rates[kind].map((speed, i) => (
-            <CheckRow
-              key={speed}
-              oneOf
-              label={`About ${showWeight((weightKg * Math.abs(speed)) / 100, 'kg', unit)} a week`}
-              detail={speeds[kind][i]}
-              checked={speed === rate}
-              onChange={() => setRate(speed)}
-            />
-          ))}
-        </View>
+        <Section title="How fast?">
+          <View accessibilityRole="radiogroup">
+            <Rows>
+              {rates[kind].map((speed, i) => (
+                <CheckRow
+                  key={speed}
+                  oneOf
+                  label={`About ${showWeight((weightKg * Math.abs(speed)) / 100, 'kg', unit)} a week`}
+                  detail={speeds[kind][i]}
+                  checked={speed === rate}
+                  onChange={() => setRate(speed)}
+                />
+              ))}
+            </Rows>
+          </View>
+        </Section>
       )}
     </SetupPage>
   );
 }
-
-const styles = StyleSheet.create({ question: { paddingBottom: 6 } });

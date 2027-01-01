@@ -1,10 +1,13 @@
 import { useIsFocused } from 'expo-router';
 import { type ReactNode, useDeferredValue, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
+import { ListRow } from '@/components/card';
 import { FoodRow } from '@/components/food-row';
 import { SearchBox, useTopOfList } from '@/components/search-box';
-import { Button, Icon, Page, Rule, Txt } from '@/components/ui';
+import { TapShape } from '@/components/tap';
+import { Empty } from '@/components/art';
+import { Button, Icon, Page, SmallHeading, Txt } from '@/components/ui';
 import { findFoods } from '@/db/food-search';
 import { favoriteFoods, foodCount, type FoodResult, recentFoods, searchOwnFoods } from '@/db/foods';
 import { canGoIn } from '@/db/recipes';
@@ -17,7 +20,7 @@ import { useLogFood } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
 import { useKeepOnline, useKeepProduct, useOnlineSearch, useProductSearch } from '@/state/products';
 import { say } from '@/state/toast';
-import { gutter, useTheme } from '@/theme';
+import { corner, gutter, useTheme } from '@/theme';
 
 type Section = {
   key: 'favorites' | 'recent' | 'own' | 'foods' | 'kinds' | 'products' | 'online';
@@ -170,13 +173,12 @@ export function FoodPage({ header, recipe, typing, children }: Props) {
   }
   const typeIn = () => openPage({ pathname: '/food-form', params: { ...(search && { name: search }), ...into } });
 
-  let empty = search
-    ? `Nothing matches “${search}”. You can type in its label, and it’s here from then on.`
-    : `Search ${showNumber(count)} foods, or scan a barcode. What you log will show up here.`;
-  if (count === 0) {
-    empty =
-      'The food list isn’t built yet. On your computer, run “npm run foods” in the project folder, then reload the app.';
-  }
+  const missing =
+    count === 0
+      ? 'The food list isn’t built yet. On your computer, run “npm run foods” in the project folder, then reload the app.'
+      : search !== ''
+        ? `Nothing matches “${search}”. You can type in its label, and it’s here from then on.`
+        : null;
 
   return (
     <Page
@@ -188,13 +190,14 @@ export function FoodPage({ header, recipe, typing, children }: Props) {
             <View style={styles.grow}>
               <SearchBox label="Search foods" value={text} onChange={setText} autoFocus={typing} />
             </View>
-            <Pressable
+            <TapShape
               accessibilityRole="button"
               accessibilityLabel="Scan a barcode"
               onPress={() => openPage({ pathname: '/scan', params: into })}
-              style={({ pressed }) => [styles.scan, { backgroundColor: theme.ink }, pressed && styles.pressed]}>
-              <Icon name="barcode-outline" size={28} color={theme.ground} />
-            </Pressable>
+              shape={[styles.scan, { backgroundColor: theme.tone, borderColor: theme.cardEdge }]}
+              style={styles.inScan}>
+              <Icon name="barcode-outline" size={28} color={theme.ink} />
+            </TapShape>
           </View>
         </>
       }>
@@ -202,21 +205,22 @@ export function FoodPage({ header, recipe, typing, children }: Props) {
         ref={list}
         sections={sections}
         keyExtractor={(food) => food.id}
-        renderItem={({ item, section }) =>
+        renderItem={({ item, index, section }) =>
           isRow(item) ? (
-            <FoodRow
-              food={item}
-              // USDA's plain foods are all for 100 g, which their heading says already.
-              showPer={section.key !== 'foods' && section.key !== 'kinds'}
-              // The other headings name one source. Yours can be from any of them.
-              showSource={search !== '' && section.key === 'own'}
-              onPress={() => pick(item)}
-              // One tap logs what you had last time. In a recipe, that isn't how much goes in.
-              onAdd={recipe === undefined && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
-            />
+            <ListRow index={index} count={section.data.length}>
+              <FoodRow
+                food={item}
+                // USDA's plain foods are all for 100 g, which their heading says already.
+                showPer={section.key !== 'foods' && section.key !== 'kinds'}
+                // The other headings name one source. Yours can be from any of them.
+                showSource={search !== '' && section.key === 'own'}
+                onPress={() => pick(item)}
+                // One tap logs what you had last time. In a recipe, that isn't how much goes in.
+                onAdd={recipe === undefined && item.usual ? () => logFood(item, item.usual!, mealId) : undefined}
+              />
+            </ListRow>
           ) : null
         }
-        ItemSeparatorComponent={Rule}
         // Stays in view, so it's always clear where a food is from.
         stickySectionHeadersEnabled={search !== ''}
         keyboardShouldPersistTaps="handled"
@@ -239,9 +243,7 @@ export function FoodPage({ header, recipe, typing, children }: Props) {
                 { backgroundColor: theme.ground },
                 recipe === undefined && ['favorites', 'recent', 'own'].includes(section.key) && styles.besideButton,
               ]}>
-              <Txt kind="small" heading={section.title !== ''} style={styles.source}>
-                {section.title}
-              </Txt>
+              <SmallHeading style={styles.source}>{section.title}</SmallHeading>
               <Txt aria-hidden kind="small" quiet>
                 {section.unit}
               </Txt>
@@ -280,9 +282,16 @@ export function FoodPage({ header, recipe, typing, children }: Props) {
               <Txt quiet>Searching Open Food Facts…</Txt>
             ) : (
               <>
-                {isEmpty && <Txt quiet>{empty}</Txt>}
-                {isEmpty && search === '' && recipe === undefined && (
-                  <Button look="outlined" label="Import from Cronometer" onPress={() => openPage('/import-food')} />
+                {isEmpty && missing && <Txt quiet>{missing}</Txt>}
+                {isEmpty && !missing && (
+                  <Empty
+                    art="bowl"
+                    title="What did you have?"
+                    text={`Search ${showNumber(count)} foods, or scan a barcode. What you log will show up here.`}>
+                    {recipe === undefined && (
+                      <Button look="tonal" label="Import from Cronometer" onPress={() => openPage('/import-food')} />
+                    )}
+                  </Empty>
                 )}
                 {answer !== null && answer.status !== 'found' && (
                   <>
@@ -313,24 +322,18 @@ export function FoodPage({ header, recipe, typing, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  scan: {
-    width: 48,
-    height: 48,
-    marginTop: 4,
-    marginBottom: 8,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  scan: { borderRadius: corner.button, borderWidth: 1 },
+  inScan: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   // Room to scroll the last food clear of the line that says what was just added.
-  list: { paddingHorizontal: gutter, paddingBottom: 96 },
-  heading: { flexDirection: 'row', paddingTop: 12, paddingBottom: 6 },
-  source: { flex: 1, fontWeight: '700' },
-  // Keeps the heading above the numbers, which have a plus or a pencil next to them.
-  besideButton: { paddingRight: 48 },
-  end: { paddingVertical: 10 },
-  footer: { paddingTop: 12, gap: 8 },
+  list: { paddingHorizontal: gutter, paddingTop: 4, paddingBottom: 96 },
+  // The unit is right above the numbers.
+  // The padding is around both, since Android lines them up without looking at the padding of each.
+  heading: { flexDirection: 'row', alignItems: 'baseline', paddingRight: gutter, paddingTop: 16, paddingBottom: 8 },
+  source: { flex: 1, paddingTop: 0, paddingBottom: 0 },
+  // Those have a plus next to them.
+  besideButton: { paddingRight: 52 },
+  end: { paddingVertical: 8 },
+  footer: { paddingTop: 16, gap: 8 },
   grow: { flex: 1 },
-  pressed: { opacity: 0.6 },
 });

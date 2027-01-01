@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { healthConnect } from '../../../modules/health-connect';
+import { Rows } from '@/components/card';
 import { Section } from '@/components/section';
-import { CheckRow, Header, LinkRow, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Header, LinkRow, Notices, Page, SwitchRow, Txt } from '@/components/ui';
 import { allShares, type Share, shares, sharesOf } from '@/lib/health-shares';
 import { useHealthShares } from '@/state/health';
 import { useSettings } from '@/state/settings';
@@ -54,36 +55,47 @@ export default function HealthSettings() {
       ) : (
         <>
           <Section title="What other apps can get">
-            {allShares.map((share) => (
-              <CheckRow
-                key={share}
-                label={shares[share].label}
-                detail={busy?.share === share && busy.done > 0 ? `${Math.round(busy.done * 100)}% shared` : undefined}
-                checked={chosen.includes(share) || busy?.share === share}
-                disabled={busy !== null}
-                onChange={(on) => change(share, on)}
-              />
-            ))}
-            <Txt quiet>Also from before today. Turning one off takes it all out again.</Txt>
+            <Rows>
+              {allShares.map((share) => (
+                <SwitchRow
+                  key={share}
+                  label={shares[share].label}
+                  detail={busy?.share === share && busy.done > 0 ? `${Math.round(busy.done * 100)}% shared` : undefined}
+                  checked={chosen.includes(share) || busy?.share === share}
+                  disabled={busy !== null}
+                  onChange={(on) => change(share, on)}
+                />
+              ))}
+            </Rows>
+            <Txt kind="small" quiet>
+              Also from before today. Turning one off takes it all out again.
+            </Txt>
           </Section>
-          <Rule />
           <Section title="What this app takes over">
-            <CheckRow
-              label="Weight and body fat"
-              detail="From another app, such as a smart scale’s, on days without your own"
-              checked={healthTakes}
-              onChange={changeTaking}
-            />
+            <Rows>
+              <SwitchRow
+                label="Weight and body fat"
+                detail="From another app, such as a smart scale’s, on days without your own"
+                checked={healthTakes}
+                onChange={changeTaking}
+              />
+            </Rows>
           </Section>
           <Notices>{problem !== null && <Txt style={{ color: theme.problem }}>{problem}</Txt>}</Notices>
-          <Rule />
-          <LinkRow
-            label="Open Health Connect"
-            detail="What’s in it, and which apps can see it"
-            onPress={() => healthConnect?.openSettings()}
-          />
+          <View style={styles.more}>
+            <Rows>
+              <LinkRow
+                leaves
+                label="Open Health Connect"
+                detail="What’s in it, and which apps can see it"
+                onPress={() => healthConnect?.openSettings()}
+              />
+            </Rows>
+          </View>
         </>
       )}
     </Page>
   );
 }
+
+const styles = StyleSheet.create({ more: { paddingTop: 16 } });

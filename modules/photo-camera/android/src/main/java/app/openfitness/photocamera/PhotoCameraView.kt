@@ -125,6 +125,7 @@ class PhotoCameraView(context: Context, appContext: AppContext) : ExpoView(conte
   /** Takes a picture, and hands over the address of the file it's in. Whoever asked for it deletes that. */
   fun take(promise: Promise) {
     val capture = capture ?: return promise.reject(CodedException("The camera isn't on."))
+    picture.display?.let { capture.targetRotation = it.rotation } // the phone can have turned since it was opened
     val file = File.createTempFile("photo-", ".jpg", context.cacheDir)
     capture.takePicture(
       ImageCapture.OutputFileOptions.Builder(file).build(),

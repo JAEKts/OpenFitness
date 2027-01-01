@@ -1,6 +1,9 @@
+import { StyleSheet, View } from 'react-native';
+
 import { homeWidget } from '../../../modules/home-widget';
+import { Rows } from '@/components/card';
 import { PartsList } from '@/components/parts-list';
-import { Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Header, LinkRow, Page, Txt } from '@/components/ui';
 import { allNutrients } from '@/db/nutrients';
 import { changeSettings } from '@/db/settings';
 import { openPage } from '@/lib/open-page';
@@ -32,28 +35,27 @@ export default function TodaySettings() {
         detail={{ nutrients: 'The ones you pick below' }}
         onChange={(parts) => save(({ db }) => changeSettings(db, { todayParts: todayParts.toSetting(parts) }))}
       />
-      <Rule />
-      <LinkRow
-        label="Nutrients"
-        detail={nutrients.length === 0 ? 'Only calories and macros' : nutrients.join(', ')}
-        onPress={() => openPage('/settings/on-today')}
-      />
-      {shown.includes('water') && (
-        <>
-          <Rule />
-          <LinkRow label="Water" detail="Your goal, and how much a glass is" onPress={() => openPage('/water')} />
-        </>
-      )}
-      {homeWidget?.canPin() && (
-        <>
-          <Rule />
+      <View style={styles.more}>
+        <Rows>
           <LinkRow
-            label="Put it on your home screen"
-            detail="A widget with what’s left of today"
-            onPress={() => homeWidget?.pin()}
+            label="Nutrients"
+            detail={nutrients.length === 0 ? 'Only calories and macros' : nutrients.join(', ')}
+            onPress={() => openPage('/settings/on-today')}
           />
-        </>
-      )}
+          {shown.includes('water') && (
+            <LinkRow label="Water" detail="Your goal, and how much a glass is" onPress={() => openPage('/water')} />
+          )}
+          {homeWidget?.canPin() && (
+            <LinkRow
+              label="Put it on your home screen"
+              detail="A widget with what’s left of today"
+              onPress={() => homeWidget?.pin()}
+            />
+          )}
+        </Rows>
+      </View>
     </Page>
   );
 }
+
+const styles = StyleSheet.create({ more: { paddingTop: 16 } });

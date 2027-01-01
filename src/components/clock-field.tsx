@@ -45,10 +45,10 @@ export function ClockField({ label, spoken, value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  field: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  field: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 56 },
   // With large letters or on a narrow phone, the box goes below its name, together with AM and PM.
-  stacked: { alignItems: 'flex-start', gap: 6 },
-  time: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  box: { width: 104 },
+  stacked: { alignItems: 'flex-start', gap: 4, paddingVertical: 8 },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  box: { width: 96 },
   wideBox: { width: 128 },
 });

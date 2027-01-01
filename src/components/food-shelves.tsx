@@ -1,6 +1,5 @@
-import { Fragment } from 'react';
-
-import { type IconName, LinkRow, Rule } from '@/components/ui';
+import { Rows } from '@/components/card';
+import { type IconName, LinkRow } from '@/components/ui';
 import { favoriteFoods, ownFoods } from '@/db/foods';
 import { getRepeats } from '@/db/repeats';
 import { openPage } from '@/lib/open-page';
@@ -51,20 +50,18 @@ export function FoodShelves() {
     },
   ];
   return (
-    <>
+    <Rows>
       {shelves.map(({ icon, label, count, empty, open }) => (
-        <Fragment key={label}>
-          <LinkRow
-            icon={icon}
-            label={label}
-            detail={count === 0 ? empty : undefined}
-            value={count === 0 ? undefined : String(count)}
-            onPress={open}
-          />
-          <Rule />
-        </Fragment>
+        <LinkRow
+          key={label}
+          icon={icon}
+          label={label}
+          detail={count === 0 ? empty : undefined}
+          value={count === 0 ? undefined : String(count)}
+          onPress={open}
+        />
       ))}
       <LinkRow icon="leaf-outline" label="High in a nutrient" onPress={() => openPage('/rich')} />
-    </>
+    </Rows>
   );
 }

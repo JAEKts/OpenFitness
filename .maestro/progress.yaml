@@ -84,7 +84,7 @@ appId: io.github.jaekts.openfitness
     text: Let it count
     index: 0
 - tapOn:
-    text: Open this day
+    text: .*Around then you usually had.*
     index: 0
 - assertVisible: Go to today
 - tapOn: Go to today

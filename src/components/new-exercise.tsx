@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
 
 import { Sheet } from '@/components/sheet';
-import { Button, Choice, Txt } from '@/components/ui';
+import { Button, Choice, Heading } from '@/components/ui';
 import { createExercise } from '@/db/exercises';
 import { musclesIn } from '@/lib/muscles';
 import { type Tracking, trackingLabel } from '@/lib/tracking';
@@ -31,22 +30,16 @@ export function NewExercise({
 
   return (
     <Sheet open={name !== null} onClose={onClose} title={name ?? ''}>
-      <Txt kind="section" heading>
-        Muscle group
-      </Txt>
+      <Heading inside>Muscle group</Heading>
       <Choice
         options={(Object.keys(musclesIn) as MuscleGroup[]).map((name) => ({ value: name, label: name }))}
         value={group}
         onChange={(name) => setGroup(name === group ? '' : name)}
       />
-      <Txt kind="section" heading style={styles.question}>
-        What do you log for it?
-      </Txt>
+      <Heading inside>What do you log for it?</Heading>
       {(Object.keys(trackingLabel) as Tracking[]).map((tracking) => (
-        <Button key={tracking} look="outlined" label={trackingLabel[tracking]} onPress={() => create(tracking)} />
+        <Button key={tracking} look="tonal" label={trackingLabel[tracking]} onPress={() => create(tracking)} />
       ))}
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({ question: { paddingTop: 12 } });

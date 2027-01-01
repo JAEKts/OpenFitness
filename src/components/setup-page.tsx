@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Barbell } from '@/components/barbell';
 import { Button, Header, Page, Txt } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { between, useIsLow, useTheme } from '@/theme';
 
 const steps = [1, 2, 3, 4];
 
@@ -27,30 +27,38 @@ type Props = {
 /** One page of the setup. With every step, another plate fills up on each end of the bar at the top. */
 export function SetupPage({ step, title, back = true, children, next, others }: Props) {
   const theme = useTheme();
+  const isLow = useIsLow();
   return (
     <Page
       header={
         <>
           <Header back={back} title={title} />
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={`Step ${step} of ${steps.length}`}
-            style={styles.bar}>
-            <Barbell
-              plates={steps.map((number) => ({
-                key: String(number),
-                colour: theme.ink,
-                filled: number <= step ? 1 : 0,
-              }))}
-              width={168}
-            />
-          </View>
+          {/* The last page has a barbell of its own. */}
+          {step < steps.length && (
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={`Step ${step} of ${steps.length}`}
+              style={styles.bar}>
+              <Barbell
+                plates={steps.map((number) => ({
+                  key: String(number),
+                  colour: theme.ink,
+                  filled: number <= step ? 1 : 0,
+                }))}
+                width={isLow ? 96 : 168}
+              />
+            </View>
+          )}
         </>
       }>
       <View style={styles.content}>
         {children}
-        {next && <Button label={next.label ?? 'Next'} disabled={next.disabled} onPress={next.onPress} />}
+        {next && (
+          <View style={styles.next}>
+            <Button label={next.label ?? 'Next'} disabled={next.disabled} onPress={next.onPress} />
+          </View>
+        )}
         {next?.disabled && next.missing && <Txt quiet>Still to fill in: {next.missing}.</Txt>}
         {others}
       </View>
@@ -62,17 +70,16 @@ export function SetupPage({ step, title, back = true, children, next, others }: 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={styles.field}>
-      <Txt kind="section" style={styles.label}>
-        {label}
-      </Txt>
+      <Txt style={styles.label}>{label}</Txt>
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingVertical: 3, marginBottom: 6 },
-  content: { gap: 18, paddingTop: 8 },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  bar: { paddingBottom: 8 },
+  content: { gap: between },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 4 },
   label: { flexGrow: 1, flexShrink: 1 },
+  next: { paddingTop: 8 },
 });

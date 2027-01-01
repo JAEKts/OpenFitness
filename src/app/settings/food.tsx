@@ -1,5 +1,6 @@
+import { Card, Rows } from '@/components/card';
 import { Section } from '@/components/section';
-import { CheckRow, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Choice, Header, LinkRow, Page, SwitchRow, Txt } from '@/components/ui';
 import { getMeals } from '@/db/meals';
 import { getNetCarbs, getOnlineLookup, setNetCarbs, setOnlineLookup } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
@@ -21,36 +22,39 @@ export default function FoodSettings() {
 
   return (
     <Page header={<Header back title="Food" />}>
-      <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => openPage('/meals')} />
-      <Rule />
-      <Section title="Carbs">
-        <Choice
-          options={[
-            { value: 'all', label: 'All carbs' },
-            { value: 'net', label: 'Net carbs' },
-          ]}
-          value={net ? 'net' : 'all'}
-          onChange={(next) => save(({ db }) => setNetCarbs(db, next === 'net'))}
-        />
-        <Txt quiet>Net carbs leave out fiber. Your target stays the same number.</Txt>
-      </Section>
-      <Rule />
-      <Section title="When you ate">
-        <CheckRow
-          label="Show a time for each food"
+      <Rows>
+        <LinkRow label="Meals" detail={meals.map(({ name }) => name).join(', ')} onPress={() => openPage('/meals')} />
+        <SwitchRow
+          label="Show when you ate each food"
           detail="Filled in as you log"
           checked={eatenTimes}
           onChange={(on) => save(({ db }) => changeSettings(db, { eatenTimes: on }))}
         />
+      </Rows>
+      <Section title="Carbs">
+        <Card>
+          <Choice
+            options={[
+              { value: 'all', label: 'All carbs' },
+              { value: 'net', label: 'Net carbs' },
+            ]}
+            value={net ? 'net' : 'all'}
+            onChange={(next) => save(({ db }) => setNetCarbs(db, next === 'net'))}
+          />
+          <Txt kind="small" quiet>
+            Net carbs leave out fiber. Your target stays the same number.
+          </Txt>
+        </Card>
       </Section>
-      <Rule />
       <Section title="Food that isn’t in the app’s lists">
-        <CheckRow
-          label="Look it up online"
-          detail="Open Food Facts then sees the barcode or the words you typed, and your internet address"
-          checked={online}
-          onChange={(on) => save(({ db }) => setOnlineLookup(db, on))}
-        />
+        <Rows>
+          <SwitchRow
+            label="Look it up online"
+            detail="Open Food Facts then sees the barcode or the words you typed, and your internet address"
+            checked={online}
+            onChange={(on) => save(({ db }) => setOnlineLookup(db, on))}
+          />
+        </Rows>
       </Section>
     </Page>
   );

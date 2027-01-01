@@ -1,6 +1,5 @@
-import { StyleSheet, View } from 'react-native';
-
-import { Header, Page, Rule, Txt } from '@/components/ui';
+import { Card } from '@/components/card';
+import { Header, Heading, Page, Txt } from '@/components/ui';
 import { shortDate } from '@/lib/dates';
 import { versions } from '@/lib/whats-new';
 
@@ -8,28 +7,22 @@ import { versions } from '@/lib/whats-new';
 export default function WhatsNew() {
   return (
     <Page header={<Header back title="What’s new" />}>
-      {versions.map(({ name, day, changes }, i) => (
-        <View key={name}>
-          {i > 0 && <Rule />}
-          <View style={styles.version}>
-            <View style={styles.head}>
-              <Txt kind="section" heading style={styles.grow}>
-                {name}
+      {versions.map(({ name, day, changes }) => (
+        <Card key={name}>
+          <Heading
+            inside
+            action={
+              <Txt kind="small" quiet>
+                {shortDate(day)}
               </Txt>
-              <Txt quiet>{shortDate(day)}</Txt>
-            </View>
-            {changes.map((change) => (
-              <Txt key={change}>{change}</Txt>
-            ))}
-          </View>
-        </View>
+            }>
+            {name}
+          </Heading>
+          {changes.map((change) => (
+            <Txt key={change}>{change}</Txt>
+          ))}
+        </Card>
       ))}
     </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  version: { gap: 8, paddingVertical: 18 },
-  head: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
-  grow: { flex: 1 },
-});

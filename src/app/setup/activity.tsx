@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { NumberBox } from '@/components/number-box';
+import { Section } from '@/components/section';
 import { Field, SetupPage } from '@/components/setup-page';
 import { CheckRow, Txt } from '@/components/ui';
 import { getAbout, saveActivity } from '@/db/profile';
@@ -32,38 +34,41 @@ export default function YourDays() {
           openPage('/setup/goal');
         },
       }}>
-      <View accessibilityRole="radiogroup">
-        <Txt kind="section" heading style={styles.question}>
-          How much do you walk on a normal day?
-        </Txt>
-        <Txt quiet style={styles.question}>
-          All of it counts: at work, errands, the dog. Leave out your workouts.
-        </Txt>
-        {walkKinds.map(({ minutes, name, example }) => (
-          <CheckRow
-            key={minutes}
-            oneOf
-            label={name}
-            detail={example}
-            checked={minutes === walkMinutes}
-            onChange={() => setWalkMinutes(minutes)}
-          />
-        ))}
-      </View>
-      <View>
-        <Field label="Workouts a week">
-          <NumberBox
-            kind="whole"
-            label="How many workouts a week"
-            value={workouts}
-            onChange={setWorkouts}
-            style={styles.box}
-          />
-        </Field>
-        <Txt quiet>Lifting and cardio, about an hour each.</Txt>
-      </View>
+      <Section title="How much do you walk on a normal day?">
+        <Txt quiet>All of it counts: at work, errands, the dog. Leave out your workouts.</Txt>
+        <View accessibilityRole="radiogroup">
+          <Rows>
+            {walkKinds.map(({ minutes, name, example }) => (
+              <CheckRow
+                key={minutes}
+                oneOf
+                label={name}
+                detail={example}
+                checked={minutes === walkMinutes}
+                onChange={() => setWalkMinutes(minutes)}
+              />
+            ))}
+          </Rows>
+        </View>
+      </Section>
+      <Section title="How often do you work out?">
+        <Card>
+          <Field label="Workouts a week">
+            <NumberBox
+              kind="whole"
+              label="How many workouts a week"
+              value={workouts}
+              onChange={setWorkouts}
+              style={styles.box}
+            />
+          </Field>
+          <Txt kind="small" quiet>
+            Lifting and cardio, about an hour each.
+          </Txt>
+        </Card>
+      </Section>
     </SetupPage>
   );
 }
 
-const styles = StyleSheet.create({ question: { paddingBottom: 6 }, box: { width: 72 } });
+const styles = StyleSheet.create({ box: { width: 72 } });

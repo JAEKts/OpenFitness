@@ -7,6 +7,7 @@ import { createTemplate, goesBeyondTemplate, updateTemplate } from '../src/db/te
 import { finishWorkout, startWorkout } from '../src/db/workouts.ts';
 import { fillIn, hintsFor } from '../src/lib/hints.ts';
 import { nextSet, restAfter, showRest, stepRest, upNow } from '../src/lib/rest.ts';
+import { unbroken } from '../src/lib/text.ts';
 import type { SetType } from '../src/lib/tracking.ts';
 import { unitsFor } from '../src/lib/units.ts';
 import { freshPhone } from './helpers.ts';
@@ -39,9 +40,17 @@ test('a rest says what comes after it', () => {
     { ...squat, sets: [set('s1', 225, 5), set('s2', null, null)] },
   ];
   const after = (id: string) => restAfter(plan, id, 120, units);
-  assert.deepEqual(after('w'), { seconds: 120, title: 'Set 1, 95 lb × 12', text: 'Bench Press (Barbell)' });
-  assert.deepEqual(after('b2'), { seconds: 120, title: 'Set 1, 225 lb × 5', text: 'Squat (Barbell)' });
-  assert.deepEqual(after('s1'), { seconds: 180, title: 'Set 2, 225 lb × 5', text: 'Squat (Barbell)' }, 'its own');
+  assert.deepEqual(after('w'), {
+    seconds: 120,
+    title: `Set 1, ${unbroken('95 lb × 12')}`,
+    text: 'Bench Press (Barbell)',
+  });
+  assert.deepEqual(after('b2'), { seconds: 120, title: `Set 1, ${unbroken('225 lb × 5')}`, text: 'Squat (Barbell)' });
+  assert.deepEqual(
+    after('s1'),
+    { seconds: 180, title: `Set 2, ${unbroken('225 lb × 5')}`, text: 'Squat (Barbell)' },
+    'its own',
+  );
   assert.equal(after('gone'), null);
 });
 
@@ -49,8 +58,12 @@ test('a rest says last time’s numbers when the next set is still empty', () =>
   const lastTime = [set('x', 100, 6), set('y', 90, 8)];
   const sets = [set('b1', 95, 12), set('b2', null, null), set('b3', null, null)];
   const plan = [{ ...bench, sets: fillIn(sets, lastTime, 'lb') }];
-  assert.equal(restAfter(plan, 'b1', 120, units)?.title, 'Set 2, 90 lb × 8');
-  assert.equal(restAfter(plan, 'b2', 120, units)?.title, 'Set 3, 90 lb × 8', 'last time had only two sets');
+  assert.equal(restAfter(plan, 'b1', 120, units)?.title, `Set 2, ${unbroken('90 lb × 8')}`);
+  assert.equal(
+    restAfter(plan, 'b2', 120, units)?.title,
+    `Set 3, ${unbroken('90 lb × 8')}`,
+    'last time had only two sets',
+  );
   assert.deepEqual(
     hintsFor(sets, [], 'lb').map((hint) => hint && [hint.weight, hint.reps]),
     [null, [95, 12], [95, 12]],
@@ -65,11 +78,15 @@ test('no rest when the timer is off, before a drop set, and after the last set',
     { ...bench, rest, sets: [set('b1', 95, 12, 'normal', b1Done), set('d', 65, 10, 'drop'), set('b2', 95, 8)] },
   ];
   assert.equal(restAfter(plan(null), 'b1', 120, units), null, 'a drop set follows straight away');
-  assert.equal(restAfter(plan(null), 'd', 120, units)?.title, 'Set 3, 95 lb × 8');
+  assert.equal(restAfter(plan(null), 'd', 120, units)?.title, `Set 3, ${unbroken('95 lb × 8')}`);
   assert.equal(restAfter(plan(null), 'd', 0, units), null, 'off everywhere');
   assert.equal(restAfter(plan(0), 'd', 120, units), null, 'off for this exercise');
   assert.equal(restAfter(plan(90), 'd', 0, units)?.seconds, 90, 'on for this exercise');
-  assert.equal(restAfter(plan(null), 'b2', 120, units)?.title, 'Set 1, 95 lb × 12', 'something was skipped');
+  assert.equal(
+    restAfter(plan(null), 'b2', 120, units)?.title,
+    `Set 1, ${unbroken('95 lb × 12')}`,
+    'something was skipped',
+  );
   const last = [{ ...bench, sets: [set('b1', 95, 12, 'normal', true), set('b2', 95, 8)] }];
   assert.equal(restAfter(last, 'b2', 120, units), null, 'the workout is over');
 });
@@ -86,14 +103,18 @@ test('in a superset, the rest comes after a set of each', () => {
   };
   const after = (id: string, done: string[], extra?: number) => restAfter(plan(done, extra), id, 120, units);
   assert.equal(after('a1', []), null, 'straight on to the other exercise');
-  assert.deepEqual(after('b1', ['a1']), { seconds: 90, title: 'Set 2, 50 lb × 10', text: 'Bench Press (Barbell)' });
+  assert.deepEqual(after('b1', ['a1']), {
+    seconds: 90,
+    title: `Set 2, ${unbroken('50 lb × 10')}`,
+    text: 'Bench Press (Barbell)',
+  });
   assert.equal(after('b1', []), null, 'the other way round works too');
   assert.equal(after('a1', ['b1'])?.seconds, 90);
   assert.equal(after('a2', ['a1', 'b1']), null);
   assert.equal(after('b2', ['a1', 'b1', 'a2'])?.text, 'Plank', 'and then on to what comes after it');
   assert.deepEqual(
     after('b2', ['a1', 'b1', 'a2'], 1),
-    { seconds: 90, title: 'Set 3, 50 lb × 10', text: 'Bench Press (Barbell)' },
+    { seconds: 90, title: `Set 3, ${unbroken('50 lb × 10')}`, text: 'Bench Press (Barbell)' },
     'with a set more in one of them',
   );
   assert.equal(after('a3', ['a1', 'b1', 'a2', 'b2'], 1)?.text, 'Plank', 'nothing left to wait for');

@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { TextBox } from '@/components/text-box';
 import { Button, Header, Page, Txt } from '@/components/ui';
@@ -133,28 +132,20 @@ export default function Name() {
 
   return (
     <Page header={<Header back title={words[of].title} />}>
-      <View style={styles.content}>
-        <TextBox
-          label="Name"
-          value={text}
-          onChange={setText}
-          onSubmitEditing={confirm}
-          placeholder={examples[kind]}
-          autoFocus
-          selectTextOnFocus
-          autoCapitalize="sentences"
-          maxLength={60}
-          style={styles.box}
-        />
-        {clash && <Txt quiet>You already have a {kind} with this name.</Txt>}
-        {kind === 'together' && <Txt quiet>Then you can log them together with one tap.</Txt>}
-        <Button label={words[of].button} disabled={name === '' || clash} onPress={confirm} />
-      </View>
+      <TextBox
+        label="Name"
+        value={text}
+        onChange={setText}
+        onSubmitEditing={confirm}
+        placeholder={examples[kind]}
+        autoFocus
+        selectTextOnFocus
+        autoCapitalize="sentences"
+        maxLength={60}
+      />
+      {clash && <Txt quiet>You already have a {kind} with this name.</Txt>}
+      {kind === 'together' && <Txt quiet>Then you can log them together with one tap.</Txt>}
+      <Button label={words[of].button} disabled={name === '' || clash} onPress={confirm} />
     </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { gap: 16, paddingTop: 8 },
-  box: { minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, fontSize: 20, borderRadius: 10 },
-});

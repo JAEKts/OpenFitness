@@ -1,14 +1,16 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Card, TapCard } from '@/components/card';
 import { Elapsed } from '@/components/elapsed';
 import { ExerciseBlocks } from '@/components/exercise-blocks';
 import { workoutTotals } from '@/components/history';
 import { MenuRow } from '@/components/menu-row';
 import { RestBar } from '@/components/rest-bar';
 import { Sheet } from '@/components/sheet';
+import { Art } from '@/components/art';
 import { Button, Header, Icon, IconButton, Page, Txt } from '@/components/ui';
 import { records, recordSets } from '@/db/history';
 import { getUsualRest, getUnits } from '@/db/profile';
@@ -36,8 +38,8 @@ import { missingFrom } from '@/lib/tracking';
 import { useQuery, useSave } from '@/state/database';
 import { startRest, stopRest } from '@/state/rest';
 import { useSettings } from '@/state/settings';
-import { say } from '@/state/toast';
-import { useTheme } from '@/theme';
+import { cheer } from '@/state/toast';
+import { between, useTheme } from '@/theme';
 
 /** What the page is asking about, one sheet at a time. */
 type Asking = 'finish' | 'nothing ticked' | 'options' | 'delete' | 'update template' | 'save template';
@@ -119,7 +121,7 @@ export default function WorkoutPage() {
         ? { exercise, set: exercise.sets.find((set) => set.id === setId)! }
         : null;
     });
-    if (record) say(`New record: ${showSet(record.exercise.tracking, record.set, units)}`);
+    if (record) cheer(`New record: ${showSet(record.exercise.tracking, record.set, units)}`, 'medal');
   }
 
   function askToFinish() {
@@ -167,15 +169,15 @@ export default function WorkoutPage() {
       {running && screenOn && <ScreenOn />}
       {running ? <Elapsed since={workout.startedAt} /> : <Finished id={id} />}
       {workout.notes && (
-        <Pressable accessibilityRole="button" accessibilityHint="Changes the note" onPress={openNote}>
-          <Txt style={styles.notes}>{workout.notes}</Txt>
-        </Pressable>
+        <TapCard accessibilityHint="Changes the note" onPress={openNote}>
+          <Txt>{workout.notes}</Txt>
+        </TapCard>
       )}
       {!running && unticked > 0 && (
-        <View style={styles.actions}>
+        <Card>
           <Txt quiet>Only ticked sets count.</Txt>
-          <Button look="outlined" label="Tick every set" onPress={tickAll} />
-        </View>
+          <Button look="tonal" label="Tick every set" onPress={tickAll} />
+        </Card>
       )}
 
       <ExerciseBlocks
@@ -192,7 +194,7 @@ export default function WorkoutPage() {
         <Button
           icon="add"
           label="Add exercises"
-          look={exercises.length === 0 ? 'filled' : 'outlined'}
+          look={exercises.length === 0 ? 'filled' : 'tonal'}
           onPress={() => openPage({ pathname: '/add-exercise', params: { holder: 'workout', id } })}
         />
       </View>
@@ -207,7 +209,7 @@ export default function WorkoutPage() {
             : `${unticked} sets aren’t ticked, so they will be left out.`
         }>
         <Button label="Finish workout" onPress={finish} />
-        <Button look="outlined" label="Keep going" onPress={close} />
+        <Button look="tonal" label="Keep going" onPress={close} />
       </Sheet>
       <Sheet
         open={asking === 'nothing ticked'}
@@ -215,7 +217,7 @@ export default function WorkoutPage() {
         title="Nothing is ticked yet"
         text="Tick a set to count it, or discard this workout.">
         <Button label="Keep going" onPress={close} />
-        <Button look="outlined" icon="trash-outline" label="Discard workout" onPress={remove} />
+        <Button look="tonal" icon="trash-outline" label="Discard workout" onPress={remove} />
       </Sheet>
       <Sheet
         open={asking === 'update template'}
@@ -229,7 +231,7 @@ export default function WorkoutPage() {
             leave();
           }}
         />
-        <Button look="outlined" label="Keep it as it was" onPress={leave} />
+        <Button look="tonal" label="Keep it as it was" onPress={leave} />
       </Sheet>
       <Sheet
         open={asking === 'save template'}
@@ -237,61 +239,63 @@ export default function WorkoutPage() {
         title="Save it as a template?"
         text="Next time, you can start with these exercises, weights and reps already filled in.">
         <Button label="Save as template" onPress={saveAsTemplate} />
-        <Button look="outlined" label="No thanks" onPress={leave} />
+        <Button look="tonal" label="No thanks" onPress={leave} />
       </Sheet>
       <Sheet open={asking === 'options'} onClose={close} title={workout.name}>
-        <MenuRow
-          icon="create-outline"
-          label="Rename"
-          onPress={() => {
-            close();
-            openPage({ pathname: '/name', params: { of: 'workout', id } });
-          }}
-        />
-        <MenuRow
-          icon="document-text-outline"
-          label={workout.notes ? 'Change the note' : 'Add a note'}
-          onPress={openNote}
-        />
-        {!running && (
+        <View>
           <MenuRow
-            icon="time-outline"
-            label="Change the day and time"
+            icon="create-outline"
+            label="Rename"
             onPress={() => {
               close();
-              openPage({ pathname: '/workout-time', params: { id } });
+              openPage({ pathname: '/name', params: { of: 'workout', id } });
             }}
           />
-        )}
-        {sets.some((set) => set.done) && (
-          <MenuRow icon="bookmark-outline" label="Save as template" onPress={saveAsTemplate} />
-        )}
-        {!running && <DoAgain id={id} name={workout.name} onStart={close} />}
-        {!running && sets.some((set) => set.done) && (
           <MenuRow
-            icon="share-social-outline"
-            label="Share as text"
-            onPress={() => {
-              close();
-              shareText(workoutText(workout, exercises, units));
-            }}
+            icon="document-text-outline"
+            label={workout.notes ? 'Change the note' : 'Add a note'}
+            onPress={openNote}
           />
-        )}
-        {running && (
+          {!running && (
+            <MenuRow
+              icon="time-outline"
+              label="Change the day and time"
+              onPress={() => {
+                close();
+                openPage({ pathname: '/workout-time', params: { id } });
+              }}
+            />
+          )}
+          {sets.some((set) => set.done) && (
+            <MenuRow icon="bookmark-outline" label="Save as template" onPress={saveAsTemplate} />
+          )}
+          {!running && <DoAgain id={id} name={workout.name} onStart={close} />}
+          {!running && sets.some((set) => set.done) && (
+            <MenuRow
+              icon="share-social-outline"
+              label="Share as text"
+              onPress={() => {
+                close();
+                shareText(workoutText(workout, exercises, units));
+              }}
+            />
+          )}
+          {running && (
+            <MenuRow
+              icon="settings-outline"
+              label="Workout settings"
+              onPress={() => {
+                close();
+                openPage('/settings/workouts');
+              }}
+            />
+          )}
           <MenuRow
-            icon="settings-outline"
-            label="Workout settings"
-            onPress={() => {
-              close();
-              openPage('/settings/workouts');
-            }}
+            icon="trash-outline"
+            label={running ? 'Discard workout' : 'Delete workout'}
+            onPress={() => setAsking('delete')}
           />
-        )}
-        <MenuRow
-          icon="trash-outline"
-          label={running ? 'Discard workout' : 'Delete workout'}
-          onPress={() => setAsking('delete')}
-        />
+        </View>
       </Sheet>
       <Sheet
         open={asking === 'delete'}
@@ -299,7 +303,7 @@ export default function WorkoutPage() {
         title={running ? 'Discard this workout?' : 'Delete this workout?'}
         text="Every set in it goes too.">
         <Button icon="trash-outline" label={running ? 'Discard workout' : 'Delete workout'} onPress={remove} />
-        <Button look="outlined" label="Keep it" onPress={close} />
+        <Button look="tonal" label="Keep it" onPress={close} />
       </Sheet>
     </Page>
   );
@@ -324,19 +328,21 @@ function Finished({ id }: { id: string }) {
   );
   if (!summary) return null;
   return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint="Changes the day and time"
-        onPress={() => openPage({ pathname: '/workout-time', params: { id } })}
-        style={({ pressed }) => [styles.when, pressed && styles.pressed]}>
-        <Txt quiet>
+    <TapCard
+      accessibilityHint="Changes the day and time"
+      onPress={() => openPage({ pathname: '/workout-time', params: { id } })}
+      style={styles.when}>
+      {beaten > 0 && <Art name="medal" size={44} />}
+      <View style={styles.grow}>
+        <Txt kind="strong">
           {dayLabel(summary.day)} at {clockTime(summary.startedAt)}
         </Txt>
-        <Icon name="create-outline" size={16} color={theme.quiet} />
-      </Pressable>
-      <Txt quiet>{workoutTotals(summary, beaten, units)}</Txt>
-    </View>
+        <Txt kind="small" quiet>
+          {workoutTotals(summary, beaten, units)}
+        </Txt>
+      </View>
+      <Icon name="create-outline" size={20} color={theme.quiet} />
+    </TapCard>
   );
 }
 
@@ -359,8 +365,7 @@ function DoAgain({ id, name, onStart }: { id: string; name: string; onStart: () 
 }
 
 const styles = StyleSheet.create({
-  notes: { paddingTop: 8 },
-  when: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
-  pressed: { opacity: 0.6 },
-  actions: { gap: 12, paddingTop: 20 },
+  when: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  grow: { flex: 1 },
+  actions: { gap: between, paddingTop: 8 },
 });

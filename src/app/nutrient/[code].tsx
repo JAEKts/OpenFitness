@@ -2,12 +2,13 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { NutrientChart } from '@/components/charts';
 import { NeedForm } from '@/components/need-form';
 import { NutrientRow, showNutrient } from '@/components/nutrient-row';
 import { RichRow } from '@/components/rich-row';
 import { Section } from '@/components/section';
-import { Button, CheckRow, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, LinkRow, Page, SwitchRow, Txt } from '@/components/ui';
 import { allNutrients, dayNeeds, foodsRichIn, nutrientByDay, nutrientSources, nutrientsOn } from '@/db/nutrients';
 import { changeSettings } from '@/db/settings';
 import { addDays, type Day, dayLabel, today } from '@/lib/dates';
@@ -57,11 +58,13 @@ export default function NutrientPage() {
 
   return (
     <Page header={<Header back title={name} />}>
-      <NutrientRow nutrient={{ ...nutrient, name: dayLabel(day) }} total={total} need={need} />
+      <Rows>
+        <NutrientRow nutrient={{ ...nutrient, name: dayLabel(day) }} total={total} need={need} />
+      </Rows>
 
       {(known.length > 0 || unknown.length > 0) && (
         <Section title="Where it’s from">
-          <View>
+          <Rows>
             {shown.map((source) => (
               <View key={source.id} accessible style={styles.line}>
                 <Txt style={styles.grow}>{source.name}</Txt>
@@ -71,7 +74,7 @@ export default function NutrientPage() {
                 </Txt>
               </View>
             ))}
-          </View>
+          </Rows>
           {known.length > shown.length && (
             <Button look="plain" label={`Show all ${known.length}`} onPress={() => setShowAll(true)} />
           )}
@@ -84,9 +87,8 @@ export default function NutrientPage() {
       )}
 
       {days.length > 1 && (
-        <>
-          <Rule />
-          <Section title={`The last ${weeks} weeks`}>
+        <Section title={`The last ${weeks} weeks`}>
+          <Card>
             <NutrientChart
               title="Each day"
               span={{ from, to: day, step: 'day', weekStart }}
@@ -94,13 +96,16 @@ export default function NutrientPage() {
               target={need?.min ?? need?.max ?? null}
               show={(value) => showNutrient(value, unit)}
             />
-          </Section>
-        </>
+          </Card>
+        </Section>
       )}
 
-      <Rule />
       {main.includes(code) ? (
-        <LinkRow label="Your daily targets" onPress={() => openPage('/targets')} />
+        <View style={styles.apart}>
+          <Rows>
+            <LinkRow label="Your daily targets" onPress={() => openPage('/targets')} />
+          </Rows>
+        </View>
       ) : (
         <>
           <Section title="Your target">
@@ -112,43 +117,44 @@ export default function NutrientPage() {
               day={day}
             />
           </Section>
-          <Rule />
-          <CheckRow
-            label="Show it on Today"
-            detail="Under your calories and macros"
-            checked={isPinned}
-            onChange={(on) =>
-              save(({ db }) => changeSettings(db, { onToday: (on ? [...others, code] : others).join(',') || null }))
-            }
-          />
+          <Rows>
+            <SwitchRow
+              label="Show it on Today"
+              detail="Under your calories and macros"
+              checked={isPinned}
+              onChange={(on) =>
+                save(({ db }) => changeSettings(db, { onToday: (on ? [...others, code] : others).join(',') || null }))
+              }
+            />
+          </Rows>
         </>
       )}
 
       {rich.length > 0 && (
-        <>
-          <Rule />
-          <Section title="Foods with a lot of it">
-            <Txt quiet>The most for their calories, out of the everyday foods in the app.</Txt>
-            <View>
-              {rich.map((food) => (
-                <RichRow key={food.id} food={food} amount={showNutrient(food.amount, unit)} />
-              ))}
-            </View>
-            <Button
-              look="plain"
-              label="Show more"
-              accessibilityHint="Foods with a lot of it"
-              onPress={() => openPage({ pathname: '/rich', params: { code: String(code) } })}
-            />
-          </Section>
-        </>
+        <Section title="Foods with a lot of it">
+          <Rows>
+            {rich.map((food) => (
+              <RichRow key={food.id} food={food} amount={showNutrient(food.amount, unit)} />
+            ))}
+          </Rows>
+          <Txt kind="small" quiet>
+            The most for their calories, out of the everyday foods in the app.
+          </Txt>
+          <Button
+            look="plain"
+            label="Show more"
+            accessibilityHint="Foods with a lot of it"
+            onPress={() => openPage({ pathname: '/rich', params: { code: String(code) } })}
+          />
+        </Section>
       )}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 },
+  apart: { paddingTop: 16 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 48, paddingVertical: 8 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
 });

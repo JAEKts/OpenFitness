@@ -56,7 +56,7 @@ export default function ImportMeasurements() {
           Any other .csv file works too, if it has a column with the date and one for each measurement, such as “waist
           (in)”.
         </Txt>
-        <Button look={found.length > 0 ? 'outlined' : 'filled'} label="Choose the file" onPress={choose} />
+        <Button look={found.length > 0 ? 'tonal' : 'filled'} label="Choose the file" onPress={choose} />
         <Notices>{problem && <Txt>{problem}</Txt>}</Notices>
         {read && found.length > 0 && (
           <>
@@ -79,4 +79,4 @@ export default function ImportMeasurements() {
   );
 }
 
-const styles = StyleSheet.create({ content: { gap: 14, paddingTop: 4 } });
+const styles = StyleSheet.create({ content: { gap: 12 } });

@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { spoken } from '@/lib/spoken';
-import { useTheme } from '@/theme';
+import { corner, useTheme } from '@/theme';
 
 type Props = Omit<TextInputProps, 'onChange' | 'onChangeText' | 'accessibilityLabel'> & {
   /** Said by screen readers. The box itself has no visible label. */
@@ -17,6 +17,7 @@ export function TextBox({ label, onChange, onNext, style, ...props }: Props) {
   const theme = useTheme();
   return (
     <TextInput
+      disableFullscreenUI // on its side, a phone would show only this box and the keyboard
       {...spoken(label, props.value ?? '', props.placeholder ?? '')}
       onChangeText={onChange}
       placeholderTextColor={theme.quiet}
@@ -31,12 +32,12 @@ export function TextBox({ label, onChange, onNext, style, ...props }: Props) {
 
 const styles = StyleSheet.create({
   box: {
-    minHeight: 48,
+    minHeight: 52,
     minWidth: 0,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    fontSize: 17,
+    fontSize: 16,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: corner.box,
   },
 });

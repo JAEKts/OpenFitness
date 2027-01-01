@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Header, Page, Txt } from '@/components/ui';
+import { Header, Page, Txt, Heading } from '@/components/ui';
 
 import credits from '../../assets/credits.json';
 
@@ -13,9 +13,7 @@ export default function License() {
     <Page header={<Header back title="License" />}>
       {credit && (
         <View style={styles.text}>
-          <Txt kind="section" heading>
-            {Object.keys(credit.packages).join(', ')}
-          </Txt>
+          <Heading>{Object.keys(credit.packages).join(', ')}</Heading>
           {credit.text.split('\n\n').map((paragraph, i) => (
             <Txt key={i} selectable>
               {paragraph}
@@ -27,4 +25,4 @@ export default function License() {
   );
 }
 
-const styles = StyleSheet.create({ text: { gap: 14, paddingVertical: 8 } });
+const styles = StyleSheet.create({ text: { gap: 16 } });

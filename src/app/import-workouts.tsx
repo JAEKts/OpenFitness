@@ -1,8 +1,11 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, CheckRow, Choice, Header, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Card, Rows } from '@/components/card';
+import { Section } from '@/components/section';
+import { TextBox } from '@/components/text-box';
+import { Button, CheckRow, Choice, Header, Notices, Page, Txt } from '@/components/ui';
 import { importWorkouts, planImport } from '@/db/import';
 import { getWeightUnit } from '@/db/profile';
 import { dayInText } from '@/lib/dates';
@@ -73,44 +76,37 @@ export default function ImportWorkouts({ shared }: { shared?: string }) {
 
   return (
     <Page header={<Header back title="Import workouts" />}>
-      <View style={styles.section}>
-        <Txt kind="section" heading>
-          Everything you’ve logged
-        </Txt>
-        <Txt quiet>In Strong, go to Settings, then Export Data.</Txt>
-        <Txt quiet>In Hevy, go to Settings, Export & Import Data, Export Data, then Export Workouts.</Txt>
-        <Txt quiet>Save the file, then choose it here.</Txt>
-        <Button look={workouts.length > 0 ? 'outlined' : 'filled'} label="Choose the file" onPress={chooseFile} />
-      </View>
-      <Rule />
-      <View style={styles.section}>
-        <Txt kind="section" heading>
-          Or a workout at a time from Strong
-        </Txt>
-        <Txt quiet>Open a workout there, share it and copy the text. You can paste several, one after the other.</Txt>
-        <TextInput
-          accessibilityLabel="Shared workouts"
-          multiline
-          value={source.kind === 'text' ? source.text : ''}
-          onChangeText={(text) => {
-            setProblem(null);
-            setSource({ kind: 'text', text });
-          }}
-          placeholder="Paste here"
-          placeholderTextColor={theme.quiet}
-          autoCorrect={false}
-          style={[styles.paste, { color: theme.ink, backgroundColor: theme.field, borderColor: theme.edge }]}
-        />
-      </View>
+      <Section title="Everything you’ve logged">
+        <Card>
+          <Txt quiet>In Strong, go to Settings, then Export Data.</Txt>
+          <Txt quiet>In Hevy, go to Settings, Export & Import Data, Export Data, then Export Workouts.</Txt>
+          <Txt quiet>Save the file, then choose it here.</Txt>
+          <Button look={workouts.length > 0 ? 'tonal' : 'filled'} label="Choose the file" onPress={chooseFile} />
+        </Card>
+      </Section>
+      <Section title="Or a workout at a time from Strong">
+        <Card>
+          <Txt quiet>Open a workout there, share it and copy the text. You can paste several, one after the other.</Txt>
+          <TextBox
+            label="Shared workouts"
+            multiline
+            returnKeyType="default"
+            value={source.kind === 'text' ? source.text : ''}
+            onChange={(text) => {
+              setProblem(null);
+              setSource({ kind: 'text', text });
+            }}
+            placeholder="Paste here"
+            autoCorrect={false}
+            style={styles.paste}
+          />
+        </Card>
+      </Section>
       <Notices>{trouble && <Txt style={{ color: theme.problem }}>{trouble}</Txt>}</Notices>
 
       {plan && (
         <>
-          <Rule />
-          <View style={styles.section}>
-            <Txt kind="section" heading>
-              Found {plural(workouts.length, 'workout')}
-            </Txt>
+          <Section title={`Found ${plural(workouts.length, 'workout')}`}>
             <Txt>
               {plural(plan.sets, 'set')} of {plural(plan.matches.length, 'exercise')},{' '}
               {plan.firstDay === plan.lastDay
@@ -127,7 +123,7 @@ export default function ImportWorkouts({ shared }: { shared?: string }) {
               </Txt>
             )}
             {!saysUnit && (
-              <View style={styles.unit}>
+              <Card>
                 <Txt>This file doesn’t say which unit your weights are in.</Txt>
                 <Choice
                   options={[
@@ -137,17 +133,14 @@ export default function ImportWorkouts({ shared }: { shared?: string }) {
                   value={unit ?? ownUnit}
                   onChange={setUnit}
                 />
-              </View>
+              </Card>
             )}
-          </View>
+          </Section>
 
           {plan.templates.length > 0 && (
-            <View style={styles.templates}>
-              <Txt kind="section" heading>
-                Make templates
-              </Txt>
+            <Section title="Make templates">
               <Txt quiet>Each one starts with the weights and reps from the last time you did it.</Txt>
-              <View>
+              <Rows>
                 {plan.templates.slice(0, 20).map((template) => (
                   <CheckRow
                     key={template.name}
@@ -158,20 +151,22 @@ export default function ImportWorkouts({ shared }: { shared?: string }) {
                     onChange={(checked) => setTicks({ ...ticks, [template.name]: checked })}
                   />
                 ))}
-              </View>
-            </View>
+              </Rows>
+            </Section>
           )}
-          <Button
-            label={
-              plan.fresh === 0
-                ? chosen.length > 0
-                  ? 'Make templates'
-                  : 'Nothing new to import'
-                : `Import ${plural(plan.fresh, 'workout')}`
-            }
-            disabled={plan.fresh === 0 && chosen.length === 0}
-            onPress={confirm}
-          />
+          <View style={styles.confirm}>
+            <Button
+              label={
+                plan.fresh === 0
+                  ? chosen.length > 0
+                    ? 'Make templates'
+                    : 'Nothing new to import'
+                  : `Import ${plural(plan.fresh, 'workout')}`
+              }
+              disabled={plan.fresh === 0 && chosen.length === 0}
+              onPress={confirm}
+            />
+          </View>
         </>
       )}
     </Page>
@@ -184,17 +179,6 @@ const noWorkouts = {
 };
 
 const styles = StyleSheet.create({
-  section: { gap: 10, paddingVertical: 20 },
-  unit: { gap: 10, paddingTop: 6 },
-  paste: {
-    minHeight: 110,
-    maxHeight: 180,
-    padding: 12,
-    fontSize: 16,
-    lineHeight: 22,
-    borderWidth: 1,
-    borderRadius: 10,
-    textAlignVertical: 'top',
-  },
-  templates: { gap: 10, paddingBottom: 16 },
+  paste: { minHeight: 112, maxHeight: 180, paddingVertical: 12, textAlignVertical: 'top' },
+  confirm: { paddingTop: 8 },
 });

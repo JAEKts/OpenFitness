@@ -24,7 +24,7 @@ export function PageBroke({ error, retry }: ErrorBoundaryProps) {
         <Txt>There’s a mistake in the app. What you logged is still there, and the other pages should work.</Txt>
         <Button label="Try again" onPress={retry} />
         <Button
-          look="outlined"
+          look="tonal"
           label="Report it on GitHub"
           onPress={() => Linking.openURL('https://github.com/JAEKts/OpenFitness/issues/new')}
         />
@@ -35,4 +35,4 @@ export function PageBroke({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-const styles = StyleSheet.create({ content: { gap: 12, paddingTop: 8 } });
+const styles = StyleSheet.create({ content: { gap: 12 } });

@@ -73,8 +73,12 @@ CREATE TABLE exercise_muscle (
 ) STRICT, WITHOUT ROWID;
 -- What's in data/drawings.json. Some exercises share a drawing.
 CREATE TABLE exercise_drawing (exercise_id TEXT PRIMARY KEY, drawing TEXT NOT NULL) STRICT, WITHOUT ROWID;
+-- SVG paths on a grid of 1000 by 1000: the lines, and what's below them in colors of its own. Then where it is on there.
 CREATE TABLE drawing (
-  name TEXT NOT NULL, position INTEGER NOT NULL, path TEXT NOT NULL, PRIMARY KEY (name, position)
+  name TEXT NOT NULL, position INTEGER NOT NULL,
+  line TEXT NOT NULL, body TEXT, cloth TEXT, weight TEXT, steel TEXT, pad TEXT, dark TEXT, wire TEXT, bar TEXT,
+  x INTEGER NOT NULL, y INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
+  PRIMARY KEY (name, position)
 ) STRICT, WITHOUT ROWID;`;
 
 type ListedExercise = {
@@ -130,17 +134,41 @@ export function readExercises(): Exercise[] {
   return [...listed, ...own];
 }
 
-/** The drawings, each with the names of the exercises it's for. */
-type Drawing = { name: string; for: string[]; paths: string[] };
+const fills = ['body', 'cloth', 'weight', 'steel', 'pad', 'dark', 'wire', 'bar'] as const;
+type Fills = { [fill in (typeof fills)[number]]?: string };
+/** The drawings, each with the names of the exercises it's for. The colors go below the lines. */
+type Drawing = { name: string; for: string[]; paths: string[]; fills: Fills[] };
 export const readDrawings = (): Drawing[] =>
   (JSON.parse(readFileSync(join(root, 'data/drawings.json'), 'utf8')) as { drawings: Drawing[] }).drawings;
 
+/** The smallest box around a path of curves and lines that each go on from where the one before ended. */
+export function boxOf(path: string) {
+  const [xs, ys] = [[] as number[], [] as number[]];
+  let [x, y] = [0, 0];
+  for (const [, command, rest] of path.matchAll(/([Mcl])([^Mclz]*)/g)) {
+    const numbers = (rest!.match(/-?\d+/g) ?? []).map(Number);
+    const step = command === 'c' ? 6 : 2;
+    for (let at = 0; at + step <= numbers.length; at += step) {
+      const [dx, dy] = numbers.slice(at + step - 2, at + step) as [number, number];
+      [x, y] = command === 'M' ? [dx, dy] : [x + dx, y + dy];
+      xs.push(x);
+      ys.push(y);
+    }
+  }
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  return { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+}
+
 function addDrawings(db: DatabaseSync, exercises: Exercise[]) {
   const ids = new Map(exercises.map(({ id, name }) => [name, id]));
-  const addDrawing = db.prepare('INSERT INTO drawing VALUES (?, ?, ?)');
+  const addDrawing = db.prepare('INSERT INTO drawing VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   const addExercise = db.prepare('INSERT INTO exercise_drawing VALUES (?, ?)');
   for (const drawing of readDrawings()) {
-    drawing.paths.forEach((path, i) => addDrawing.run(drawing.name, i + 1, path));
+    drawing.paths.forEach((path, i) => {
+      const { x, y, width, height } = boxOf(path);
+      const colors = fills.map((fill) => drawing.fills[i]?.[fill] ?? null);
+      addDrawing.run(drawing.name, i + 1, path, ...colors, x, y, width, height);
+    });
     for (const name of drawing.for) {
       const id = ids.get(name);
       if (id === undefined) throw new Error(`data/drawings.json has a drawing for "${name}", which isn't in the list.`);

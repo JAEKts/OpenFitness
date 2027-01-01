@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
-import { StyleSheet, type TextInputInstance, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, type TextInputInstance, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { useLeaveGuard } from '@/components/leave-guard';
 import { NumberBox } from '@/components/number-box';
+import { Section } from '@/components/section';
 import { Sheet } from '@/components/sheet';
 import { TextBox } from '@/components/text-box';
-import { Button, CheckRow, Choice, Header, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, Choice, Header, Notices, Page, Txt } from '@/components/ui';
 import { getFood, newestVersion } from '@/db/foods';
 import { daysLoggedBefore, getNutrients, insertFood, type NewFood, removeFood, replaceFood } from '@/db/own-foods';
 import { readBarcode, showBarcode } from '@/lib/barcode';
@@ -14,7 +16,7 @@ import { today } from '@/lib/dates';
 import { goBack } from '@/lib/go-back';
 import { labelLines, misfitText, moreLabelLines, tooMuchText } from '@/lib/label';
 import { useQuery, useSave } from '@/state/database';
-import { isLarge, useZoom } from '@/theme';
+import { between, isLarge, useZoom } from '@/theme';
 
 /**
  * A new food, with what's known about it already. Or a `food` that gets changed, with `earlier` when
@@ -124,7 +126,7 @@ export default function FoodForm() {
   return (
     <Page
       header={<Header back title={!food ? 'Type in a label' : isOwn ? 'Change this food' : 'Correct the numbers'} />}>
-      <View style={styles.section}>
+      <Card>
         <Field label="Name">
           <TextBox
             ref={(box) => {
@@ -171,65 +173,62 @@ export default function FoodForm() {
           />
         </Field>
         {wrongCode && <Txt>That isn’t a whole barcode. Check the digits, or leave it empty.</Txt>}
-      </View>
-      <Rule />
+      </Card>
 
-      <View style={styles.section}>
-        <Txt kind="section" heading>
-          The numbers are for
-        </Txt>
-        <Choice
-          options={[
-            { value: 'serving', label: 'One serving' },
-            { value: '100', label: `100 ${unit}` },
-          ]}
-          value={basis}
-          onChange={setBasis}
-        />
-        <Field label="Serving size">
-          <TextBox
-            ref={(box) => {
-              boxes.current[3] = box;
-            }}
-            onNext={() => goTo(4)}
-            label="Serving size"
-            value={serving}
-            onChange={setServing}
-            placeholder="1 bar, 2/3 cup"
-            autoCapitalize="none"
-            maxLength={40}
-            style={styles.wide}
-          />
-        </Field>
-        <Field label={unit === 'g' ? 'Its weight' : 'Its volume'}>
-          <NumberBox
-            ref={(box) => {
-              boxes.current[4] = box;
-            }}
-            onNext={() => goTo(5)}
-            label={unit === 'g' ? 'Grams in a serving' : 'Milliliters in a serving'}
-            value={size}
-            onChange={setSize}
-            style={styles.box}
-          />
+      <Section title="The numbers are for">
+        <Card>
           <Choice
             options={[
-              { value: 'g', label: 'g' },
-              { value: 'ml', label: 'ml' },
+              { value: 'serving', label: 'One serving' },
+              { value: '100', label: `100 ${unit}` },
             ]}
-            value={unit}
-            onChange={setUnit}
+            value={basis}
+            onChange={setBasis}
           />
-        </Field>
-        <Txt quiet>
-          {weight !== null
-            ? `You can log it by the serving or in ${unit === 'g' ? 'grams' : 'milliliters'}.`
-            : 'Labels have it in parentheses after the serving size. Without it, you can only log it by the serving.'}
-        </Txt>
-      </View>
-      <Rule />
+          <Field label="Serving size">
+            <TextBox
+              ref={(box) => {
+                boxes.current[3] = box;
+              }}
+              onNext={() => goTo(4)}
+              label="Serving size"
+              value={serving}
+              onChange={setServing}
+              placeholder="1 bar, 2/3 cup"
+              autoCapitalize="none"
+              maxLength={40}
+              style={styles.wide}
+            />
+          </Field>
+          <Field label={unit === 'g' ? 'Weight' : 'Volume'} isLong>
+            <NumberBox
+              ref={(box) => {
+                boxes.current[4] = box;
+              }}
+              onNext={() => goTo(5)}
+              label={unit === 'g' ? 'Grams in a serving' : 'Milliliters in a serving'}
+              value={size}
+              onChange={setSize}
+              style={styles.box}
+            />
+            <Choice
+              options={[
+                { value: 'g', label: 'g' },
+                { value: 'ml', label: 'ml' },
+              ]}
+              value={unit}
+              onChange={setUnit}
+            />
+          </Field>
+          <Txt kind="small" quiet>
+            {weight !== null
+              ? `You can log it by the serving or in ${unit === 'g' ? 'grams' : 'milliliters'}.`
+              : 'Labels have it in parentheses after the serving size. Without it, you can only log it by the serving.'}
+          </Txt>
+        </Card>
+      </Section>
 
-      <View style={styles.section}>
+      <Card>
         {lines.map((line, i) => (
           <Field key={line.code} label={line.name} isPart={'part' in line}>
             <NumberBox
@@ -253,8 +252,10 @@ export default function FoodForm() {
             <Txt key={note}>{note}</Txt>
           ))}
         </Notices>
-        <Txt quiet>Only the calories have to be filled in. What you leave empty counts as unknown, not as zero.</Txt>
-      </View>
+        <Txt kind="small" quiet>
+          Only the calories have to be filled in. What you leave empty counts as unknown, not as zero.
+        </Txt>
+      </Card>
 
       <View style={styles.actions}>
         {earlierDays > 0 && (
@@ -268,7 +269,7 @@ export default function FoodForm() {
         {missing.length > 0 && <Txt quiet>It still needs {missing.join(' and ')}.</Txt>}
         <Button label={food ? 'Save changes' : 'Save food'} disabled={!canSave} onPress={confirm} />
         {isOwn && (
-          <Button look="outlined" icon="trash-outline" label="Remove from my foods" onPress={() => setRemoving(true)} />
+          <Button look="tonal" icon="trash-outline" label="Remove from my foods" onPress={() => setRemoving(true)} />
         )}
       </View>
 
@@ -286,15 +287,24 @@ export default function FoodForm() {
             leave(() => router.dismissAll());
           }}
         />
-        <Button look="outlined" label="Keep it" onPress={() => setRemoving(false)} />
+        <Button look="tonal" label="Keep it" onPress={() => setRemoving(false)} />
       </Sheet>
       {question}
     </Page>
   );
 }
 
-function Field({ label, isPart = false, children }: { label: string; isPart?: boolean; children: ReactNode }) {
-  const isTall = isLarge(useZoom());
+type FieldProps = {
+  label: string;
+  isPart?: boolean;
+  /** There's more than a box behind it, which a narrow phone has no room for. */
+  isLong?: boolean;
+  children: ReactNode;
+};
+
+function Field({ label, isPart = false, isLong = false, children }: FieldProps) {
+  const isNarrow = useWindowDimensions().width < 360;
+  const isTall = isLarge(useZoom()) || (isLong && isNarrow);
   return (
     <View style={[styles.field, isTall && styles.tall]}>
       <Txt style={[isTall ? styles.over : styles.grow, isPart && styles.part]}>{label}</Txt>
@@ -304,16 +314,15 @@ function Field({ label, isPart = false, children }: { label: string; isPart?: bo
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 10, paddingVertical: 18 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
   // With large text, there's no room for a label beside its box.
   tall: { flexWrap: 'wrap', rowGap: 4 },
   over: { flexBasis: '100%' },
   // Fiber and sugars are a part of the carbs above them, and indented like on the label.
-  part: { paddingLeft: 18 },
+  part: { paddingLeft: 16 },
   wide: { flex: 2.4 },
   box: { width: 96 },
-  unit: { minWidth: 34 },
-  actions: { gap: 12, paddingTop: 4 },
+  unit: { minWidth: 32 },
+  actions: { gap: between, paddingTop: 8 },
 });

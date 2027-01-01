@@ -1,12 +1,16 @@
+import { unbroken } from '@/lib/text';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
+import { Linking, StyleSheet, type TextInputInstance, View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Card, Rows } from '@/components/card';
+import { Tap, wide } from '@/components/tap';
 import { MacroRow } from '@/components/macro-row';
 import { MenuRow } from '@/components/menu-row';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
-import { Big, Button, CheckRow, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Big, big, Button, FieldRow, Header, IconButton, LinkRow, Page, SwitchRow, Txt } from '@/components/ui';
 import { addTotals } from '@/db/diary';
 import { getFood, scaleMacros } from '@/db/foods';
 import { removeFood } from '@/db/own-foods';
@@ -18,6 +22,7 @@ import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { amountText } from '@/lib/portions';
 import { useQuery, useSave } from '@/state/database';
+import { between } from '@/theme';
 
 /** What goes in a dish, and what it weighs when it's done. Everything saves as you type. */
 export default function RecipePage() {
@@ -56,13 +61,15 @@ export default function RecipePage() {
         </Header>
       }>
       {ingredients.length === 0 ? (
-        <Txt quiet>
-          Add everything that goes in, with how much of it. Weigh it raw or dry, the way you pick it from the list.
-        </Txt>
+        <Empty
+          art="pot"
+          title="Nothing in it yet"
+          text="Add everything that goes in, with how much of it. Weigh it raw or dry, the way you pick it from the list."
+        />
       ) : (
         <>
           <View accessible style={styles.energy}>
-            <Big size={40}>
+            <Big size={big.number}>
               {macros.kcal === null ? '–' : showNumber(macros.kcal)}
               {totals.kcal.atLeast && '+'}
             </Big>
@@ -76,35 +83,36 @@ export default function RecipePage() {
         </>
       )}
 
-      <View style={styles.section}>
-        {ingredients.map((ingredient) => (
-          <IngredientRow key={ingredient.id} ingredient={ingredient} />
-        ))}
+      <View style={styles.list}>
+        <Rows>
+          {ingredients.map((ingredient) => (
+            <IngredientRow key={ingredient.id} ingredient={ingredient} />
+          ))}
+        </Rows>
         <Button
           icon="add"
           label={isApart ? 'Add a food' : 'Add an ingredient'}
-          look={ingredients.length === 0 ? 'filled' : 'outlined'}
+          look={ingredients.length === 0 ? 'filled' : 'tonal'}
           onPress={() => openPage({ pathname: '/add-ingredient', params: { recipe: recipe.id } })}
         />
       </View>
 
-      {address && (
-        <>
-          <Rule />
+      <Rows>
+        {address && (
           <LinkRow
+            leaves
             label="How it’s made"
             detail={/^https:\/\/(?:www\.)?([^/?#]+)/.exec(address)?.[1]}
             onPress={() => Linking.openURL(address)}
           />
-        </>
-      )}
-      <Rule />
-      <CheckRow
-        label="Log each food by itself"
-        detail="For what you often have together, but don’t mix into one dish"
-        checked={isApart}
-        onChange={(on) => save(({ db }) => setApart(db, id, on, today()))}
-      />
+        )}
+        <SwitchRow
+          label="Log each food by itself"
+          detail="For what you often have together, but don’t mix into one dish"
+          checked={isApart}
+          onChange={(on) => save(({ db }) => setApart(db, id, on, today()))}
+        />
+      </Rows>
       {ingredients.length > 0 && isApart && (
         <Button
           label="Log these foods"
@@ -113,10 +121,8 @@ export default function RecipePage() {
       )}
       {ingredients.length > 0 && !isApart && (
         <>
-          <Rule />
-          <View style={styles.section}>
-            <View style={styles.line}>
-              <Txt style={styles.grow}>Servings it makes</Txt>
+          <Card>
+            <FieldRow label="Servings it makes">
               <NumberBox
                 label="Servings it makes"
                 value={servings}
@@ -127,9 +133,8 @@ export default function RecipePage() {
                 style={styles.box}
               />
               <View style={styles.unit} />
-            </View>
-            <View style={styles.line}>
-              <Txt style={styles.grow}>Weight when it’s done</Txt>
+            </FieldRow>
+            <FieldRow label="Weight when it’s done">
               <NumberBox
                 ref={weightBox}
                 label="Weight when it’s done, in grams"
@@ -144,15 +149,15 @@ export default function RecipePage() {
               <Txt aria-hidden quiet style={styles.unit}>
                 g
               </Txt>
-            </View>
-            <Txt quiet>
+            </FieldRow>
+            <Txt kind="small" quiet>
               {cookedWeight === null
                 ? rawWeight === null
                   ? 'Weigh the finished dish without its pan, and you can log a portion in grams. Not everything in it has a known weight.'
                   : `Everything in it weighs ${weight(rawWeight)}. Cooking changes that, so weigh the finished dish without its pan. Then a portion in grams comes out right.`
-                : `100 g of it has ${showNumber(food.per100.kcal ?? 0)} kcal.${rawWeight === null ? '' : ` What went in weighed ${weight(rawWeight)}.`}`}
+                : `100 g of it has ${showNumber(food.per100.kcal ?? 0)} kcal.${rawWeight === null ? '' : ` What went in weighed ${unbroken(weight(rawWeight))}.`}`}
             </Txt>
-          </View>
+          </Card>
           <Button
             label="Log a portion"
             onPress={() => openPage({ pathname: '/amount', params: { food: recipe.id } })}
@@ -161,15 +166,17 @@ export default function RecipePage() {
       )}
 
       <Sheet open={asking === 'options'} onClose={close} title={recipe.name}>
-        <MenuRow
-          icon="create-outline"
-          label="Rename"
-          onPress={() => {
-            close();
-            openPage({ pathname: '/name', params: { of: 'recipe', id: recipe.id } });
-          }}
-        />
-        <MenuRow icon="trash-outline" label="Delete recipe" onPress={() => setAsking('delete')} />
+        <View>
+          <MenuRow
+            icon="create-outline"
+            label="Rename"
+            onPress={() => {
+              close();
+              openPage({ pathname: '/name', params: { of: 'recipe', id: recipe.id } });
+            }}
+          />
+          <MenuRow icon="trash-outline" label="Delete recipe" onPress={() => setAsking('delete')} />
+        </View>
       </Sheet>
       <Sheet
         open={asking === 'delete'}
@@ -185,7 +192,7 @@ export default function RecipePage() {
             save(({ db }) => removeFood(db, recipe.id));
           }}
         />
-        <Button look="outlined" label="Keep it" onPress={close} />
+        <Button look="tonal" label="Keep it" onPress={close} />
       </Sheet>
     </Page>
   );
@@ -194,10 +201,10 @@ export default function RecipePage() {
 function IngredientRow({ ingredient }: { ingredient: Ingredient }) {
   const { id, name, brand, portion, quantity, amount, unit, kcal } = ingredient;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       onPress={() => openPage({ pathname: '/amount', params: { item: id } })}
-      style={({ pressed }) => [styles.line, styles.ingredient, pressed && styles.pressed]}>
+      style={[wide, styles.ingredient]}>
       <View style={styles.grow}>
         <Txt>{name}</Txt>
         <Txt kind="small" quiet>
@@ -205,18 +212,16 @@ function IngredientRow({ ingredient }: { ingredient: Ingredient }) {
         </Txt>
       </View>
       <Txt style={styles.number}>{kcal === null ? '–' : showNumber(kcal)}</Txt>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  energy: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginBottom: 8 },
-  section: { gap: 10, paddingVertical: 18 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ingredient: { minHeight: 48, paddingVertical: 4 },
+  energy: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+  list: { gap: between, paddingVertical: 16 },
+  ingredient: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, paddingVertical: 8 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
-  box: { width: 110 },
-  unit: { minWidth: 20 },
-  pressed: { opacity: 0.6 },
+  box: { width: 96 },
+  unit: { minWidth: 16 },
 });

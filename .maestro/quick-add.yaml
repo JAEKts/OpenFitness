@@ -102,7 +102,7 @@ appId: io.github.jaekts.openfitness
 
 # A workout that's still going, and a set and an exercise that come back
 - tapOn: Workouts(, tab.*)?
-- tapOn: Start an empty workout
+- tapOn: (Start an e|E)mpty workout
 - tapOn: Add exercises
 - tapOn: Search exercises
 - inputText: bench press bar

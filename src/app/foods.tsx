@@ -1,11 +1,13 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Rows } from '@/components/card';
 import { FoodRow } from '@/components/food-row';
 import { SearchBox } from '@/components/search-box';
-import { Button, Header, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, Page, Txt } from '@/components/ui';
 import { favoriteFoods, type FoodResult, ownFoods } from '@/db/foods';
+import { type Picture } from '@/lib/art';
 import { openPage } from '@/lib/open-page';
 import { plain } from '@/lib/text';
 import { useQuery } from '@/state/database';
@@ -14,11 +16,22 @@ import { useLogTarget } from '@/state/log-target';
 
 type List = 'recipe' | 'custom' | 'favorite';
 const titles: Record<List, string> = { recipe: 'Recipes', custom: 'My foods', favorite: 'Favorites' };
-const empty: Record<List, string> = {
-  recipe:
-    'Add up the ingredients once, weigh the finished dish, and log your plate in grams. To save foods you often have together, hold one on Today, tap the others and then Save.',
-  custom: 'Type in a label once, and the food is here from then on. Scanning its barcode finds it too.',
-  favorite: 'Tap the star where you pick an amount, and the food is always here.',
+const empty: Record<List, { art: Picture; title: string; text: string }> = {
+  recipe: {
+    art: 'pot',
+    title: 'No recipes yet',
+    text: 'Add up the ingredients once, weigh the finished dish, and log your plate in grams. To save foods you often have together, hold one on Today, tap the others and then Save.',
+  },
+  custom: {
+    art: 'jar',
+    title: 'No foods of your own yet',
+    text: 'Type in a label once, and the food is here from then on. Scanning its barcode finds it too.',
+  },
+  favorite: {
+    art: 'apple',
+    title: 'No favorites yet',
+    text: 'Tap the star where you pick an amount, and the food is always here.',
+  },
 };
 /** From here on, a search is quicker than looking. */
 const many = 8;
@@ -45,16 +58,17 @@ export default function Foods() {
 
   return (
     <Page header={<Header back title={titles[of]} />}>
+      {foods.length === 0 && <Empty {...empty[of]} />}
       {of === 'recipe' && (
         <>
           <Button
-            look="plain"
+            look={foods.length === 0 ? 'filled' : 'plain'}
             icon="add"
             label="New recipe"
             onPress={() => openPage({ pathname: '/name', params: { of: 'new-recipe' } })}
           />
           <Button
-            look="plain"
+            look={foods.length === 0 ? 'tonal' : 'plain'}
             icon="globe-outline"
             label="Recipe from the web"
             onPress={() => openPage('/import-recipe')}
@@ -62,28 +76,28 @@ export default function Foods() {
         </>
       )}
       {of === 'custom' && (
-        <Button look="plain" icon="add" label="Type in a label" onPress={() => openPage('/food-form')} />
+        <Button
+          look={foods.length === 0 ? 'filled' : 'plain'}
+          icon="add"
+          label="Type in a label"
+          onPress={() => openPage('/food-form')}
+        />
       )}
       {foods.length > many && (
         <SearchBox label={`Search ${titles[of].toLowerCase()}`} value={text} onChange={setText} />
       )}
-      <View style={styles.list}>
-        {shown.map((food, i) => (
-          <View key={food.id}>
-            {i > 0 && <Rule />}
-            <FoodRow
-              // Which list it's from is in the title already.
-              food={food.detail === 'Recipe' || food.detail === 'Your own food' ? { ...food, detail: null } : food}
-              onPress={() => open(food)}
-              onAdd={food.usual && (() => logFood(food, food.usual!, mealId))}
-            />
-          </View>
+      <Rows>
+        {shown.map((food) => (
+          <FoodRow
+            key={food.id}
+            // Which list it's from is in the title already.
+            food={food.detail === 'Recipe' || food.detail === 'Your own food' ? { ...food, detail: null } : food}
+            onPress={() => open(food)}
+            onAdd={food.usual && (() => logFood(food, food.usual!, mealId))}
+          />
         ))}
-      </View>
-      {foods.length === 0 && <Txt quiet>{empty[of]}</Txt>}
+      </Rows>
       {foods.length > 0 && shown.length === 0 && <Txt quiet>Nothing here is called “{text.trim()}”.</Txt>}
     </Page>
   );
 }
-
-const styles = StyleSheet.create({ list: { paddingTop: 4 } });

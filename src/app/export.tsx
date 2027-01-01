@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { PickDay } from '@/components/pick-day';
+import { Section } from '@/components/section';
 import { TextBox } from '@/components/text-box';
-import { Button, CheckRow, Choice, Header, LinkRow, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, Choice, Header, LinkRow, Notices, Page, Txt } from '@/components/ui';
 import { countLogged } from '@/db/export';
 import { type FileKind, makeFile } from '@/db/export-file';
 import { firstDay } from '@/db/progress';
@@ -14,7 +16,7 @@ import { showNumber } from '@/lib/numbers';
 import { withAnd } from '@/lib/text';
 import { useQuery } from '@/state/database';
 import { say } from '@/state/toast';
-import { useTheme } from '@/theme';
+import { between, useTheme } from '@/theme';
 
 const uses = [
   {
@@ -92,24 +94,23 @@ export default function Export() {
 
   return (
     <Page header={<Header back title="Export" />}>
-      <View style={styles.section} accessibilityRole="radiogroup">
-        <Txt kind="section" heading>
-          Who or what is it for?
-        </Txt>
-        <View>
-          {uses.map(({ value, label, detail }) => (
-            <CheckRow
-              key={value}
-              oneOf
-              label={label}
-              detail={detail}
-              checked={use === value}
-              onChange={() => setUse(value)}
-            />
-          ))}
+      <Section title="Who or what is it for?">
+        <View accessibilityRole="radiogroup">
+          <Rows>
+            {uses.map(({ value, label, detail }) => (
+              <CheckRow
+                key={value}
+                oneOf
+                label={label}
+                detail={detail}
+                checked={use === value}
+                onChange={() => setUse(value)}
+              />
+            ))}
+          </Rows>
         </View>
         {use === 'fhir' && (
-          <>
+          <Card>
             <Choice
               options={[
                 { value: 'json', label: 'JSON file' },
@@ -123,82 +124,69 @@ export default function Export() {
                 ? 'The one that most software for health records reads.'
                 : 'From a new standard for records that people keep themselves. Few programs read it yet.'}
             </Txt>
-          </>
+          </Card>
         )}
-      </View>
-      <Rule />
-      <View style={styles.section}>
-        <Txt kind="section" heading>
-          Which days?
-        </Txt>
-        <Choice
-          options={periods.map(({ value, label }) => ({ value, label }))}
-          value={period}
-          onChange={choosePeriod}
-        />
-        {own && (
-          <View>
-            <LinkRow label="From" detail={dayLabel(from)} onPress={() => setPicking('from')} />
-            <Rule />
-            <LinkRow label="To" detail={dayLabel(to)} onPress={() => setPicking('to')} />
-          </View>
-        )}
-        <Txt quiet>
-          {counted.length === 0
-            ? `Nothing was logged from ${shortDate(from)} to ${shortDate(to)}.`
-            : `${shortDate(from)} to ${shortDate(to)}: ${withAnd(counted.join(', '))}.`}
-        </Txt>
-      </View>
+      </Section>
+      <Section title="Which days?">
+        <Card>
+          <Choice
+            options={periods.map(({ value, label }) => ({ value, label }))}
+            value={period}
+            onChange={choosePeriod}
+          />
+          {own && (
+            <View>
+              <LinkRow label="From" value={dayLabel(from)} onPress={() => setPicking('from')} />
+              <LinkRow label="To" value={dayLabel(to)} onPress={() => setPicking('to')} />
+            </View>
+          )}
+          <Txt quiet>
+            {counted.length === 0
+              ? `Nothing was logged from ${shortDate(from)} to ${shortDate(to)}.`
+              : `${shortDate(from)} to ${shortDate(to)}: ${withAnd(counted.join(', '))}.`}
+          </Txt>
+        </Card>
+      </Section>
       {use !== 'csv' && use !== 'workouts' && (
-        <>
-          <Rule />
-          <View style={styles.section}>
-            <Txt kind="section" heading>
-              Your name, if you want it on there
-            </Txt>
-            <TextBox label="Your name" value={name} onChange={setName} autoComplete="name" maxLength={80} />
-            <Txt quiet>It only goes in the file. The app doesn’t keep it.</Txt>
-          </View>
-        </>
+        <Section title="Your name, if you want it on there">
+          <TextBox label="Your name" value={name} onChange={setName} autoComplete="name" maxLength={80} />
+          <Txt kind="small" quiet>
+            It only goes in the file. The app doesn’t keep it.
+          </Txt>
+        </Section>
       )}
       {canLock && (
-        <>
-          <Rule />
-          <View style={styles.section}>
-            <Txt kind="section" heading>
-              A password, if you want one
-            </Txt>
-            <TextBox
-              label="Password"
-              value={password}
-              onChange={setPassword}
-              // It stays readable, because nobody can get a file back that was locked with a typing mistake.
-              keyboardType={Platform.OS === 'android' ? 'visible-password' : 'ascii-capable'}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              autoComplete="off"
-              maxLength={127}
-            />
-            <Txt quiet>
-              {password === ''
-                ? 'Without one, anyone who gets the file can read it.'
-                : `${lockedText[kind]} Without the password, nobody can open it, and the app doesn’t keep it.`}
-            </Txt>
-            <Notices>
-              {isBad ? (
-                <Txt style={{ color: theme.problem }}>
-                  Use only letters, digits and signs without accents. Other ones can come out differently on a computer.
-                </Txt>
-              ) : (
-                password !== '' &&
-                password.length < safeLength && (
-                  <Txt>A short password can be guessed. Four random words are easy to type and hard to guess.</Txt>
-                )
-              )}
-            </Notices>
-          </View>
-        </>
+        <Section title="A password, if you want one">
+          <TextBox
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            // It stays readable, because nobody can get a file back that was locked with a typing mistake.
+            keyboardType={Platform.OS === 'android' ? 'visible-password' : 'ascii-capable'}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="off"
+            maxLength={127}
+          />
+          <Txt kind="small" quiet>
+            {password === ''
+              ? 'Without one, anyone who gets the file can read it.'
+              : `${lockedText[kind]} Without the password, nobody can open it, and the app doesn’t keep it.`}
+          </Txt>
+          <Notices>
+            {isBad ? (
+              <Txt style={{ color: theme.problem }}>
+                Use only letters, digits and signs without accents. Other ones can come out differently on a computer.
+              </Txt>
+            ) : (
+              password !== '' &&
+              password.length < safeLength && (
+                <Txt>A short password can be guessed. Four random words are easy to type and hard to guess.</Txt>
+              )
+            )}
+          </Notices>
+        </Section>
       )}
       <View style={styles.save}>
         <Notices>{problem && <Txt style={{ color: theme.problem }}>{problem}</Txt>}</Notices>
@@ -233,6 +221,5 @@ const lockedText: Record<FileKind, string> = {
 };
 
 const styles = StyleSheet.create({
-  section: { gap: 10, paddingVertical: 20 },
-  save: { gap: 10, paddingTop: 4 },
+  save: { gap: between, paddingTop: 16 },
 });

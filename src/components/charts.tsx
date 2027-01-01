@@ -1,7 +1,8 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 
 import { BodyMap } from '@/components/body-map';
+import { Card } from '@/components/card';
 import { type Mark, type Reading, type Row, TimeChart } from '@/components/time-chart';
 import { Txt } from '@/components/ui';
 import type { FoodDay, TrainingDay } from '@/db/progress';
@@ -14,7 +15,7 @@ import type { Point } from '@/lib/trend';
 import { chartNames, type ProgressChart } from '@/lib/parts';
 import { capital } from '@/lib/text';
 import { convertWeight, type WeightUnit } from '@/lib/units';
-import { gutter, useTheme, useZoom } from '@/theme';
+import { corner, gutter, usePageWidth, useTheme, useZoom } from '@/theme';
 
 /** The dates every chart on the page covers. */
 export type Span = { from: Day; to: Day; step: Step; /** 0 for Sunday. */ weekStart: number };
@@ -508,19 +509,21 @@ type TrainingProps = {
 
 /** How often you trained, how much you lifted, and which muscles got the sets. */
 export function TrainingCharts({ span, days, muscles, unit }: TrainingProps) {
-  const { width } = useWindowDimensions();
+  const width = usePageWidth() - 2 * gutter;
   const long: Span = { ...span, step: span.step === 'month' ? 'month' : 'week' };
   const rows = (['workouts', 'lifted'] as const).map((name) => trainingRow(name, days, long, unit, 64));
   return (
-    <View>
-      <TimeChart {...long} rows={rows} spoken={`This ${long.step}: ${spoken(rows)}`} hint />
+    <>
+      <Card>
+        <TimeChart {...long} rows={rows} spoken={`This ${long.step}: ${spoken(rows)}`} hint />
+      </Card>
       {muscles.length > 0 && (
-        <>
-          <BodyMap muscles={muscles} width={width - 2 * gutter} />
+        <Card>
+          <BodyMap muscles={muscles} width={width} />
           <MuscleList muscles={muscles} weeks={Math.max(1, (dayNumber(span.to) - dayNumber(span.from) + 1) / 7)} />
-        </>
+        </Card>
       )}
-    </View>
+    </>
   );
 }
 
@@ -531,7 +534,7 @@ export function MuscleList({ muscles, weeks }: { muscles: TrainingProps['muscles
   const most = Math.max(...muscles.map(({ sets }) => sets), 1);
   return (
     <View style={styles.muscles}>
-      <Txt style={styles.strong}>Sets a week for each muscle</Txt>
+      <Txt kind="strong">Sets a week for each muscle</Txt>
       {muscles.map(({ muscle, sets }) => (
         <View
           key={muscle}
@@ -624,11 +627,10 @@ function Keys({ keys }: { keys: Key[] }) {
 
 const styles = StyleSheet.create({
   keys: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
-  key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  strong: { fontWeight: '600' },
-  muscles: { gap: 6, paddingTop: 8 },
-  muscle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 },
+  key: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  muscles: { gap: 8, paddingTop: 8 },
+  muscle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 24 },
   track: { flex: 1 },
-  bar: { height: 12, borderTopRightRadius: 3, borderBottomRightRadius: 3, minWidth: 2 },
+  bar: { height: 12, borderTopRightRadius: corner.mark, borderBottomRightRadius: corner.mark, minWidth: 2 },
   sets: { fontVariant: ['tabular-nums'], textAlign: 'right' },
 });

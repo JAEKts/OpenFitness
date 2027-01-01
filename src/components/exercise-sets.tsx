@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Tap, wide } from '@/components/tap';
 import { MenuRow, MoveRow } from '@/components/menu-row';
 import { PlatePicture } from '@/components/plates';
 import { RepRange } from '@/components/rep-range';
 import { RestTime } from '@/components/rest-time';
 import { SetHeadings, SetRow } from '@/components/set-row';
 import { Sheet } from '@/components/sheet';
-import { Choice, Icon, IconButton, Rule, Txt } from '@/components/ui';
+import { Big, big, Button, Choice, Heading, Icon, IconButton, Txt } from '@/components/ui';
 import { recordSets } from '@/db/history';
 import { getUsualRest } from '@/db/profile';
 import {
@@ -46,7 +47,7 @@ import { convertWeight, type Units, type WeightUnit } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 import { say } from '@/state/toast';
-import { isLarge, useTheme, useZoom } from '@/theme';
+import { gutter, isLarge, useTheme, useZoom } from '@/theme';
 
 const setTypes: { value: SetType; label: string }[] = [
   { value: 'normal', label: 'Normal' },
@@ -168,13 +169,13 @@ export function ExerciseSets(props: Props) {
   return (
     <View style={styles.exercise}>
       <View style={styles.head}>
-        <Pressable
+        <Tap
           accessibilityRole="header" // so a screen reader can jump to the next exercise
           accessibilityHint="Shows how to do it and your past sets"
           onPress={() => openPage({ pathname: '/exercise/[id]', params: { id: exercise.exerciseId } })}
-          style={({ pressed }) => [styles.name, pressed && styles.pressed]}>
-          <Txt kind="section">{exercise.name}</Txt>
-        </Pressable>
+          style={styles.name}>
+          <Big size={big.line}>{exercise.name}</Big>
+        </Tap>
         <IconButton
           label={`${exercise.name} options`}
           icon="ellipsis-horizontal"
@@ -182,11 +183,11 @@ export function ExerciseSets(props: Props) {
         />
       </View>
       {(exercise.pinnedNote || exercise.notes) && (
-        <Pressable
+        <Tap
           accessibilityRole="button"
           accessibilityHint="Changes the note"
           onPress={openNote}
-          style={({ pressed }) => [styles.note, pressed && styles.pressed]}>
+          style={[wide, styles.note]}>
           {exercise.pinnedNote && (
             <View style={styles.pinned}>
               <Icon name="pin-outline" size={16} color={theme.quiet} />
@@ -196,7 +197,7 @@ export function ExerciseSets(props: Props) {
             </View>
           )}
           {exercise.notes && <Txt quiet>{exercise.notes}</Txt>}
-        </Pressable>
+        </Tap>
       )}
       {isTall && lastSets.length > 0 && (
         <Txt quiet>
@@ -204,18 +205,14 @@ export function ExerciseSets(props: Props) {
         </Txt>
       )}
       {canRaise && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => save(({ db }) => raiseWeight(db, exercise.id, more, units.weight, range![0]))}
-          style={({ pressed }) => [styles.pinned, styles.raise, pressed && styles.pressed]}>
-          <Icon name="trending-up" size={20} color={theme.ink} />
-          <Txt style={styles.grow}>
-            {`You got every set to ${range![1]} last time. `}
-            <Txt style={styles.raiseTo}>
-              Go up to {showNumber(more, 2)} {units.weight}
-            </Txt>
-          </Txt>
-        </Pressable>
+        <View style={styles.raise}>
+          <Txt quiet>{`You got every set to ${range![1]} last time.`}</Txt>
+          <Button
+            look="plain"
+            label={`Go up to ${showNumber(more, 2)} ${units.weight}`}
+            onPress={() => save(({ db }) => raiseWeight(db, exercise.id, more, units.weight, range![0]))}
+          />
+        </View>
       )}
       {rows.length > 0 && <SetHeadings {...kind} />}
       {rows.map((item) => (
@@ -232,32 +229,28 @@ export function ExerciseSets(props: Props) {
         />
       ))}
       <View style={styles.under}>
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          look="plain"
+          icon="add"
+          label="Add set"
           accessibilityLabel={`Add set to ${exercise.name}`}
           onPress={() => save(({ db }) => addSet(db, holder, exercise.id))}
-          style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-          <Icon name="add" size={20} color={theme.ink} />
-          <Txt style={styles.addLabel}>Add set</Txt>
-        </Pressable>
+        />
         {superset?.then && (
-          <View style={[styles.add, styles.then]}>
-            <Txt quiet style={styles.thenName}>
-              Then {superset.then}
-            </Txt>
-          </View>
+          <Txt kind="small" quiet style={styles.then}>
+            Then {superset.then}
+          </Txt>
         )}
         {canRest && !superset?.then && (
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            look="plain"
+            icon="timer-outline"
+            label={rest === 0 ? 'No rest' : `Rest ${showRest(rest)}`}
             accessibilityLabel={`Change the rest for ${exercise.name}, now ${rest === 0 ? 'off' : showRest(rest)}`}
             onPress={() => setAsking('exercise')}
-            style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-            <Txt quiet>{rest === 0 ? 'No rest timer' : `Rest ${showRest(rest)}`}</Txt>
-          </Pressable>
+          />
         )}
       </View>
-      <Rule />
 
       <Sheet open={asking === 'exercise'} onClose={close} title={exercise.name}>
         {canRest && !superset?.then && (
@@ -272,7 +265,7 @@ export function ExerciseSets(props: Props) {
         )}
         {bar !== null && (
           <View style={styles.bar}>
-            <Txt>The bar, in {units.weight}</Txt>
+            <Txt>{`The bar, in ${units.weight}`}</Txt>
             <Choice
               options={bars[units.weight].map((weight) => ({ value: String(weight), label: String(weight) }))}
               value={String(bar)}
@@ -282,52 +275,54 @@ export function ExerciseSets(props: Props) {
             />
           </View>
         )}
-        <MenuRow
-          icon="document-text-outline"
-          label={exercise.notes || exercise.pinnedNote ? 'Change the note' : 'Add a note'}
-          onPress={openNote}
-        />
-        {warmUps.length > 0 && (
+        <View>
           <MenuRow
-            icon="flame-outline"
-            label="Add warm-up sets"
-            note={warmUps.map(({ weight, reps }) => unbroken(`${showNumber(weight, 2)} × ${reps}`)).join(', ')}
+            icon="document-text-outline"
+            label={exercise.notes || exercise.pinnedNote ? 'Change the note' : 'Add a note'}
+            onPress={openNote}
+          />
+          {warmUps.length > 0 && (
+            <MenuRow
+              icon="flame-outline"
+              label="Add warm-up sets"
+              note={warmUps.map(({ weight, reps }) => unbroken(`${showNumber(weight, 2)} × ${reps}`)).join(', ')}
+              onPress={() => {
+                save(({ db }) => addWarmUps(db, holder, exercise.id, warmUps, workingUnit));
+                close();
+              }}
+            />
+          )}
+          <MenuRow
+            icon="swap-horizontal"
+            label="Swap exercise"
             onPress={() => {
-              save(({ db }) => addWarmUps(db, holder, exercise.id, warmUps, workingUnit));
               close();
+              openPage({ pathname: '/add-exercise', params: { holder, id: holderId, swap: exercise.id } });
             }}
           />
-        )}
-        <MenuRow
-          icon="swap-horizontal"
-          label="Swap exercise"
-          onPress={() => {
-            close();
-            openPage({ pathname: '/add-exercise', params: { holder, id: holderId, swap: exercise.id } });
-          }}
-        />
-        <MoveRow onMove={(direction) => save(({ db }) => moveExercise(db, holder, exercise.id, direction))} />
-        {below && (
-          <MenuRow
-            icon="link-outline"
-            label={superset ? `Add ${below} to the superset` : `Superset with ${below}`}
-            onPress={() => {
-              save(({ db }) => joinNext(db, holder, exercise.id));
-              close();
-            }}
-          />
-        )}
-        {superset && (
-          <MenuRow
-            icon="unlink-outline"
-            label="Take out of the superset"
-            onPress={() => {
-              save(({ db }) => leaveSuperset(db, holder, exercise.id));
-              close();
-            }}
-          />
-        )}
-        <MenuRow icon="trash-outline" label={`Remove from ${holder}`} onPress={remove} />
+          <MoveRow onMove={(direction) => save(({ db }) => moveExercise(db, holder, exercise.id, direction))} />
+          {below && (
+            <MenuRow
+              icon="link-outline"
+              label={superset ? `Add ${below} to the superset` : `Superset with ${below}`}
+              onPress={() => {
+                save(({ db }) => joinNext(db, holder, exercise.id));
+                close();
+              }}
+            />
+          )}
+          {superset && (
+            <MenuRow
+              icon="unlink-outline"
+              label="Take out of the superset"
+              onPress={() => {
+                save(({ db }) => leaveSuperset(db, holder, exercise.id));
+                close();
+              }}
+            />
+          )}
+          <MenuRow icon="trash-outline" label={`Remove from ${holder}`} onPress={remove} />
+        </View>
       </Sheet>
       <Sheet open={row !== null} onClose={close} title={row ? `${exercise.name}, ${row.spoken.toLowerCase()}` : ''}>
         <Choice
@@ -341,9 +336,7 @@ export function ExerciseSets(props: Props) {
         <Txt quiet>Warm-ups don’t count towards your totals and records.</Txt>
         {row?.set.done && hasEffort(settings.effort, exercise.tracking) && (
           <>
-            <Txt kind="section" heading>
-              {settings.effort === 'left' ? 'Reps you had left' : 'RPE'}
-            </Txt>
+            <Heading inside>{settings.effort === 'left' ? 'Reps you had left' : 'RPE'}</Heading>
             <Choice
               options={effortChoices[settings.effort].map(({ rpe, label }) => ({ value: String(rpe), label }))}
               value={String(row.set.rpe)}
@@ -365,19 +358,14 @@ export function ExerciseSets(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  exercise: { paddingTop: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, minHeight: 48, justifyContent: 'center' },
-  under: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingRight: 8 },
-  then: { flexShrink: 1 },
-  thenName: { flexShrink: 1, textAlign: 'right' },
-  addLabel: { fontWeight: '600' },
-  note: { gap: 2, minHeight: 32, justifyContent: 'center', paddingBottom: 4 },
-  pinned: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  exercise: { paddingVertical: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', marginLeft: -gutter, marginRight: -8 },
+  name: { flex: 1, minHeight: 48, justifyContent: 'center', paddingVertical: 4, paddingLeft: gutter },
+  under: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 24 },
+  then: { flexShrink: 1, textAlign: 'right' },
+  note: { gap: 4, minHeight: 48, justifyContent: 'center', paddingVertical: 4 },
+  pinned: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
-  raise: { minHeight: 48 },
-  raiseTo: { fontWeight: '700', textDecorationLine: 'underline' },
-  bar: { gap: 6 },
-  pressed: { opacity: 0.6 },
+  raise: { paddingBottom: 4 },
+  bar: { gap: 4 },
 });

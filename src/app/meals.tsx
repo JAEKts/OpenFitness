@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { MenuRow, MoveRow } from '@/components/menu-row';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, LinkRow, Page, Txt } from '@/components/ui';
 import { getMeals, moveMeal, removeMeal, restoreMeal } from '@/db/meals';
 import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
@@ -20,60 +21,57 @@ export default function Meals() {
 
   return (
     <Page header={<Header back title="Meals" />}>
-      {meals.map(({ id, name }) => (
-        <View key={id}>
-          <LinkRow label={name} onPress={() => setChosenId(id)} />
-          <Rule />
-        </View>
-      ))}
-      <View style={styles.add}>
-        <Button
-          look="outlined"
-          icon="add"
-          label="Add a meal"
-          onPress={() => openPage({ pathname: '/name', params: { of: 'new-meal' } })}
-        />
-      </View>
+      <Rows>
+        {meals.map(({ id, name }) => (
+          <LinkRow key={id} label={name} onPress={() => setChosenId(id)} />
+        ))}
+      </Rows>
+      <Txt kind="small" quiet>
+        Today shows the ones with food in them, in this order.
+      </Txt>
+      <Button
+        look="tonal"
+        icon="add"
+        label="Add a meal"
+        onPress={() => openPage({ pathname: '/name', params: { of: 'new-meal' } })}
+      />
 
       <Sheet
         open={chosen !== undefined}
         onClose={close}
         title={chosen?.name ?? ''}
         text={meals.length > 1 ? 'If you delete it, days that already have food in it keep it.' : undefined}>
-        <MenuRow
-          icon="create-outline"
-          label="Rename"
-          onPress={() => {
-            if (!chosen) return;
-            close();
-            openPage({ pathname: '/name', params: { of: 'meal', id: chosen.id } });
-          }}
-        />
-        {meals.length > 1 && (
-          <>
-            <MoveRow
-              canGoUp={place > 0}
-              canGoDown={place < meals.length - 1}
-              onMove={(direction) => chosen && save(({ db }) => moveMeal(db, chosen.id, direction))}
-            />
-            <MenuRow
-              icon="trash-outline"
-              label="Delete meal"
-              onPress={() => {
-                if (!chosen) return;
-                close();
-                save(({ db }) => removeMeal(db, chosen.id));
-                say(`${chosen.name} deleted`, () => save(({ db }) => restoreMeal(db, chosen.id)));
-              }}
-            />
-          </>
-        )}
+        <View>
+          <MenuRow
+            icon="create-outline"
+            label="Rename"
+            onPress={() => {
+              if (!chosen) return;
+              close();
+              openPage({ pathname: '/name', params: { of: 'meal', id: chosen.id } });
+            }}
+          />
+          {meals.length > 1 && (
+            <>
+              <MoveRow
+                canGoUp={place > 0}
+                canGoDown={place < meals.length - 1}
+                onMove={(direction) => chosen && save(({ db }) => moveMeal(db, chosen.id, direction))}
+              />
+              <MenuRow
+                icon="trash-outline"
+                label="Delete meal"
+                onPress={() => {
+                  if (!chosen) return;
+                  close();
+                  save(({ db }) => removeMeal(db, chosen.id));
+                  say(`${chosen.name} deleted`, () => save(({ db }) => restoreMeal(db, chosen.id)));
+                }}
+              />
+            </>
+          )}
+        </View>
       </Sheet>
-      <Txt quiet>Today shows the ones with food in them, in this order.</Txt>
     </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  add: { paddingVertical: 20 },
-});

@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { PickDay } from '@/components/pick-day';
-import { Button, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Section } from '@/components/section';
+import { Button, Header, LinkRow, Page, Txt } from '@/components/ui';
 import { getExercises } from '@/db/sets';
 import { getTemplates } from '@/db/templates';
 import { lastStart, logWorkout, type StartFrom } from '@/db/workouts';
@@ -36,28 +37,24 @@ export default function PastWorkout() {
 
   return (
     <Page header={<Header back title="Log a workout" />}>
-      <LinkRow label="Day" detail={dayLabel(day)} onPress={() => setPicking(true)} />
-      <Rule />
-      <View style={styles.content}>
-        <Button label="Empty workout" onPress={() => log(workoutName(start))} />
-        <Txt quiet>You can change the time and the length afterwards.</Txt>
-      </View>
+      <Rows>
+        <LinkRow label="Day" value={dayLabel(day)} onPress={() => setPicking(true)} />
+      </Rows>
+      <Txt quiet>You can change the time and the length afterwards.</Txt>
+      <Button label="Empty workout" onPress={() => log(workoutName(start))} />
       {templates.length > 0 && (
-        <>
-          <Txt kind="section" heading style={styles.heading}>
-            From a template
-          </Txt>
-          {templates.map(({ id, name, exercises }) => (
-            <View key={id}>
+        <Section title="From a template">
+          <Rows>
+            {templates.map(({ id, name, exercises }) => (
               <LinkRow
+                key={id}
                 label={name}
                 detail={firstFew(exercises) || 'No exercises yet'}
                 onPress={() => log(name, { holder: 'template', id })}
               />
-              <Rule />
-            </View>
-          ))}
-        </>
+            ))}
+          </Rows>
+        </Section>
       )}
       <PickDay
         open={isPicking}
@@ -73,8 +70,3 @@ export default function PastWorkout() {
     </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { gap: 10, paddingVertical: 16 },
-  heading: { paddingTop: 8, paddingBottom: 4 },
-});

@@ -1,9 +1,11 @@
-import { type ReactNode, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Card, Rows } from '@/components/card';
 import { type Range, RangeTabs, readFood, spanFor } from '@/components/chart-range';
 import { foodSteps, Timeline, timelineRow } from '@/components/charts';
-import { Button, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, IconButton, LinkRow, Page, Txt } from '@/components/ui';
 import { getBurn } from '@/db/burn';
 import { hasPossibleKeyLifts } from '@/db/exercises';
 import { getGoalWithStart } from '@/db/goals';
@@ -26,6 +28,7 @@ import { standsOut } from '@/lib/stands-out';
 import { strengthLine } from '@/lib/strength';
 import { smooth, weeklyChange } from '@/lib/trend';
 import { useListQuery } from '@/state/database';
+import { unbroken } from '@/lib/text';
 import { useFirstWeekday, useSettings } from '@/state/settings';
 
 /** The page that says more about each chart. */
@@ -148,25 +151,26 @@ export default function Progress() {
         </>
       }>
       {data.isEmpty ? (
-        <View style={styles.section}>
-          <Txt>
-            Your charts start with the first thing you log. Weigh in most mornings and log what you eat, and the app can
-            work out what you really burn.
-          </Txt>
-          <Button look="outlined" label="Weigh in" onPress={() => openPage('/weigh-in')} />
-        </View>
+        <Empty
+          art="scale"
+          title="No charts yet"
+          text="They start with the first thing you log. Weigh in most mornings and log what you eat, and the app can work out what you really burn.">
+          <Button look="tonal" label="Weigh in" onPress={() => openPage('/weigh-in')} />
+        </Empty>
       ) : (
         <>
-          {line && (
-            <Txt kind="section" style={styles.stands}>
-              {line}
-            </Txt>
+          {line && <Txt kind="strong">{line}</Txt>}
+          {burn.check.ready && (
+            <Rows>
+              <LinkRow label="Your four-week check is ready" onPress={() => openPage('/check-in')} />
+            </Rows>
           )}
-          {burn.check.ready && <LinkRow label="Your four-week check is ready" onPress={() => openPage('/check-in')} />}
-          <View style={styles.section}>
-            {rows.length > 0 && <Timeline span={span} rows={rows} />}
-            {charts.length === 0 && <Txt quiet>Every chart is turned off. The button at the top brings them back.</Txt>}
-          </View>
+          {rows.length > 0 && (
+            <Card style={styles.charts}>
+              <Timeline span={span} rows={rows} />
+            </Card>
+          )}
+          {charts.length === 0 && <Txt quiet>Every chart is turned off. The button at the top brings them back.</Txt>}
           <Rows>
             {missing.map((chart) => (
               <LinkRow
@@ -190,7 +194,7 @@ export default function Progress() {
               detail={
                 data.measured
                   .slice(0, 2)
-                  .map((one) => `${one.name} ${showMeasure(one, data.length)}`)
+                  .map((one) => unbroken(`${one.name} ${showMeasure(one, data.length)}`))
                   .join(', ') || 'Waist, body fat, blood pressure and more'
               }
               onPress={() => openPage('/measurements')}
@@ -211,17 +215,6 @@ export default function Progress() {
   );
 }
 
-/** Rows with a line above each of them. */
-function Rows({ children }: { children: ReactNode[] }) {
-  return children.flat().map((row, i) => (
-    <View key={i}>
-      <Rule />
-      {row}
-    </View>
-  ));
-}
-
 const styles = StyleSheet.create({
-  section: { gap: 10, paddingVertical: 16 },
-  stands: { paddingTop: 20 },
+  charts: { paddingBottom: 4 },
 });

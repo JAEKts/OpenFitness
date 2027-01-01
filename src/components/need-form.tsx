@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { NumberBox } from '@/components/number-box';
 import { shownUnits } from '@/components/nutrient-row';
-import { Button, Txt } from '@/components/ui';
+import { Button, FieldRow, Txt } from '@/components/ui';
 import { type Nutrient, setNeed } from '@/db/nutrients';
 import { type Day, dayInText } from '@/lib/dates';
 import type { Need } from '@/lib/nutrient-needs';
@@ -33,22 +34,18 @@ export function NeedForm({ nutrient, need, usual, day }: Props) {
   }
 
   return (
-    <>
-      <View style={styles.line}>
-        <Txt style={styles.grow}>At least</Txt>
+    <Card>
+      <FieldRow label="At least" unit={unit}>
         <NumberBox label={`At least, in ${unit}`} value={min} onChange={setMin} style={styles.box} />
-        <Txt aria-hidden quiet style={styles.unit}>
-          {unit}
-        </Txt>
-      </View>
-      <View style={styles.line}>
-        <Txt style={styles.grow}>At most</Txt>
+      </FieldRow>
+      <FieldRow label="At most" unit={unit}>
         <NumberBox label={`At most, in ${unit}`} value={max} onChange={setMax} style={styles.box} />
-        <Txt aria-hidden quiet style={styles.unit}>
-          {unit}
+      </FieldRow>
+      {!need?.isOwn && (
+        <Txt kind="small" quiet>
+          {usual}
         </Txt>
-      </View>
-      {!need?.isOwn && <Txt quiet>{usual}</Txt>}
+      )}
       {isUpsideDown && <Txt>The first number has to be the smaller one.</Txt>}
       {isChanged && (
         <>
@@ -60,16 +57,9 @@ export function NeedForm({ nutrient, need, usual, day }: Props) {
           />
         </>
       )}
-      {need?.isOwn && !isChanged && (
-        <Button look="outlined" label="Back to the usual target" onPress={() => keep(null)} />
-      )}
-    </>
+      {need?.isOwn && !isChanged && <Button look="tonal" label="Back to the usual target" onPress={() => keep(null)} />}
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  grow: { flex: 1 },
-  box: { width: 104 },
-  unit: { minWidth: 36 },
-});
+const styles = StyleSheet.create({ box: { width: 96 } });

@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Rows } from '@/components/card';
+import { MenuRow } from '@/components/menu-row';
 import { PhotoImage } from '@/components/photo-image';
 import { PickDay } from '@/components/pick-day';
 import { Sheet } from '@/components/sheet';
@@ -37,20 +38,18 @@ export default function PhotoPage() {
 
   return (
     <Page header={<Header back title={dayLabel(day)} />}>
-      <View style={styles.content}>
-        <PhotoImage id={id} size="image" whole label={`${poses[pose]}, ${dayInText(day)}`} />
-        <Choice
-          options={allPoses.map((value) => ({ value, label: poses[value] }))}
-          value={pose}
-          onChange={(next) => save((data) => changePhoto(data.photos, { id, day, pose: next }))}
-        />
-        <View>
-          <Button look="plain" icon="calendar-outline" label="Change the day" onPress={() => setPicking(true)} />
-          <Button look="plain" icon="download-outline" label="Save it as a picture" onPress={saveOut} />
-          <Button look="plain" icon="trash-outline" label="Delete" onPress={() => setDeleting(true)} />
-        </View>
-        <Notices>{problem && <Txt>{problem}</Txt>}</Notices>
-      </View>
+      <PhotoImage id={id} size="image" whole label={`${poses[pose]}, ${dayInText(day)}`} />
+      <Choice
+        options={allPoses.map((value) => ({ value, label: poses[value] }))}
+        value={pose}
+        onChange={(next) => save((data) => changePhoto(data.photos, { id, day, pose: next }))}
+      />
+      <Rows>
+        <MenuRow icon="calendar-outline" label="Change the day" onPress={() => setPicking(true)} />
+        <MenuRow icon="download-outline" label="Save it as a picture" onPress={saveOut} />
+        <MenuRow icon="trash-outline" label="Delete" onPress={() => setDeleting(true)} />
+      </Rows>
+      <Notices>{problem && <Txt>{problem}</Txt>}</Notices>
       <PickDay
         open={isPicking}
         onClose={() => setPicking(false)}
@@ -75,10 +74,8 @@ export default function PhotoPage() {
             goBack();
           }}
         />
-        <Button look="outlined" label="Keep it" onPress={() => setDeleting(false)} />
+        <Button look="tonal" label="Keep it" onPress={() => setDeleting(false)} />
       </Sheet>
     </Page>
   );
 }
-
-const styles = StyleSheet.create({ content: { gap: 16, paddingTop: 4 } });

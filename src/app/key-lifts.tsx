@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
-import { CheckRow, Header, Page, Rule, Txt } from '@/components/ui';
+import { Empty } from '@/components/art';
+import { Rows } from '@/components/card';
+import { CheckRow, Header, Page, Txt } from '@/components/ui';
 import { possibleKeyLifts, setKeyLift } from '@/db/exercises';
 import { useQuery, useSave } from '@/state/database';
 
@@ -10,30 +12,32 @@ export default function KeyLifts() {
   const lifts = useQuery(({ db }) => possibleKeyLifts(db), []);
   return (
     <Page header={<Header back title="Key lifts" />}>
-      <View style={styles.intro}>
+      <View>
         <Txt>
           Pick the lifts you want to get stronger at. Three to five that you do every week work best, such as a squat, a
           press and a row.
         </Txt>
-        <Txt quiet>
+        <Txt kind="small" quiet style={styles.more}>
           Together they make the strength line in Progress. It goes by your best estimated one-rep max each week, so
           only sets of 12 reps or fewer count.
         </Txt>
       </View>
-      {lifts.length === 0 && <Txt quiet>Nothing yet. The exercises you do with a weight show up here.</Txt>}
-      {lifts.map(({ id, name, isKeyLift, times }) => (
-        <View key={id}>
-          <Rule />
+      {lifts.length === 0 && (
+        <Empty art="kettlebell" title="Nothing to pick yet" text="The exercises you do with a weight show up here." />
+      )}
+      <Rows>
+        {lifts.map(({ id, name, isKeyLift, times }) => (
           <CheckRow
+            key={id}
             label={name}
             detail={times === 1 ? 'In 1 workout' : `In ${times} workouts`}
             checked={isKeyLift === 1}
             onChange={(on) => save(({ db }) => setKeyLift(db, id, on))}
           />
-        </View>
-      ))}
+        ))}
+      </Rows>
     </Page>
   );
 }
 
-const styles = StyleSheet.create({ intro: { gap: 8, paddingBottom: 16 } });
+const styles = StyleSheet.create({ more: { paddingTop: 8, paddingBottom: 8 } });

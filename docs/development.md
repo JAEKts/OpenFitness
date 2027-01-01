@@ -134,7 +134,9 @@ A better name for an exercise goes in `scripts/exercise-names.ts`, and a missing
 
 ## The exercise drawings
 
-`data/drawings.json` has up to three outlines for each of 203 exercises, which take turns in the app. They come from [workout-guide](https://github.com/bryllim/workout-guide). [`data/drawings-used.json`](../data/drawings-used.json) says which of its drawings goes with which exercise, and [`scripts/drawings.py`](../scripts/drawings.py) makes their lines equally thick and puts the person in the same spot in all three. To add or change one, edit the first file and run the second, which says at the top what it needs. `python3 docs/pictures/exercises.py` then draws the moving row in the README again.
+`data/drawings.json` has up to three drawings for each of 203 exercises, which take turns in the app. They come from [workout-guide](https://github.com/bryllim/workout-guide). [`data/drawings-used.json`](../data/drawings-used.json) says which of its drawings goes with which exercise, and [`scripts/drawings.py`](../scripts/drawings.py) makes their lines equally thick and puts the person in the same spot in all three. To add or change one, edit the first file and run the second, which says at the top what it needs.
+
+Then [`scripts/fill-drawings.py`](../scripts/fill-drawings.py) colors them in. It finds the areas between the lines, and [`data/drawings-parts.json`](../data/drawings-parts.json) says by a point in it which ones are cloth, a weight, steel, a pad or the background. All the rest is the body. What doesn't move between the positions gets the same color in all of them, so a mark in one counts for the others. `python3 docs/pictures/exercises.py` then draws the moving row in the README again.
 
 ## Add or update a package
 
@@ -162,4 +164,4 @@ This program is free software: you can redistribute it and/or modify it under th
 
 By contributing, you agree to license your work on these same terms, including the exception.
 
-**The exercise drawings** in `data/drawings.json` have a license of their own, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because they're adapted from other people's work. The exception above doesn't go for them, and their license doesn't allow copy protection. That matters for app stores that add some.
+**The exercise drawings** in `data/drawings.json`, and the two files next to it that start with the same word, have a license of their own, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), because they're adapted from other people's work. The exception above doesn't go for them, and their license doesn't allow copy protection. That matters for app stores that add some.

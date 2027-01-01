@@ -1,23 +1,26 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { Icon } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { TapShape } from '@/components/tap';
+import { Icon, onInk } from '@/components/ui';
+import { corner, useTheme } from '@/theme';
 
 /** The plus between the tabs, for everything you can log. */
 export function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <TapShape
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: theme.ink }, pressed && styles.pressed]}>
+      ripple={onInk}
+      shape={[styles.shape, { backgroundColor: theme.ink }]}
+      style={styles.button}>
       <Icon name="add" size={28} color={theme.ground} />
-    </Pressable>
+    </TapShape>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  pressed: { transform: [{ scale: 0.94 }] },
+  shape: { borderRadius: corner.card },
+  button: { width: 52, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

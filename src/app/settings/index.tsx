@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
-import { View } from 'react-native';
 
-import { Header, type IconName, LinkRow, Page, Rule } from '@/components/ui';
+import { Rows } from '@/components/card';
+import { Header, type IconName, LinkRow, Page } from '@/components/ui';
 import { getMeals, type Meal, mealInText } from '@/db/meals';
 import { getAbout, getUnits, getUsualRest } from '@/db/profile';
 import { getTargets } from '@/db/targets';
@@ -35,101 +35,111 @@ export default function SettingsPage() {
   );
   const own = useSettings();
 
-  const pages: { icon: IconName; label: string; detail: string; to: Href }[] = [
-    {
-      icon: 'person-outline',
-      label: 'About you',
-      detail:
-        about.age !== null && about.heightCm !== null
-          ? `${about.age} years, ${showHeight(about.heightCm, units.height)}`
-          : 'Not filled in yet',
-      to: '/setup',
-    },
-    {
-      icon: 'flag-outline',
-      label: 'Daily targets',
-      detail: targets ? `${showNumber(targets.kcal)} kcal` : 'Not set',
-      to: '/targets',
-    },
-    {
-      icon: 'today-outline',
-      label: 'Today',
-      detail:
-        capital(
-          todayParts
-            .shown(own.todayParts)
-            .map((part) => todayNames[part].toLowerCase())
-            .join(', '),
-        ) || 'Only calories and macros',
-      to: '/settings/today',
-    },
-    {
-      icon: 'barbell-outline',
-      label: 'Workouts',
-      detail: rest === 0 ? 'No rest timer' : `Rest for ${showRest(rest)}`,
-      to: '/settings/workouts',
-    },
-    {
-      icon: 'restaurant-outline',
-      label: 'Food',
-      detail: meals.map(({ name }) => name).join(', '),
-      to: '/settings/food',
-    },
-    {
-      icon: 'stats-chart-outline',
-      label: 'Progress',
-      detail:
-        own.progressCharts === null
-          ? 'Which charts, and in what order'
-          : capital(
-              progressCharts
-                .shown(own.progressCharts)
-                .map((chart) => chartNames[chart].toLowerCase())
-                .join(', '),
-            ) || 'No charts',
-      to: '/settings/progress',
-    },
-    {
-      icon: 'notifications-outline',
-      label: 'Reminders',
-      detail: describeReminders(own, meals),
-      to: '/settings/reminders',
-    },
-    { icon: 'contrast-outline', label: 'Appearance', detail: themeNames[own.theme], to: '/settings/appearance' },
-    {
-      icon: 'accessibility-outline',
-      label: 'Accessibility',
-      detail: describeAccess(own),
-      to: '/settings/accessibility',
-    },
-    { icon: 'scale-outline', label: 'Units', detail: describeUnits(units), to: '/settings/units' },
-    { icon: 'lock-closed-outline', label: 'Privacy', detail: describePrivacy(own), to: '/settings/privacy' },
-    {
-      icon: 'save-outline',
-      label: 'Your data',
-      detail: own.lastCopy === null ? 'Copies, export and import' : `Last copy ${dayInText(own.lastCopy)}`,
-      to: '/settings/data',
-    },
-    ...(healthConnect
-      ? [
-          {
-            icon: 'heart-outline',
-            label: 'Health Connect',
-            detail: describeHealth(own),
-            to: '/settings/health',
-          } as const,
-        ]
-      : []),
-    { icon: 'information-circle-outline', label: 'About', detail: `Version ${appVersion}`, to: '/settings/about' },
+  // What's close to each other is on one block.
+  const groups: { icon: IconName; label: string; detail: string; to: Href }[][] = [
+    [
+      {
+        icon: 'person-outline',
+        label: 'About you',
+        detail:
+          about.age !== null && about.heightCm !== null
+            ? `${about.age} years, ${showHeight(about.heightCm, units.height)}`
+            : 'Not filled in yet',
+        to: '/setup',
+      },
+      {
+        icon: 'flag-outline',
+        label: 'Daily targets',
+        detail: targets ? `${showNumber(targets.kcal)} kcal` : 'Not set',
+        to: '/targets',
+      },
+    ],
+    [
+      {
+        icon: 'today-outline',
+        label: 'Today',
+        detail:
+          capital(
+            todayParts
+              .shown(own.todayParts)
+              .map((part) => todayNames[part].toLowerCase())
+              .join(', '),
+          ) || 'Only calories and macros',
+        to: '/settings/today',
+      },
+      {
+        icon: 'barbell-outline',
+        label: 'Workouts',
+        detail: rest === 0 ? 'No rest timer' : `Rest for ${showRest(rest)}`,
+        to: '/settings/workouts',
+      },
+      {
+        icon: 'restaurant-outline',
+        label: 'Food',
+        detail: meals.map(({ name }) => name).join(', '),
+        to: '/settings/food',
+      },
+      {
+        icon: 'stats-chart-outline',
+        label: 'Progress',
+        detail:
+          own.progressCharts === null
+            ? 'Which charts, and in what order'
+            : capital(
+                progressCharts
+                  .shown(own.progressCharts)
+                  .map((chart) => chartNames[chart].toLowerCase())
+                  .join(', '),
+              ) || 'No charts',
+        to: '/settings/progress',
+      },
+      {
+        icon: 'notifications-outline',
+        label: 'Reminders',
+        detail: describeReminders(own, meals),
+        to: '/settings/reminders',
+      },
+    ],
+    [
+      { icon: 'contrast-outline', label: 'Appearance', detail: themeNames[own.theme], to: '/settings/appearance' },
+      {
+        icon: 'accessibility-outline',
+        label: 'Accessibility',
+        detail: describeAccess(own),
+        to: '/settings/accessibility',
+      },
+      { icon: 'scale-outline', label: 'Units', detail: describeUnits(units), to: '/settings/units' },
+    ],
+    [
+      { icon: 'lock-closed-outline', label: 'Privacy', detail: describePrivacy(own), to: '/settings/privacy' },
+      {
+        icon: 'save-outline',
+        label: 'Your data',
+        detail: own.lastCopy === null ? 'Copies, export and import' : `Last copy ${dayInText(own.lastCopy)}`,
+        to: '/settings/data',
+      },
+      ...(healthConnect
+        ? [
+            {
+              icon: 'heart-outline',
+              label: 'Health Connect',
+              detail: describeHealth(own),
+              to: '/settings/health',
+            } as const,
+          ]
+        : []),
+    ],
+    [{ icon: 'information-circle-outline', label: 'About', detail: `Version ${appVersion}`, to: '/settings/about' }],
   ];
 
   return (
     <Page header={<Header back title="Settings" />}>
-      {pages.map(({ to, ...row }, i) => (
-        <View key={row.label}>
-          {i > 0 && <Rule />}
-          <LinkRow {...row} onPress={() => openPage(to)} />
-        </View>
+      {groups.map((group) => (
+        <Rows key={group[0]!.label}>
+          {group.map(({ to, ...row }) => (
+            <LinkRow key={row.label} {...row} onPress={() => openPage(to)} />
+          ))}
+        </Rows>
       ))}
     </Page>
   );

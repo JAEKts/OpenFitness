@@ -2,6 +2,8 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Card, Rows } from '@/components/card';
 import { isRange, type Range, RangeTabs, readFood, spanFor } from '@/components/chart-range';
 import {
   BurnChart,
@@ -12,7 +14,7 @@ import {
   TrainingCharts,
   WeightChart,
 } from '@/components/charts';
-import { Button, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, LinkRow, Page, Txt } from '@/components/ui';
 import { type Burn, getBurn } from '@/db/burn';
 import { possibleKeyLifts } from '@/db/exercises';
 import { getGoalWithStart } from '@/db/goals';
@@ -32,6 +34,7 @@ import { smooth, weeklyChange } from '@/lib/trend';
 import { showWeight, type WeightUnit } from '@/lib/units';
 import { useQuery } from '@/state/database';
 import { useFirstWeekday } from '@/state/settings';
+import { between } from '@/theme';
 
 type ChartProps = { range: Range };
 const pages: Record<string, { title: string; Content: (props: ChartProps) => ReactNode }> = {
@@ -80,12 +83,14 @@ function Strength({ range }: ChartProps) {
   const start = weekOf(span.from);
   return (
     <>
-      <StrengthChart span={span} strength={strengthLine(bests, weekOf)} />
-      <Txt quiet>
+      <Card>
+        <StrengthChart span={span} strength={strengthLine(bests, weekOf)} />
+      </Card>
+      <Txt kind="small" quiet>
         Your key lifts together, by the best estimated one-rep max of each week. Pick three to five that you do every
         week.
       </Txt>
-      <View>
+      <Rows>
         {lifts.map(({ id, name }) => {
           // The best of the first week in the chart, against the best of the latest one.
           const own = strengthLine(
@@ -95,28 +100,25 @@ function Strength({ range }: ChartProps) {
           const latest = bests.filter(({ exerciseId }) => exerciseId === id).at(-1);
           const change = own.length > 1 ? (own.at(-1)!.value / own[0]!.value) * 100 - 100 : null;
           return (
-            <View key={id}>
-              <LinkRow
-                label={name}
-                detail={
-                  latest
-                    ? `One-rep max about ${unbroken(showWeight(latest.kg, 'kg', unit))}`
-                    : 'No sets of 12 reps or fewer yet'
-                }
-                value={change === null ? undefined : showChange(change)}
-                onPress={() => openPage({ pathname: '/exercise/[id]', params: { id } })}
-              />
-              <Rule />
-            </View>
+            <LinkRow
+              key={id}
+              label={name}
+              detail={
+                latest
+                  ? `One-rep max about ${unbroken(showWeight(latest.kg, 'kg', unit))}`
+                  : 'No sets of 12 reps or fewer yet'
+              }
+              value={change === null ? undefined : showChange(change)}
+              onPress={() => openPage({ pathname: '/exercise/[id]', params: { id } })}
+            />
           );
         })}
-        <Button
-          look="plain"
-          icon="barbell-outline"
-          label={lifts.length > 0 ? 'Change your key lifts' : 'Pick your key lifts'}
-          onPress={() => openPage('/key-lifts')}
-        />
-      </View>
+      </Rows>
+      <Button
+        look="tonal"
+        label={lifts.length > 0 ? 'Change your key lifts' : 'Pick your key lifts'}
+        onPress={() => openPage('/key-lifts')}
+      />
     </>
   );
 }
@@ -139,7 +141,9 @@ function Training({ range }: ChartProps) {
     },
     [range, to, weekStart],
   );
-  if (days.length === 0) return <Txt quiet>Your workouts show up here, with the sets each muscle got.</Txt>;
+  if (days.length === 0) {
+    return <Empty art="kettlebell" title="No workouts yet" text="They show up here, with the sets each muscle got." />;
+  }
   return <TrainingCharts span={span} days={days} muscles={muscles} unit={unit} />;
 }
 
@@ -157,17 +161,19 @@ function Food({ range }: ChartProps) {
   return (
     <>
       {steps.length > 0 ? (
-        <FoodCharts span={span} steps={steps} targets={targets} carbsName={carbsName} />
+        <Card>
+          <FoodCharts span={span} steps={steps} targets={targets} carbsName={carbsName} />
+        </Card>
       ) : (
-        <Txt quiet>What you eat shows up here, next to your targets.</Txt>
+        <Empty art="bowl" title="No food yet" text="What you eat shows up here, next to your targets." />
       )}
-      <View>
-        <LeftOut odd={odd} />
+      <Rows>
+        {odd.length > 0 && <LeftOut odd={odd} />}
         <LinkRow
           label="Vitamins, minerals and the rest"
           onPress={() => openPage({ pathname: '/nutrients', params: { day: to } })}
         />
-      </View>
+      </Rows>
     </>
   );
 }
@@ -188,11 +194,13 @@ function Weight({ range }: ChartProps) {
   return (
     <>
       {trend.some(({ day }) => day >= span.from) ? (
-        <WeightChart span={span} weighIns={weights} trend={trend} unit={unit} goal={goal} />
+        <Card>
+          <WeightChart span={span} weighIns={weights} trend={trend} unit={unit} goal={goal} />
+        </Card>
       ) : (
-        <Txt quiet>Your weigh-ins show up here, with a line through the daily swings.</Txt>
+        <Empty art="scale" title="No weigh-ins yet" text="They show up here, with a line through the daily swings." />
       )}
-      <Button look="outlined" label="Weigh in" onPress={() => openPage('/weigh-in')} />
+      <Button look="tonal" label="Weigh in" onPress={() => openPage('/weigh-in')} />
       <GoalWeight
         goal={goal}
         now={trend.at(-1)?.value ?? null}
@@ -230,11 +238,14 @@ function GoalWeight({ goal, now, weekly, unit }: GoalWeightProps) {
             : 'Your plan doesn’t go there. You can change it in your targets';
   }
   return (
-    <LinkRow
-      label={targetKg === null ? 'Goal weight' : `Goal weight: ${showWeight(targetKg, 'kg', unit)}`}
-      detail={detail}
-      onPress={() => openPage('/goal-weight')}
-    />
+    <Rows>
+      <LinkRow
+        label="Goal weight"
+        value={targetKg === null ? undefined : showWeight(targetKg, 'kg', unit)}
+        detail={detail}
+        onPress={() => openPage('/goal-weight')}
+      />
+    </Rows>
   );
 }
 
@@ -251,9 +262,13 @@ function RealBurn({ range }: ChartProps) {
   );
   return (
     <>
-      {burn.estimates.length > 0 && <BurnChart span={span} estimates={burn.estimates} food={food} targets={targets} />}
+      {burn.estimates.length > 0 && (
+        <Card>
+          <BurnChart span={span} estimates={burn.estimates} food={food} targets={targets} />
+        </Card>
+      )}
       <BurnStatus burn={burn} />
-      <LeftOut odd={odd} />
+      <Rows>{odd.length > 0 && <LeftOut odd={odd} />}</Rows>
     </>
   );
 }
@@ -264,13 +279,12 @@ function BurnStatus({ burn }: { burn: Burn }) {
   const now = today();
   if (equation === null) {
     return (
-      <>
-        <Txt quiet>
-          The app works this out from your food and your weigh-ins. It starts from your size and your days, so answer
-          the setup and weigh in first.
-        </Txt>
-        <Button look="outlined" label="Open the setup" onPress={() => openPage('/setup')} />
-      </>
+      <Empty
+        art="scale"
+        title="Nothing to go by yet"
+        text="The app works this out from your food and your weigh-ins. It starts from your size and your days, so answer the setup and weigh in first.">
+        <Button look="tonal" label="Open the setup" onPress={() => openPage('/setup')} />
+      </Empty>
     );
   }
   if (check.ready) {
@@ -303,9 +317,8 @@ function BurnStatus({ burn }: { burn: Burn }) {
   );
 }
 
-/** The way to the days that don't count, when there are any. */
+/** The way to the days that don't count. */
 function LeftOut({ odd }: { odd: LoggedDay[] }) {
-  if (odd.length === 0) return null;
   const out = odd.filter(({ counts }) => !counts).length;
   return (
     <LinkRow
@@ -320,4 +333,4 @@ function LeftOut({ odd }: { odd: LoggedDay[] }) {
   );
 }
 
-const styles = StyleSheet.create({ page: { gap: 14, paddingVertical: 16 } });
+const styles = StyleSheet.create({ page: { gap: between, paddingTop: 8 } });

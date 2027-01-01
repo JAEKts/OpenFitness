@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Tap } from '@/components/tap';
 import { Icon, type IconName, Txt } from '@/components/ui';
 import { removeEntry, restoreEntry } from '@/db/diary';
 import { openPage } from '@/lib/open-page';
@@ -43,7 +44,7 @@ export function PickedBar({ picked, onDone }: { picked: string[]; onDone: () => 
   return (
     <View
       onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
-      style={[styles.bar, { backgroundColor: theme.field, borderColor: theme.line }]}>
+      style={[styles.bar, { backgroundColor: theme.field, borderColor: theme.cardEdge }]}>
       <Action
         icon="copy-outline"
         label="Copy"
@@ -72,22 +73,17 @@ type ActionProps = { icon: IconName; label: string; spoken: string; onPress: () 
 function Action({ icon, label, spoken, onPress }: ActionProps) {
   const theme = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+    <Tap accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={styles.action}>
       <Icon name={icon} size={24} color={theme.ink} />
       <Txt kind="small" numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.label}>
         {label}
       </Txt>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: 1, paddingHorizontal: gutter - 12 },
-  action: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 8 },
+  action: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8 },
   label: { fontWeight: '600' },
-  pressed: { opacity: 0.6 },
 });

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
-import { Button, Header, Notices, Page, Txt } from '@/components/ui';
+import { big, Button, Header, Notices, Page, Txt } from '@/components/ui';
 import { getGoalWithStart, setGoalWeight } from '@/db/goals';
 import { getAbout, getWeightUnit } from '@/db/profile';
 import { weighIns } from '@/db/progress';
@@ -41,51 +41,47 @@ export default function GoalWeight() {
 
   return (
     <Page header={<Header back title="Goal weight" />}>
-      <View style={styles.content}>
-        <View style={styles.entry}>
-          <NumberBox
-            label={`Goal weight in ${unit === 'kg' ? 'kilograms' : 'pounds'}`}
-            value={weight}
-            onChange={setWeight}
-            size={48}
-            autoFocus
-            style={styles.box}
-          />
-          <Txt aria-hidden kind="section" quiet>
-            {unit}
-          </Txt>
-        </View>
-        {trend !== null && <Txt quiet>You’re at {showWeight(trend, 'kg', unit)} now, without the daily swings.</Txt>}
-        <Notices>
-          {isTooLow && !isOdd && (
-            <Txt>
-              That’s lower than what’s healthy for your height. If you have a reason to go there, plan it with a doctor.
-            </Txt>
-          )}
-          {goesOtherWay && !isTooLow && !isOdd && (
-            <Txt>
-              Your plan goes the other way: you eat to{' '}
-              {goal.rate > 0 ? 'gain' : goal.rate < 0 ? 'lose' : 'stay the same'}. Save this, then change your plan to
-              match.
-            </Txt>
-          )}
-        </Notices>
-        <Button
-          label="Save"
-          disabled={kg === null || isTooLow || isOdd}
-          onPress={() => {
-            use(kg);
-            if (goesOtherWay) openPage('/setup/goal');
-          }}
+      <View style={styles.entry}>
+        <NumberBox
+          label={`Goal weight in ${unit === 'kg' ? 'kilograms' : 'pounds'}`}
+          value={weight}
+          onChange={setWeight}
+          size={big.number}
+          autoFocus
+          style={styles.box}
         />
-        {saved !== null && <Button look="outlined" label="No goal weight" onPress={() => use(null)} />}
+        <Txt aria-hidden quiet>
+          {unit}
+        </Txt>
       </View>
+      {trend !== null && <Txt quiet>You’re at {showWeight(trend, 'kg', unit)} now, without the daily swings.</Txt>}
+      <Notices>
+        {isTooLow && !isOdd && (
+          <Txt>
+            That’s lower than what’s healthy for your height. If you have a reason to go there, plan it with a doctor.
+          </Txt>
+        )}
+        {goesOtherWay && !isTooLow && !isOdd && (
+          <Txt>
+            Your plan goes the other way: you eat to {goal.rate > 0 ? 'gain' : goal.rate < 0 ? 'lose' : 'stay the same'}
+            . Save this, then change your plan to match.
+          </Txt>
+        )}
+      </Notices>
+      <Button
+        label="Save"
+        disabled={kg === null || isTooLow || isOdd}
+        onPress={() => {
+          use(kg);
+          if (goesOtherWay) openPage('/setup/goal');
+        }}
+      />
+      {saved !== null && <Button look="tonal" label="No goal weight" onPress={() => use(null)} />}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 16, paddingTop: 8 },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  box: { flex: 1, minHeight: 84 },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  box: { flex: 1, minHeight: 72 },
 });

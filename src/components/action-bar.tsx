@@ -9,12 +9,12 @@ export function ActionBar({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const room = useRoomBelow();
   return (
-    <View style={[styles.bar, { paddingBottom: room + 12, backgroundColor: theme.ground, borderColor: theme.line }]}>
+    <View style={[styles.bar, { paddingBottom: room + 12, backgroundColor: theme.card, borderColor: theme.cardEdge }]}>
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { gap: 10, paddingHorizontal: gutter, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  bar: { gap: 8, paddingHorizontal: gutter, paddingTop: 12, borderTopWidth: 1 },
 });

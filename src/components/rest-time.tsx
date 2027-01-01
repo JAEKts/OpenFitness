@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Big, IconButton, Txt } from '@/components/ui';
+import { Big, big, IconButton, Txt } from '@/components/ui';
 import { showRest, stepRest } from '@/lib/rest';
 
 type Props = { label: string; seconds: number; onChange: (seconds: number) => void };
@@ -18,7 +18,7 @@ export function RestTime({ label, seconds, onChange }: Props) {
       <Txt style={styles.label}>{label}</Txt>
       <IconButton label="Shorter rest" icon="remove" onPress={() => step(-1)} />
       <Big
-        size={22}
+        size={big.line}
         accessibilityLabel={`Rest time, ${seconds === 0 ? 'off' : showRest(seconds)}`}
         accessibilityLiveRegion={isChanged ? 'polite' : 'none'} // so the new time is said when you press plus or minus
         style={styles.time}>
@@ -30,7 +30,7 @@ export function RestTime({ label, seconds, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, marginRight: -12 },
   label: { flex: 1 },
   time: { minWidth: 64, textAlign: 'center' },
 });

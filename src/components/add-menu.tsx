@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FoodRow } from '@/components/food-row';
 import { MenuRow } from '@/components/menu-row';
 import { Sheet } from '@/components/sheet';
-import { Icon, type IconName, Rule, Txt } from '@/components/ui';
+import { TapShape } from '@/components/tap';
+import { Icon, type IconName, Rule, SmallHeading, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { addEntry, getEntries, lastDayWithFood, removeEntry } from '@/db/diary';
 import { type FoodResult, recentFoods, usualFoods } from '@/db/foods';
@@ -15,13 +16,13 @@ import { getWeightUnit } from '@/db/profile';
 import { currentWorkout } from '@/db/workouts';
 import { dayInText } from '@/lib/dates';
 import { buzz } from '@/lib/feedback';
-import { openPage } from '@/lib/open-page';
+import { afterSheets, openPage } from '@/lib/open-page';
 import { todayParts } from '@/lib/parts';
 import { showWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
 import { useSettings } from '@/state/settings';
-import { useTheme } from '@/theme';
+import { corner, useTheme } from '@/theme';
 
 type Props = { open: boolean; onClose: () => void };
 
@@ -79,7 +80,7 @@ function Choices({ onClose }: { onClose: () => void }) {
   /** Closes the menu first. Behind it, Android wouldn't open the keyboard for a page that needs it. */
   function go(open: () => void) {
     onClose();
-    setTimeout(open, 150);
+    afterSheets(open);
   }
   function add({ id, usual }: FoodResult) {
     const entry = save(({ db, ref }) => addEntry(db, ref, day, meal.id, id, usual!));
@@ -115,9 +116,7 @@ function Choices({ onClose }: { onClose: () => void }) {
 
       {foods.length > 0 && (
         <View>
-          <Txt kind="small" quiet heading style={styles.heading}>
-            For {mealInText(meal.name)}
-          </Txt>
+          <SmallHeading>{`For ${mealInText(meal.name)}`}</SmallHeading>
           {foods.map((food, i) => (
             <View key={food.id}>
               {i > 0 && <Rule />}
@@ -178,29 +177,21 @@ function Choices({ onClose }: { onClose: () => void }) {
 function Tile({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <TapShape
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, { backgroundColor: theme.ink }, pressed && styles.pressed]}>
-      <Icon name={icon} size={30} color={theme.ground} />
-      <Txt style={[styles.tileLabel, { color: theme.ground }]}>{label}</Txt>
-    </Pressable>
+      shape={[styles.tile, { backgroundColor: theme.tone, borderColor: theme.cardEdge }]}
+      style={styles.inTile}>
+      <Icon name={icon} size={28} color={theme.ink} />
+      <Txt style={styles.tileLabel}>{label}</Txt>
+    </TapShape>
   );
 }
 
 const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', gap: 12 },
-  tile: {
-    flex: 1,
-    minHeight: 88,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    padding: 10,
-    borderRadius: 12,
-  },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: { flex: 1, borderRadius: corner.button, borderWidth: 1 },
+  inTile: { flexGrow: 1, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 },
   tileLabel: { fontWeight: '700', textAlign: 'center' },
-  heading: { paddingTop: 8 },
-  pressed: { opacity: 0.6 },
 });

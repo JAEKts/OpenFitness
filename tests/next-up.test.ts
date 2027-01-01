@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { nextUp } from '../src/lib/next-up.ts';
-import { firstFew, shortName } from '../src/lib/text.ts';
+import { firstFew, roughWidth, shortName, unbrokenDate } from '../src/lib/text.ts';
 
 const today = '2026-03-30';
 const plan = (name: string, lastDay: string | null, folderId: string | null = null) => ({ name, lastDay, folderId });
@@ -34,4 +34,14 @@ test('a list says the first few', () => {
   assert.equal(firstFew(['Egg', 'Rice', 'Oats', 'Milk']), 'Egg, Rice and\u00a02\u00a0more');
   assert.equal(shortName('Bench Press (Barbell)'), 'Bench Press');
   assert.equal(shortName('Push-Up'), 'Push-Up');
+});
+
+test('a date keeps its month and its day together', () => {
+  assert.equal(unbrokenDate('Sat, Dec 26'), 'Sat, Dec\u00a026');
+  assert.equal(unbrokenDate('yesterday'), 'yesterday');
+});
+
+test('a narrow word is known to be narrower than a wide one', () => {
+  assert.ok(roughWidth('illicit') < roughWidth('Omega'));
+  assert.ok(Math.abs(roughWidth('Potassium') - 5.1) < 0.6, String(roughWidth('Potassium')));
 });

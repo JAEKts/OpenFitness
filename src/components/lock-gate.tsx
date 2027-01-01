@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect } from 'react';
 import { AppState, BackHandler, Modal, StyleSheet, View } from 'react-native';
 
-import { Big, Button, Icon } from '@/components/ui';
+import { Big, big, Button, Icon } from '@/components/ui';
 import { useLock } from '@/state/lock';
 import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme';
@@ -45,7 +45,7 @@ function LockPage({ unlock }: { unlock: () => void }) {
   return (
     <View style={[styles.lock, { backgroundColor: theme.ground }]}>
       <Icon name="lock-closed" size={40} color={theme.ink} />
-      <Big size={28} accessibilityRole="header">
+      <Big size={big.title} accessibilityRole="header">
         OpenFitness
       </Big>
       <View style={styles.button}>
@@ -58,6 +58,6 @@ function LockPage({ unlock }: { unlock: () => void }) {
 const styles = StyleSheet.create({
   app: { flex: 1 },
   hidden: { opacity: 0 },
-  lock: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
-  button: { alignSelf: 'stretch', maxWidth: 320, width: '100%', marginHorizontal: 'auto', marginTop: 14 },
+  lock: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  button: { alignSelf: 'stretch', maxWidth: 320, width: '100%', marginHorizontal: 'auto', marginTop: 16 },
 });

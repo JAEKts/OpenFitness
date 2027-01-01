@@ -55,15 +55,15 @@ export function TemplateSheet({ plan, units, running, onClose, onStart, onEdit }
         disabled={running !== null || exercises.length === 0}
         onPress={() => plan && onStart(plan)}
       />
-      <Button look="outlined" label="Edit template" onPress={() => plan && onEdit(plan)} />
+      <Button look="tonal" label="Edit template" onPress={() => plan && onEdit(plan)} />
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   plan: { gap: 8, paddingBottom: 8 },
-  superset: { gap: 8, borderLeftWidth: 3, paddingLeft: 10 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  superset: { gap: 8, borderLeftWidth: 4, paddingLeft: 12 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
 });

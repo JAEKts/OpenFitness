@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { showNutrient, spokenAmount } from '@/components/nutrient-row';
+import { Section } from '@/components/section';
 import { Button, Txt } from '@/components/ui';
-import { allNutrients, dayNeeds, foodNutrients } from '@/db/nutrients';
+import { allNutrients, dayNeeds, foodNutrients, type Nutrient } from '@/db/nutrients';
 import type { Day } from '@/lib/dates';
 import { placeOf } from '@/lib/nutrient-names';
+import type { Need } from '@/lib/nutrient-needs';
 import { pinned } from '@/lib/settings';
 import { useQuery } from '@/state/database';
 import { useSettings } from '@/state/settings';
+import { useFits } from '@/theme';
 
 /** Calories, protein, carbs and fat, which the top of the page has already. */
 const onTop = [208, 203, 205, 204];
@@ -34,46 +38,58 @@ export function FoodNutrients({ id, amount, day }: { id: string; amount: number;
   const hasShare = shown.some(({ code }) => needs.has(code));
 
   return (
-    <View style={styles.all}>
-      <Txt kind="section" heading>
-        What else is in it
-      </Txt>
-      <View>
-        {shown.map(({ code, name, unit }) => {
-          const has = per100.get(code)!;
-          const value = (has.amount * amount) / 100;
-          const need = needs.get(code);
-          const target = need?.min ?? need?.max;
-          const share = target ? `${Math.round((100 * value) / target)}%` : '';
-          return (
-            <View
-              key={code}
-              accessible
-              accessibilityLabel={`${name}, ${spokenAmount(value, unit)}${share && `, ${share} of a day`}`}
-              style={styles.line}>
-              <Txt style={styles.grow}>{name}</Txt>
-              <Txt style={styles.number}>
-                {showNutrient(value, unit)}
-                {has.atLeast && '+'}
-              </Txt>
-              <Txt quiet style={styles.share}>
-                {share}
-              </Txt>
-            </View>
-          );
-        })}
-      </View>
-      {hasShare && <Txt quiet>The percentages are of your target or limit for a day.</Txt>}
+    <Section title="What else is in it">
+      <Card style={styles.list}>
+        {shown.map((nutrient) => (
+          <Line
+            key={nutrient.code}
+            nutrient={nutrient}
+            amount={(per100.get(nutrient.code)!.amount * amount) / 100}
+            atLeast={per100.get(nutrient.code)!.atLeast}
+            need={needs.get(nutrient.code)}
+          />
+        ))}
+      </Card>
+      {hasShare && (
+        <Txt kind="small" quiet>
+          The percentages are of your target or limit for a day.
+        </Txt>
+      )}
       {shown.length < listed.length && (
         <Button look="plain" label={`Show all ${listed.length}`} onPress={() => setShowAll(true)} />
       )}
+    </Section>
+  );
+}
+
+type LineProps = { nutrient: Nutrient; amount: number; atLeast: boolean; need: Need | undefined };
+
+function Line({ nutrient: { name, unit }, amount, atLeast, need }: LineProps) {
+  const target = need?.min ?? need?.max;
+  const share = target ? `${Math.round((100 * amount) / target)}%` : '';
+  const has = `${showNutrient(amount, unit)}${atLeast ? '+' : ''}`;
+  const isBeside = useFits(name, `${has} 1000%`);
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${name}, ${spokenAmount(amount, unit)}${share && `, ${share} of a day`}`}
+      style={styles.nutrient}>
+      {!isBeside && <Txt>{name}</Txt>}
+      <View style={styles.line}>
+        {isBeside ? <Txt style={styles.grow}>{name}</Txt> : <View style={styles.grow} />}
+        <Txt style={styles.number}>{has}</Txt>
+        <Txt quiet style={styles.share}>
+          {share}
+        </Txt>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  all: { gap: 8, paddingTop: 24 },
-  line: { flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 7 },
+  list: { gap: 0 },
+  nutrient: { paddingVertical: 8 },
+  line: { flexDirection: 'row', alignItems: 'baseline', gap: 16 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'], textAlign: 'right' },
   share: { fontVariant: ['tabular-nums'], textAlign: 'right', minWidth: 52 },

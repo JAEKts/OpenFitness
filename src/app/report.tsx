@@ -1,10 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
-import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Card, Rows } from '@/components/card';
+import { Section } from '@/components/section';
+import { Tap, wide } from '@/components/tap';
 import { BodyMap } from '@/components/body-map';
 import { MuscleList } from '@/components/charts';
-import { Big, Button, Header, IconButton, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Big, big, Button, Fact, Header, IconButton, Page, Segments, Txt } from '@/components/ui';
 import { getUnits } from '@/db/profile';
 import { getReport, isYear, type Period, type Report, spanOf, stepPeriod, thisMonth } from '@/db/report';
 import { dayNumber, monthLabel, today } from '@/lib/dates';
@@ -15,7 +19,7 @@ import { changeText, comparedText, hoursText, periodName, reportText } from '@/l
 import { showSet } from '@/lib/set-summary';
 import { showWeight, type Units } from '@/lib/units';
 import { useQuery } from '@/state/database';
-import { gutter, useTheme } from '@/theme';
+import { corner, gutter, usePageWidth, useTheme } from '@/theme';
 
 /** What a month or a year came to: workouts, records, muscles, food and body weight. */
 export default function ReportPage() {
@@ -58,9 +62,11 @@ export default function ReportPage() {
         </>
       }>
       {isEmpty ? (
-        <Txt quiet style={styles.empty}>
-          Nothing logged in {periodName(period)}.
-        </Txt>
+        <Empty
+          art="clipboard"
+          title={`Nothing logged in ${periodName(period)}`}
+          text="What a month or a year came to shows up here: workouts, records, food and body weight."
+        />
       ) : (
         <>
           {training.workouts > 0 && <Workouts report={report} units={units} period={period} isRunning={isRunning} />}
@@ -68,16 +74,18 @@ export default function ReportPage() {
           {report.muscles.length > 0 && <Muscles report={report} period={period} />}
           {food && (
             <Section title="Food">
-              <Fact
-                label="A day, on average"
-                value={`${showNumber(food.kcal)} kcal`}
-                more={food.target && `Your target was ${showNumber(food.target.kcal)}`}
-              />
-              <Fact
-                label="Protein"
-                value={`${showNumber(food.protein)} g`}
-                more={food.target && `Your target was ${showNumber(food.target.protein)} g`}
-              />
+              <Rows>
+                <Fact
+                  label="A day, on average"
+                  value={`${showNumber(food.kcal)} kcal`}
+                  more={food.target && `Your target was ${showNumber(food.target.kcal)}`}
+                />
+                <Fact
+                  label="Protein"
+                  value={`${showNumber(food.protein)} g`}
+                  more={food.target && `Your target was ${showNumber(food.target.protein)} g`}
+                />
+              </Rows>
               <Txt kind="small" quiet>
                 From {food.days === 1 ? 'one day' : `${food.days} days`} of food.
               </Txt>
@@ -85,16 +93,18 @@ export default function ReportPage() {
           )}
           {weight && (
             <Section title="Body weight">
-              <Fact
-                label="Change"
-                value={changeText(weight, units.weight)}
-                more={`From ${showWeight(weight.from, 'kg', units.weight)} to ${showWeight(weight.to, 'kg', units.weight)}, without the daily swings`}
-              />
+              <Rows>
+                <Fact
+                  label="Change"
+                  value={changeText(weight, units.weight)}
+                  more={`From ${showWeight(weight.from, 'kg', units.weight)} to ${showWeight(weight.to, 'kg', units.weight)}, without the daily swings`}
+                />
+              </Rows>
             </Section>
           )}
           <View style={styles.share}>
             <Button
-              look="outlined"
+              look="tonal"
               icon="share-social-outline"
               label="Share as text"
               onPress={() => shareText(reportText(periodName(period), report, units))}
@@ -113,14 +123,22 @@ function Workouts({ report, units, period, isRunning }: PartProps) {
   const when = periodName(stepPeriod(period, -1)) + (isRunning ? ' by this day' : '');
   return (
     <Section title="Workouts">
-      <View accessible>
-        <Big size={48}>{showNumber(training.workouts)}</Big>
-        {before && <Txt quiet>{comparedText(training.workouts, before.workouts, when)}</Txt>}
-      </View>
-      {months.length > 0 && <Months months={months} />}
-      <Fact label="Weight lifted" value={showWeight(training.volumeKg, 'kg', units.weight, 0)} />
-      <Fact label="Sets" value={showNumber(training.sets)} />
-      <Fact label="Time" value={hoursText(training.minutes)} />
+      <Rows>
+        <View style={styles.count}>
+          <View accessible>
+            <Big size={big.number}>{showNumber(training.workouts)}</Big>
+            {before && (
+              <Txt kind="small" quiet>
+                {comparedText(training.workouts, before.workouts, when)}
+              </Txt>
+            )}
+          </View>
+          {months.length > 0 && <Months months={months} />}
+        </View>
+        <Fact label="Weight lifted" value={showWeight(training.volumeKg, 'kg', units.weight, 0)} />
+        <Fact label="Sets" value={showNumber(training.sets)} />
+        <Fact label="Time" value={hoursText(training.minutes)} />
+      </Rows>
     </Section>
   );
 }
@@ -156,16 +174,18 @@ function Records({ report: { records }, units }: Pick<PartProps, 'report' | 'uni
   const [showAll, setShowAll] = useState(false);
   return (
     <Section title={records.length === 1 ? 'One record' : `${records.length} records`}>
-      {records.slice(0, showAll ? undefined : firstShown).map(({ exerciseId, name, tracking, set }) => (
-        <Pressable
-          key={exerciseId}
-          accessibilityRole="button"
-          onPress={() => openPage({ pathname: '/exercise/[id]', params: { id: exerciseId } })}
-          style={({ pressed }) => [styles.line, styles.record, pressed && styles.pressed]}>
-          <Txt style={styles.grow}>{name}</Txt>
-          <Big size={17}>{showSet(tracking, set, units)}</Big>
-        </Pressable>
-      ))}
+      <Rows>
+        {records.slice(0, showAll ? undefined : firstShown).map(({ exerciseId, name, tracking, set }) => (
+          <Tap
+            key={exerciseId}
+            accessibilityRole="button"
+            onPress={() => openPage({ pathname: '/exercise/[id]', params: { id: exerciseId } })}
+            style={[wide, styles.record]}>
+            <Txt style={styles.grow}>{name}</Txt>
+            <Big size={big.line}>{showSet(tracking, set, units)}</Big>
+          </Tap>
+        ))}
+      </Rows>
       {!showAll && records.length > firstShown && (
         <Button look="plain" label={`Show all ${records.length}`} onPress={() => setShowAll(true)} />
       )}
@@ -174,56 +194,25 @@ function Records({ report: { records }, units }: Pick<PartProps, 'report' | 'uni
 }
 
 function Muscles({ report: { muscles }, period }: Pick<PartProps, 'report' | 'period'>) {
-  const { width } = useWindowDimensions();
+  const width = usePageWidth() - 2 * gutter;
   const { from, to } = spanOf(period);
   const end = to < today() ? to : today();
   return (
     <Section title="Muscles">
-      <BodyMap muscles={muscles} width={width - 2 * gutter} />
-      <MuscleList muscles={muscles} weeks={Math.max(1, (dayNumber(end) - dayNumber(from) + 1) / 7)} />
+      <Card>
+        <BodyMap muscles={muscles} width={width} />
+        <MuscleList muscles={muscles} weeks={Math.max(1, (dayNumber(end) - dayNumber(from) + 1) / 7)} />
+      </Card>
     </Section>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <>
-      <View style={styles.section}>
-        <Txt kind="section" heading>
-          {title}
-        </Txt>
-        {children}
-      </View>
-      <Rule />
-    </>
-  );
-}
-
-function Fact({ label, value, more }: { label: string; value: string; more?: string | null }) {
-  return (
-    <View accessible>
-      <View style={styles.line}>
-        <Txt style={styles.grow}>{label}</Txt>
-        <Big size={20}>{value}</Big>
-      </View>
-      {more && (
-        <Txt kind="small" quiet>
-          {more}
-        </Txt>
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  empty: { paddingTop: 16 },
-  section: { gap: 10, paddingVertical: 18 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  record: { minHeight: 48 },
+  count: { paddingVertical: 12 },
+  record: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, paddingVertical: 8 },
   grow: { flex: 1 },
-  months: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingVertical: 6 },
-  month: { flex: 1, alignItems: 'center', gap: 3 },
-  bar: { alignSelf: 'stretch', borderRadius: 3 },
-  share: { paddingVertical: 20 },
-  pressed: { opacity: 0.6 },
+  months: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingTop: 8 },
+  month: { flex: 1, alignItems: 'center', gap: 4 },
+  bar: { alignSelf: 'stretch', borderTopLeftRadius: corner.mark, borderTopRightRadius: corner.mark },
+  share: { paddingTop: 16 },
 });

@@ -1,14 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Card, Rows } from '@/components/card';
+import { Section } from '@/components/section';
+import { Tap, wide } from '@/components/tap';
 import { ClockField } from '@/components/clock-field';
 import { FoodNutrients } from '@/components/food-nutrients';
 import { MacroRow } from '@/components/macro-row';
 import { NumberBox } from '@/components/number-box';
 import { Sheet } from '@/components/sheet';
-import { Big, Button, Choice, Header, Icon, IconButton, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Big, big, Button, Choice, Header, Icon, IconButton, LinkRow, Page, Segments, Txt } from '@/components/ui';
 import { Weekdays } from '@/components/weekdays';
 import {
   addTotals,
@@ -49,7 +52,7 @@ import { useLogFood, useWhere } from '@/state/log-food';
 import { useLogTarget } from '@/state/log-target';
 import { useFirstWeekday, useSettings } from '@/state/settings';
 import { say } from '@/state/toast';
-import { gutter, useTheme } from '@/theme';
+import { between, gutter, useTheme, useIsLow } from '@/theme';
 
 /**
  * A new entry of a `food`, or one already in the diary. In a `recipe`, a new ingredient or one of its `item`s.
@@ -90,6 +93,8 @@ function Amount(params: Params & { foodId: string }) {
   const where = useWhere();
   const save = useSave();
   const insets = useSafeAreaInsets();
+  const isLow = useIsLow();
+  const theme = useTheme();
 
   const loaded = useQuery(
     ({ db, ref }) => {
@@ -218,16 +223,56 @@ function Amount(params: Params & { foodId: string }) {
 
   const button = !isNew ? 'Save changes' : `Add to ${recipe ?? where(meals.find(({ id }) => id === mealId))}`;
   const mealChoice = hasMeal && (
-    <>
-      <Txt kind="section" heading style={styles.heading}>
-        Meal
-      </Txt>
-      <Choice
-        options={[...meals.map(({ id, name }) => ({ value: id, label: name })), { value: later.id, label: later.name }]}
-        value={mealId}
-        onChange={setMealId}
-      />
-    </>
+    <Section title="Meal">
+      <Card>
+        <Choice
+          options={[
+            ...meals.map(({ id, name }) => ({ value: id, label: name })),
+            { value: later.id, label: later.name },
+          ]}
+          value={mealId}
+          onChange={setMealId}
+        />
+      </Card>
+    </Section>
+  );
+  const summary = (
+    <View style={[styles.summary, { borderColor: theme.line }]}>
+      {food.brand && <Txt quiet>{food.brand}</Txt>}
+      {both && (
+        <Segments
+          options={both.ways.map(({ id, way }) => ({ value: id, label: capital(way) }))}
+          value={foodId}
+          onChange={switchTo}
+        />
+      )}
+      <View style={styles.quantity}>
+        <IconButton
+          label="Less"
+          icon="remove"
+          onPress={() => setQuantity(stepQuantity(quantity ?? 1, false, byWeight))}
+        />
+        <NumberBox
+          label={byWeight && food.unit !== 'serving' ? units[food.unit].name : 'Number of portions'}
+          value={quantity}
+          onChange={setQuantity}
+          size={big.title}
+          style={styles.quantityBox}
+        />
+        <IconButton label="More" icon="add" onPress={() => setQuantity(stepQuantity(quantity ?? 0, true, byWeight))} />
+        <View accessible style={styles.energy}>
+          <Big size={big.title}>{macros.kcal === null ? '–' : showNumber(macros.kcal)}</Big>
+          <Txt quiet>kcal</Txt>
+        </View>
+      </View>
+      <MacroRow totals={addTotals([macros], net)} net={net} />
+      {after !== null && (
+        <Txt kind="small" quiet>
+          {showNumber(Math.abs(after))} kcal {after < 0 ? 'over' : 'left'} after this
+        </Txt>
+      )}
+      <Button label={button} disabled={!quantity} onPress={() => confirm()} />
+    </View>
   );
   return (
     <Page
@@ -249,65 +294,23 @@ function Amount(params: Params & { foodId: string }) {
         </Header>
       }>
       {/* This part stays put, so the numbers and the button are in view while you pick a portion or type. */}
-      <View style={styles.summary}>
-        {food.brand && <Txt quiet>{food.brand}</Txt>}
-        {both && (
-          <Segments
-            options={both.ways.map(({ id, way }) => ({ value: id, label: capital(way) }))}
-            value={foodId}
-            onChange={switchTo}
-          />
-        )}
-        <View style={styles.quantity}>
-          <IconButton
-            label="Less"
-            icon="remove"
-            onPress={() => setQuantity(stepQuantity(quantity ?? 1, false, byWeight))}
-          />
-          <NumberBox
-            label={byWeight && food.unit !== 'serving' ? units[food.unit].name : 'Number of portions'}
-            value={quantity}
-            onChange={setQuantity}
-            size={26}
-            style={styles.quantityBox}
-          />
-          <IconButton
-            label="More"
-            icon="add"
-            onPress={() => setQuantity(stepQuantity(quantity ?? 0, true, byWeight))}
-          />
-          <View accessible style={styles.energy}>
-            <Big size={30}>{macros.kcal === null ? '–' : showNumber(macros.kcal)}</Big>
-            <Txt quiet>kcal</Txt>
-          </View>
-        </View>
-        <MacroRow totals={addTotals([macros], net)} net={net} />
-        {after !== null && (
-          <Txt kind="small" quiet>
-            {showNumber(Math.abs(after))} kcal {after < 0 ? 'over' : 'left'} after this
-          </Txt>
-        )}
-        <Button label={button} disabled={!quantity} onPress={() => confirm()} />
-      </View>
-      <Rule />
-
+      {!isLow && summary}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.options, { paddingBottom: insets.bottom + 32 }]}>
+        {isLow && <View style={styles.inList}>{summary}</View>}
         {/* Food without a meal is opened to give it one, so that's the first thing it asks. */}
         {!isNew && firstMeal === later.id && mealChoice}
         <Portions food={food} chosen={portionId} onChoose={choosePortion} />
         {(isNew || firstMeal !== later.id) && mealChoice}
-        {hasMeal && eatenTimes && (
-          <View style={styles.time}>
-            <ClockField label="Time" spoken="Time in hours and minutes" value={clock} onChange={setClock} />
-          </View>
-        )}
         {hasMeal && (
-          <View style={styles.repeat}>
-            <Rule />
-            <LinkRow label="Repeat" detail={weekdaysText(weekdays, weekStart)} onPress={() => setAsking('repeat')} />
-            <Rule />
+          <View style={styles.more}>
+            <Rows>
+              {eatenTimes && (
+                <ClockField label="Time" spoken="Time in hours and minutes" value={clock} onChange={setClock} />
+              )}
+              <LinkRow label="Repeat" value={weekdaysText(weekdays, weekStart)} onPress={() => setAsking('repeat')} />
+            </Rows>
           </View>
         )}
         <FoodNutrients id={foodId} amount={amount} day={target.day} />
@@ -320,7 +323,7 @@ function Amount(params: Params & { foodId: string }) {
         text="From tomorrow on, it’s in your diary by itself on these days. You can still change or remove it there.">
         <Weekdays chosen={weekdays} onChange={setWeekdays} />
         <Button
-          look="outlined"
+          look="tonal"
           label={weekdays.length === 7 ? 'Never' : 'Every day'}
           onPress={() => setWeekdays(weekdays.length === 7 ? [] : [0, 1, 2, 3, 4, 5, 6])}
         />
@@ -332,7 +335,7 @@ function Amount(params: Params & { foodId: string }) {
         title="Every time from now on?"
         text={`${food.name} repeats. This can change just this day, or the next ones too.`}>
         <Button label="From now on" onPress={() => confirm(true)} />
-        <Button look="outlined" label="Just this day" onPress={() => confirm(false)} />
+        <Button look="tonal" label="Just this day" onPress={() => confirm(false)} />
       </Sheet>
     </Page>
   );
@@ -356,30 +359,33 @@ function Portions({
   }));
   if (unit !== 'serving') rows.push({ id: null, name: units[unit].choice, weight: '' });
   return (
-    <View accessibilityRole="radiogroup">
-      <Txt kind="section" heading style={styles.heading}>
-        Portion
-      </Txt>
-      {rows.map(({ id, name, weight }) => (
-        <Pressable
-          key={id ?? 'weight'}
-          accessibilityRole="radio"
-          accessibilityLabel={weight ? `${name}, ${weight}` : name}
-          aria-checked={id === chosen}
-          onPress={() => onChoose(id)}
-          style={({ pressed }) => [styles.portion, pressed && styles.pressed]}>
-          <Icon
-            name={id === chosen ? 'radio-button-on' : 'radio-button-off'}
-            size={22}
-            color={id === chosen ? theme.ink : theme.quiet}
-          />
-          <Txt style={styles.grow}>{name}</Txt>
-          <Txt quiet style={styles.number}>
-            {weight}
-          </Txt>
-        </Pressable>
-      ))}
-    </View>
+    <Section title="Portion">
+      <View accessibilityRole="radiogroup">
+        <Rows>
+          {rows.map(({ id, name, weight }) => (
+            <Tap
+              key={id ?? 'weight'}
+              accessibilityRole="radio"
+              accessibilityLabel={weight ? `${name}, ${weight}` : name}
+              aria-checked={id === chosen}
+              onPress={() => onChoose(id)}
+              style={[wide, styles.portion]}>
+              <Icon
+                name={id === chosen ? 'radio-button-on' : 'radio-button-off'}
+                size={24}
+                color={id === chosen ? theme.ink : theme.quiet}
+              />
+              <Txt style={styles.grow}>{name}</Txt>
+              {weight !== '' && (
+                <Txt quiet style={styles.number}>
+                  {weight}
+                </Txt>
+              )}
+            </Tap>
+          ))}
+        </Rows>
+      </View>
+    </Section>
   );
 }
 
@@ -388,19 +394,16 @@ function Origin({ food, official, isEarlier }: { food: Food; official: string | 
   if (food.kind === 'generic') {
     const called = official === null || official === food.name ? '' : `, where it’s called “${official}”`;
     return (
-      <View style={styles.origin}>
-        <Txt kind="section" heading>
-          About these numbers
-        </Txt>
+      <Section title="About these numbers">
         <Txt quiet>{`From USDA’s FoodData Central${called}.`}</Txt>
-      </View>
+      </Section>
     );
   }
   if (food.kind === 'recipe') {
     return (
-      <View style={styles.origin}>
+      <View style={styles.more}>
         <Button
-          look="outlined"
+          look="tonal"
           label="Open the recipe"
           onPress={() => openPage({ pathname: '/recipe/[id]', params: { id: food.id } })}
         />
@@ -415,36 +418,30 @@ function Origin({ food, official, isEarlier }: { food: Food; official: string | 
   const source = food.barcode === null ? 'the menu' : 'your pack';
   const odd = misfitText(scaleMacros(food.per100, food.portions[0]?.amount ?? 100));
   return (
-    <View style={styles.origin}>
-      <Txt kind="section" heading>
-        About these numbers
-      </Txt>
+    <Section title="About these numbers">
       {odd !== null && <Txt>{odd}</Txt>}
       <Txt quiet>{isOwn ? 'You typed this one in.' : `${from} Recipes change, so see if ${source} says the same.`}</Txt>
       <Button
-        look="outlined"
+        look="tonal"
         label={isOwn ? 'Change this food' : 'Correct the numbers'}
         onPress={() =>
           openPage({ pathname: '/food-form', params: { food: food.id, ...(isEarlier && { earlier: 'yes' }) } })
         }
       />
-    </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  summary: { paddingHorizontal: gutter, paddingBottom: 16, gap: 12 },
+  summary: { paddingHorizontal: gutter, paddingBottom: 16, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   // The minus sign itself lines up with the text above, not the edge of its button.
   quantity: { flexDirection: 'row', alignItems: 'center', marginLeft: -12 },
-  quantityBox: { width: 96, minHeight: 52, marginHorizontal: 2 },
-  energy: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end', gap: 6 },
-  options: { paddingHorizontal: gutter },
-  heading: { paddingTop: 16, paddingBottom: 6 },
-  portion: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6 },
+  quantityBox: { width: 96, minHeight: 52 },
+  energy: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end', gap: 8 },
+  inList: { marginHorizontal: -gutter },
+  options: { paddingHorizontal: gutter, gap: between },
+  portion: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 48, paddingVertical: 8 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
-  time: { paddingTop: 16 },
-  repeat: { paddingTop: 18 },
-  origin: { gap: 10, paddingTop: 24 },
-  pressed: { opacity: 0.6 },
+  more: { paddingTop: 16 },
 });

@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { Section } from '@/components/section';
-import { Button, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Button, Choice, Header, LinkRow, Page, Txt } from '@/components/ui';
 import { YourData } from '@/components/your-data';
 import { changeSettings } from '@/db/settings';
 import { dayInText } from '@/lib/dates';
@@ -17,32 +18,31 @@ export default function DataSettings() {
   return (
     <Page header={<Header back title="Your data" />}>
       <YourData />
-      <Rule />
-      {Platform.OS === 'android' && (
-        <>
-          <OwnCopies />
-          <Rule />
-        </>
-      )}
-      <LinkRow
-        label="Export"
-        detail="For a doctor, a spreadsheet, another app or health records"
-        onPress={() => openPage('/export')}
-      />
-      <Rule />
-      <LinkRow label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
-      <Rule />
-      <LinkRow
-        label="Import from Cronometer"
-        detail="Your food, weight and measurements"
-        onPress={() => openPage('/import-food')}
-      />
-      <Rule />
-      <LinkRow
-        label="Import measurements"
-        detail="From Hevy, or any list with a date and a number"
-        onPress={() => openPage('/import-measurements')}
-      />
+      {Platform.OS === 'android' && <OwnCopies />}
+      <Section title="To and from other apps">
+        <Rows>
+          <LinkRow
+            label="Export"
+            detail="For a doctor, a spreadsheet, another app or health records"
+            onPress={() => openPage('/export')}
+          />
+          <LinkRow
+            label="Import from Strong or Hevy"
+            detail="Your workouts"
+            onPress={() => openPage('/import-workouts')}
+          />
+          <LinkRow
+            label="Import from Cronometer"
+            detail="Your food, weight and measurements"
+            onPress={() => openPage('/import-food')}
+          />
+          <LinkRow
+            label="Import measurements"
+            detail="From Hevy, or any list with a date and a number"
+            onPress={() => openPage('/import-measurements')}
+          />
+        </Rows>
+      </Section>
     </Page>
   );
 }
@@ -73,33 +73,35 @@ function OwnCopies() {
 
   return (
     <Section title="Copies that save themselves">
-      <Choice
-        options={[
-          { value: 'off', label: 'Off' },
-          { value: 'day', label: 'Every day' },
-          { value: 'week', label: 'Every week' },
-        ]}
-        value={copies}
-        onChange={choose}
-      />
-      <Txt quiet>
-        {copies === 'off'
-          ? 'In a folder you pick. If it syncs to your computer or cloud, a lost phone is no problem.'
-          : `The app saves one when you open it, and keeps the latest ${kept}. They have no password.`}
-      </Txt>
-      {copies !== 'off' && copyFolder !== null && (
-        <>
-          <LinkRow label="Folder" detail={folderName(copyFolder) ?? 'In another app'} onPress={changeFolder} />
-          {problem !== null ? (
-            <Txt style={{ color: theme.problem }}>
-              The latest one couldn’t be saved. Pick the folder again. The phone says: {problem}
-            </Txt>
-          ) : (
-            lastCopy !== null && <Txt>The last one was saved {dayInText(lastCopy)}.</Txt>
-          )}
-          <Button look="outlined" label="Save one now" onPress={() => saveOwnCopy(data, save)} />
-        </>
-      )}
+      <Card>
+        <Choice
+          options={[
+            { value: 'off', label: 'Off' },
+            { value: 'day', label: 'Every day' },
+            { value: 'week', label: 'Every week' },
+          ]}
+          value={copies}
+          onChange={choose}
+        />
+        <Txt quiet>
+          {copies === 'off'
+            ? 'In a folder you pick. If it syncs to your computer or cloud, a lost phone is no problem.'
+            : `The app saves one when you open it, and keeps the latest ${kept}. They have no password.`}
+        </Txt>
+        {copies !== 'off' && copyFolder !== null && (
+          <>
+            <LinkRow label="Folder" value={folderName(copyFolder) ?? 'In another app'} onPress={changeFolder} />
+            {problem !== null ? (
+              <Txt style={{ color: theme.problem }}>
+                The latest one couldn’t be saved. Pick the folder again. The phone says: {problem}
+              </Txt>
+            ) : (
+              lastCopy !== null && <Txt>The last one was saved {dayInText(lastCopy)}.</Txt>
+            )}
+            <Button look="tonal" label="Save one now" onPress={() => saveOwnCopy(data, save)} />
+          </>
+        )}
+      </Card>
     </Section>
   );
 }

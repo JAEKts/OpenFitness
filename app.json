@@ -2,11 +2,11 @@
   "expo": {
     "name": "OpenFitness",
     "slug": "openfitness",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "scheme": "openfitness",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F4F5F3",
+    "backgroundColor": "#ECEEED",
     "icon": "./assets/icon.png",
     "android": {
       "package": "io.github.jaekts.openfitness",
@@ -34,12 +34,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F4F5F3",
+          "backgroundColor": "#ECEEED",
           "image": "./assets/splash.png",
           "imageWidth": 184,
           "dark": {
             "image": "./assets/splash-dark.png",
-            "backgroundColor": "#232629"
+            "backgroundColor": "#1B1E20"
           }
         }
       ]

@@ -46,7 +46,6 @@ export default function MeasureKindPage() {
             autoFocus={!start}
             autoCapitalize="sentences"
             maxLength={40}
-            style={styles.box}
           />
           {clash && <Txt quiet>There’s one with this name already.</Txt>}
         </View>
@@ -61,7 +60,6 @@ export default function MeasureKindPage() {
             placeholder="Such as hours or in"
             autoCapitalize="none"
             maxLength={16}
-            style={styles.box}
           />
           <Txt quiet>Leave this empty for a plain number, such as a score from 1 to 10.</Txt>
         </View>
@@ -72,7 +70,6 @@ export default function MeasureKindPage() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 20, paddingTop: 8 },
-  field: { gap: 6 },
-  box: { minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, fontSize: 20, borderRadius: 10 },
+  content: { gap: 24, paddingTop: 8 },
+  field: { gap: 8 },
 });

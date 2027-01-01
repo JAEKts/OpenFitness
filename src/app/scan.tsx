@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { readBarcode, showBarcode } from '@/lib/barcode';
 import { buzz } from '@/lib/feedback';
 import { openProducts } from '@/state/database';
 import { type ScanResult, useFindBarcode } from '@/state/products';
-import { gutter, useTheme } from '@/theme';
+import { between, corner, gutter, useTheme, useIsLow } from '@/theme';
 import { askForCamera, BarcodeCamera, mayUseCamera } from '../../modules/barcode-camera';
 
 type Missing = Exclude<ScanResult, { found: 'yes' }>;
@@ -44,6 +44,8 @@ export default function Scan() {
   const into = recipe === undefined ? {} : { recipe };
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const isLow = useIsLow();
+  const isInFront = useIsFocused();
   const find = useFindBarcode();
   const [state, setState] = useState<State>({ step: 'looking' });
   const [allowed, setAllowed] = useState<boolean | null>(null);
@@ -117,136 +119,143 @@ export default function Scan() {
       }}
     />
   );
+  // Behind another page, the camera would stay on.
+  const hasPicture = isInFront && !typing && BarcodeCamera !== null && allowed === true;
   return (
     <Page scroll={false} header={<Header back title={typing ? 'Type a barcode' : 'Scan a barcode'} />}>
-      {!typing && BarcodeCamera !== null && allowed === true && (
-        <View style={styles.camera}>
-          <BarcodeCamera
-            key={attempt}
-            style={StyleSheet.absoluteFill}
-            torch={torch}
-            paused={state.step !== 'looking'}
-            onReady={({ nativeEvent }) => setHasTorch(nativeEvent.hasTorch)}
-            onScan={({ nativeEvent }) => {
-              const barcode = readBarcode(nativeEvent.text);
-              const isMissed = barcode === missed.current.barcode && Date.now() < missed.current.until;
-              if (barcode !== null && !isMissed) look(barcode);
-            }}
-            onProblem={({ nativeEvent }) =>
-              setState({ step: 'problem', text: 'The camera didn’t start.', detail: nativeEvent.message })
-            }
-          />
-          <View style={styles.frame} pointerEvents="none" />
-          {hasTorch && (
-            <View style={[styles.torch, { backgroundColor: theme.ground }]}>
-              <IconButton
-                label={torch ? 'Turn the light off' : 'Turn the light on'}
-                icon={torch ? 'flashlight' : 'flashlight-outline'}
-                onPress={() => setTorch(!torch)}
+      <View style={[styles.all, isLow && hasPicture && styles.beside]}>
+        {hasPicture && BarcodeCamera !== null && (
+          <View style={styles.camera}>
+            <BarcodeCamera
+              key={attempt}
+              style={StyleSheet.absoluteFill}
+              torch={torch}
+              paused={state.step !== 'looking'}
+              onReady={({ nativeEvent }) => setHasTorch(nativeEvent.hasTorch)}
+              onScan={({ nativeEvent }) => {
+                const barcode = readBarcode(nativeEvent.text);
+                const isMissed = barcode === missed.current.barcode && Date.now() < missed.current.until;
+                if (barcode !== null && !isMissed) look(barcode);
+              }}
+              onProblem={({ nativeEvent }) =>
+                setState({ step: 'problem', text: 'The camera didn’t start.', detail: nativeEvent.message })
+              }
+            />
+            <View style={styles.frame} pointerEvents="none" />
+            {hasTorch && (
+              <View style={[styles.torch, { backgroundColor: theme.card }]}>
+                <IconButton
+                  label={torch ? 'Turn the light off' : 'Turn the light on'}
+                  icon={torch ? 'flashlight' : 'flashlight-outline'}
+                  onPress={() => setTorch(!torch)}
+                />
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* What a scan turned up is said out loud, but not every digit you type. */}
+        <View
+          style={[styles.panel, isLow && hasPicture && styles.narrow, { paddingBottom: insets.bottom + 20 }]}
+          collapsable={false}
+          accessibilityLiveRegion={state.step === 'looking' && typing ? 'none' : 'polite'}>
+          {state.step === 'finding' && (
+            <>
+              <Txt kind="strong">{showBarcode(state.barcode)}</Txt>
+              <Txt quiet>{state.online ? 'Looking it up on Open Food Facts…' : 'Looking it up…'}</Txt>
+            </>
+          )}
+
+          {state.step === 'missing' && (
+            <>
+              <Txt>{whyMissing(state.barcode, state.result)}</Txt>
+              <Button label="Type in its label" onPress={() => typeInLabel(state.barcode, state.result)} />
+              {state.result.found === 'unknown' && (
+                <Button look="tonal" label="Try again" onPress={() => look(state.barcode)} />
+              )}
+              <Button
+                look="tonal"
+                label={typing ? 'Type another number' : 'Scan again'}
+                onPress={() => {
+                  missed.current = { barcode: state.barcode, until: Date.now() + 3000 };
+                  setText('');
+                  setState({ step: 'looking' });
+                }}
               />
-            </View>
+            </>
+          )}
+
+          {state.step === 'problem' && (
+            <>
+              <Txt>{state.text}</Txt>
+              <Txt kind="small" quiet numberOfLines={3}>
+                {state.detail}
+              </Txt>
+              <Button
+                look="tonal"
+                label="Try again"
+                onPress={() => {
+                  setAttempt(attempt + 1);
+                  setState({ step: 'looking' });
+                }}
+              />
+              {!typing && typeInstead}
+            </>
+          )}
+
+          {state.step === 'looking' && typing && (
+            <>
+              <Txt quiet>The number is printed under the bars. Leave out the spaces if you like.</Txt>
+              <TextBox
+                label="Barcode number"
+                value={text}
+                onChange={setText}
+                onSubmitEditing={() => typed !== null && look(typed)}
+                keyboardType="number-pad"
+                autoFocus
+                maxLength={20}
+                style={styles.number}
+              />
+              {typed === null && text.replace(/\D/g, '').length >= 12 && (
+                <Txt>That isn’t a barcode. Check the digits: one of them is off.</Txt>
+              )}
+              <Button label="Look it up" disabled={typed === null} onPress={() => typed !== null && look(typed)} />
+              {BarcodeCamera !== null && (
+                <Button look="plain" icon="barcode-outline" label="Use the camera" onPress={() => setTyping(false)} />
+              )}
+            </>
+          )}
+
+          {state.step === 'looking' && !typing && allowed !== null && (
+            <>
+              {allowed ? (
+                <Txt quiet>Hold a barcode in front of the camera.</Txt>
+              ) : (
+                <>
+                  <Txt>
+                    To scan, the app needs the camera. It only looks for a barcode, and no picture is saved or sent
+                    anywhere.
+                  </Txt>
+                  <Button label="Allow it in the phone’s settings" onPress={() => Linking.openSettings()} />
+                </>
+              )}
+              {typeInstead}
+            </>
           )}
         </View>
-      )}
-
-      {/* What a scan turned up is said out loud, but not every digit you type. */}
-      <View
-        style={[styles.panel, { paddingBottom: insets.bottom + 20 }]}
-        collapsable={false}
-        accessibilityLiveRegion={state.step === 'looking' && typing ? 'none' : 'polite'}>
-        {state.step === 'finding' && (
-          <>
-            <Txt kind="section">{showBarcode(state.barcode)}</Txt>
-            <Txt quiet>{state.online ? 'Looking it up on Open Food Facts…' : 'Looking it up…'}</Txt>
-          </>
-        )}
-
-        {state.step === 'missing' && (
-          <>
-            <Txt>{whyMissing(state.barcode, state.result)}</Txt>
-            <Button label="Type in its label" onPress={() => typeInLabel(state.barcode, state.result)} />
-            {state.result.found === 'unknown' && (
-              <Button look="outlined" label="Try again" onPress={() => look(state.barcode)} />
-            )}
-            <Button
-              look="outlined"
-              label={typing ? 'Type another number' : 'Scan again'}
-              onPress={() => {
-                missed.current = { barcode: state.barcode, until: Date.now() + 3000 };
-                setText('');
-                setState({ step: 'looking' });
-              }}
-            />
-          </>
-        )}
-
-        {state.step === 'problem' && (
-          <>
-            <Txt>{state.text}</Txt>
-            <Txt kind="small" quiet numberOfLines={3}>
-              {state.detail}
-            </Txt>
-            <Button
-              look="outlined"
-              label="Try again"
-              onPress={() => {
-                setAttempt(attempt + 1);
-                setState({ step: 'looking' });
-              }}
-            />
-            {!typing && typeInstead}
-          </>
-        )}
-
-        {state.step === 'looking' && typing && (
-          <>
-            <Txt quiet>The number is printed under the bars. Leave out the spaces if you like.</Txt>
-            <TextBox
-              label="Barcode number"
-              value={text}
-              onChange={setText}
-              onSubmitEditing={() => typed !== null && look(typed)}
-              keyboardType="number-pad"
-              autoFocus
-              maxLength={20}
-              style={styles.number}
-            />
-            {typed === null && text.replace(/\D/g, '').length >= 12 && (
-              <Txt>That isn’t a barcode. Check the digits: one of them is off.</Txt>
-            )}
-            <Button label="Look it up" disabled={typed === null} onPress={() => typed !== null && look(typed)} />
-            {BarcodeCamera !== null && (
-              <Button look="plain" icon="barcode-outline" label="Use the camera" onPress={() => setTyping(false)} />
-            )}
-          </>
-        )}
-
-        {state.step === 'looking' && !typing && allowed !== null && (
-          <>
-            {allowed ? (
-              <Txt quiet>Hold a barcode in front of the camera.</Txt>
-            ) : (
-              <>
-                <Txt>
-                  To scan, the app needs the camera. It only looks for a barcode, and no picture is saved or sent
-                  anywhere.
-                </Txt>
-                <Button label="Allow it in the phone’s settings" onPress={() => Linking.openSettings()} />
-              </>
-            )}
-            {typeInstead}
-          </>
-        )}
       </View>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  all: { flex: 1 },
+  beside: { flexDirection: 'row' },
+  narrow: { width: '42%' },
   camera: { flex: 1, overflow: 'hidden', backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' },
   // Where to aim. The whole picture is read, so nothing has to line up with it.
-  frame: { width: '78%', height: 150, borderWidth: 3, borderRadius: 14, borderColor: '#FFFFFF' },
-  torch: { position: 'absolute', right: 16, bottom: 16, borderRadius: 10 },
-  panel: { paddingHorizontal: gutter, paddingTop: 16, gap: 12 },
+  frame: { width: '78%', height: 152, borderWidth: 3, borderRadius: corner.card, borderColor: '#FFFFFF' },
+  torch: { position: 'absolute', right: 16, bottom: 16, borderRadius: corner.button },
+  panel: { paddingHorizontal: gutter, paddingTop: 16, gap: between },
   number: { fontSize: 24, minHeight: 60, letterSpacing: 1 },
 });

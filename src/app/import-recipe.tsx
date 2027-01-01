@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { NumberBox } from '@/components/number-box';
 import { Section } from '@/components/section';
 import { Sheet } from '@/components/sheet';
 import { TextBox } from '@/components/text-box';
-import { Button, CheckRow, Header, LinkRow, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, FieldRow, Header, LinkRow, Notices, Page, Txt } from '@/components/ui';
 import { type Match, matchIngredient, matchWith, saveMatches } from '@/db/recipe-match';
 import { today } from '@/lib/dates';
 import { getPage } from '@/lib/get-page';
@@ -15,6 +16,7 @@ import { showNumber } from '@/lib/numbers';
 import { amountText } from '@/lib/portions';
 import { addressIn, type PageRecipe, readPasted, readRecipePage } from '@/lib/recipe-page';
 import { useDatabases, useSave } from '@/state/database';
+import { between } from '@/theme';
 
 type Line = Match & { isOut: boolean };
 type Choice = { id: string; label: string; detail?: string };
@@ -79,7 +81,7 @@ export default function ImportRecipe({ shared }: { shared?: string }) {
   if (lines === null) {
     return (
       <Page header={<Header back title="Recipe from the web" />}>
-        <View style={styles.content}>
+        <>
           <Txt quiet>Paste a link to a recipe. Or its ingredients, each on a line of its own.</Txt>
           <TextBox
             label="Link or ingredients"
@@ -96,20 +98,18 @@ export default function ImportRecipe({ shared }: { shared?: string }) {
             disabled={isBusy || text.trim() === ''}
             onPress={read}
           />
-        </View>
+        </>
       </Page>
     );
   }
 
   const row = (line: Line, i: number) => (
-    <View key={i}>
-      <Rule />
-      <LinkRow
-        label={line.isOut ? line.read.line : `${line.food!.name}, ${howMuch(line)}`}
-        detail={line.isOut ? undefined : line.read.line}
-        onPress={() => setOpen(i)}
-      />
-    </View>
+    <LinkRow
+      key={i}
+      label={line.isOut ? line.read.line : `${line.food!.name}, ${howMuch(line)}`}
+      detail={line.isOut ? undefined : line.read.line}
+      onPress={() => setOpen(i)}
+    />
   );
   const pick = (want: (line: Line) => boolean) => lines.flatMap((line, i) => (want(line) ? row(line, i) : []));
   const guesses = pick(({ isOut, isSure }) => !isOut && !isSure);
@@ -119,28 +119,27 @@ export default function ImportRecipe({ shared }: { shared?: string }) {
 
   return (
     <Page header={<Header back title="Recipe from the web" />}>
-      <View style={styles.content}>
+      <Card>
         <TextBox label="Name of the recipe" placeholder="Name" value={name} onChange={setName} />
-        <View style={styles.line}>
-          <Txt style={styles.grow}>Servings it makes</Txt>
+        <FieldRow label="Servings it makes">
           <NumberBox label="Servings it makes" value={servings} onChange={setServings} style={styles.box} />
-        </View>
-      </View>
+        </FieldRow>
+      </Card>
       {guesses.length > 0 && (
         <Section title="Have a look at these">
           <Txt quiet>The food or the amount is a guess.</Txt>
-          <View>{guesses}</View>
+          <Rows>{guesses}</Rows>
         </Section>
       )}
       {found.length > 0 && (
         <Section title="Found">
-          <View>{found}</View>
+          <Rows>{found}</Rows>
         </Section>
       )}
       {out.length > 0 && (
         <Section title="Left out">
           <Txt quiet>They don’t say how much, or there’s nothing like it in the list.</Txt>
-          <View>{out}</View>
+          <Rows>{out}</Rows>
         </Section>
       )}
       <View style={styles.content}>
@@ -204,8 +203,7 @@ function EditLine({ line, onChange, onPick, onClose }: EditProps) {
         ))}
       </View>
       {food && (
-        <View style={styles.line}>
-          <Txt style={styles.grow}>How much, in grams</Txt>
+        <FieldRow label="How much, in grams">
           <NumberBox
             label="How much, in grams"
             value={amount && Math.round(amount.amount * 10) / 10}
@@ -214,13 +212,13 @@ function EditLine({ line, onChange, onPick, onClose }: EditProps) {
             }
             style={styles.box}
           />
-        </View>
+        </FieldRow>
       )}
       <Txt quiet>If it’s none of these, leave it out. You can add it to the recipe on the next page.</Txt>
       <Button label="Done" disabled={!isOut && amount === null} onPress={onClose} />
       {!isOut && (
         <Button
-          look="outlined"
+          look="tonal"
           label="Leave it out"
           onPress={() => {
             onChange({ isOut: true });
@@ -233,9 +231,7 @@ function EditLine({ line, onChange, onPick, onClose }: EditProps) {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 14, paddingTop: 4 },
+  content: { gap: between, paddingTop: 8 },
   text: { minHeight: 140, textAlignVertical: 'top' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  grow: { flex: 1 },
-  box: { width: 104 },
+  box: { width: 96 },
 });

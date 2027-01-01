@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
+import { Card, TapCard } from '@/components/card';
 import { Month } from '@/components/month';
 import { useTopOfList } from '@/components/search-box';
-import { Big, Button, Icon, Rule, Txt } from '@/components/ui';
+import { Art, Empty } from '@/components/art';
+import { Big, big, Button, Txt } from '@/components/ui';
 import { pastWorkouts, records } from '@/db/history';
 import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
@@ -15,7 +17,7 @@ import { bestSet, showSet } from '@/lib/set-summary';
 import { unbroken } from '@/lib/text';
 import { showWeight, type Units } from '@/lib/units';
 import { useListQuery } from '@/state/database';
-import { gutter, useTheme } from '@/theme';
+import { between, gutter } from '@/theme';
 
 type Section = { month: MonthOf; count: number; data: WorkoutSummary[] };
 
@@ -44,10 +46,12 @@ export function History({ calendar }: { calendar: boolean }) {
   if (workouts.length === 0) {
     return (
       <View style={styles.empty}>
-        <Txt quiet>
-          Finished workouts are listed here, with every set. You can also bring yours over from Strong or Hevy.
-        </Txt>
-        <Button look="outlined" label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
+        <Empty
+          art="kettlebell"
+          title="No workouts yet"
+          text="Finished ones are listed here, with every set. You can also bring yours over from another app.">
+          <Button look="tonal" label="Import from Strong or Hevy" onPress={() => openPage('/import-workouts')} />
+        </Empty>
       </View>
     );
   }
@@ -68,17 +72,19 @@ export function History({ calendar }: { calendar: boolean }) {
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
         calendar ? (
-          <Month
-            month={month}
-            onChangeMonth={(next) => {
-              setMonth(next);
-              setDay(null);
-            }}
-            done={done}
-            doneMeans="workout"
-            chosen={day}
-            onChoose={setDay}
-          />
+          <Card>
+            <Month
+              month={month}
+              onChangeMonth={(next) => {
+                setMonth(next);
+                setDay(null);
+              }}
+              done={done}
+              doneMeans="workout"
+              chosen={day}
+              onChoose={setDay}
+            />
+          </Card>
         ) : undefined
       }
       ListEmptyComponent={
@@ -92,14 +98,15 @@ export function History({ calendar }: { calendar: boolean }) {
           {calendar ? (
             <View style={styles.grow} />
           ) : (
-            <Big size={20} accessibilityRole="header" style={styles.grow}>
+            <Big size={big.line} accessibilityRole="header" style={styles.grow}>
               {monthLabel(section.month)}
             </Big>
           )}
-          <Txt quiet>{section.count === 1 ? '1 workout' : `${section.count} workouts`}</Txt>
+          <Txt kind="small" quiet>
+            {section.count === 1 ? '1 workout' : `${section.count} workouts`}
+          </Txt>
         </View>
       )}
-      ItemSeparatorComponent={Rule}
       renderItem={({ item }) =>
         isRow(item) ? <PastWorkout workout={item} beaten={beaten.get(item.id)} units={units} /> : null
       }
@@ -121,55 +128,57 @@ export function workoutTotals(workout: WorkoutSummary, beaten: number, units: Un
 type Props = { workout: WorkoutSummary; beaten: Set<string> | undefined; units: Units };
 
 function PastWorkout({ workout, beaten, units }: Props) {
-  const theme = useTheme();
   const exercises = useListQuery(({ db }) => getExercises(db, 'workout', workout.id), [workout.id]);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => openPage({ pathname: '/workout/[id]', params: { id: workout.id } })}
-      style={({ pressed }) => [styles.workout, pressed && styles.pressed]}>
-      <View style={styles.line}>
-        <Txt kind="section" style={styles.grow}>
-          {workout.name}
+    <View style={styles.room}>
+      <TapCard
+        onPress={() => openPage({ pathname: '/workout/[id]', params: { id: workout.id } })}
+        style={styles.workout}>
+        <View style={styles.line}>
+          <Txt kind="strong" style={styles.grow}>
+            {workout.name}
+          </Txt>
+          <Txt kind="small" quiet>
+            {dayLabel(workout.day)}
+          </Txt>
+        </View>
+        <Txt kind="small" quiet style={styles.totals}>
+          {workoutTotals(workout, beaten?.size ?? 0, units)}
         </Txt>
-        <Txt quiet>{dayLabel(workout.day)}</Txt>
-      </View>
-      <Txt kind="small" quiet style={styles.totals}>
-        {workoutTotals(workout, beaten?.size ?? 0, units)}
-      </Txt>
-      {exercises.map(({ id, exerciseId, name, tracking, sets }) => {
-        const best =
-          bestSet(
-            tracking,
-            sets.filter((set) => set.type !== 'warmup'),
-          ) ?? sets[0];
-        const record = beaten?.has(exerciseId) ?? false;
-        return (
-          <View key={id} style={styles.line}>
-            <Txt kind="small" style={styles.grow}>
-              {sets.length} × {name}
-            </Txt>
-            {record && <Icon name="trophy" size={13} color={theme.ink} accessibilityLabel="Record" />}
-            <Txt kind="small" style={[styles.best, record && styles.record]}>
-              {best ? showSet(tracking, best, units) : '–'}
-            </Txt>
-          </View>
-        );
-      })}
-    </Pressable>
+        {exercises.map(({ id, exerciseId, name, tracking, sets }) => {
+          const best =
+            bestSet(
+              tracking,
+              sets.filter((set) => set.type !== 'warmup'),
+            ) ?? sets[0];
+          const record = beaten?.has(exerciseId) ?? false;
+          return (
+            <View key={id} style={styles.line}>
+              <Txt kind="small" style={styles.grow}>
+                {sets.length} × {name}
+              </Txt>
+              {record && <Art name="medal" size={18} label="Record" />}
+              <Txt kind="small" style={[styles.best, record && styles.record]}>
+                {best ? showSet(tracking, best, units) : '–'}
+              </Txt>
+            </View>
+          );
+        })}
+      </TapCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  empty: { gap: 16, padding: gutter },
-  list: { paddingHorizontal: gutter, paddingTop: 8, paddingBottom: 48 },
+  empty: { gap: between, padding: gutter },
+  list: { paddingHorizontal: gutter, paddingTop: gutter, paddingBottom: 48 },
   none: { paddingTop: 16 },
-  month: { flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingTop: 16, paddingBottom: 4 },
+  month: { flexDirection: 'row', alignItems: 'baseline', gap: 16, paddingTop: 12, paddingBottom: 12 },
   grow: { flex: 1 },
-  workout: { paddingVertical: 12, gap: 3 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  room: { paddingBottom: between },
+  workout: { gap: 4 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   totals: { paddingBottom: 4 },
   best: { fontVariant: ['tabular-nums'], textAlign: 'right' },
   record: { fontWeight: '700' },
-  pressed: { opacity: 0.6 },
 });

@@ -1,11 +1,13 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
 
+import { ListRow } from '@/components/card';
+import { Tap, wide } from '@/components/tap';
 import { Thumbnail } from '@/components/drawing';
 import { NewExercise } from '@/components/new-exercise';
 import { SearchBox, useTopOfList } from '@/components/search-box';
 import { Sheet } from '@/components/sheet';
-import { Button, CheckRow, Icon, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, Chip, Icon, SmallHeading, Txt } from '@/components/ui';
 import type { Exercise } from '@/db/exercises';
 import { allExercises } from '@/db/exercises';
 import { changeSettings } from '@/db/settings';
@@ -94,9 +96,23 @@ export function ExerciseList({ onPress, chosen, onMade }: Props) {
         keyboardShouldPersistTaps="handled"
         style={styles.filter}
         contentContainerStyle={styles.chips}>
-        <Chip label={equipmentText(kinds)} on={kinds.length > 0} opens onPress={() => setAsking(true)} />
+        <Chip
+          accessibilityRole="button"
+          accessibilityLabel={kinds.length > 0 ? `Equipment, ${equipmentText(kinds)}` : equipmentText(kinds)}
+          label={equipmentText(kinds)}
+          on={kinds.length > 0}
+          icon="chevron-down"
+          onPress={() => setAsking(true)}
+        />
         {groups.map((name) => (
-          <Chip key={name} label={name} on={name === group} onPress={() => setGroup(name === group ? null : name)} />
+          <Chip
+            key={name}
+            accessibilityRole="button"
+            aria-selected={name === group}
+            label={name}
+            on={name === group}
+            onPress={() => setGroup(name === group ? null : name)}
+          />
         ))}
       </ScrollView>
       <SectionList
@@ -109,16 +125,17 @@ export function ExerciseList({ onPress, chosen, onMade }: Props) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
-        ItemSeparatorComponent={Rule}
         renderSectionHeader={({ section }) =>
           section.title === '' ? null : (
-            <Txt kind="small" quiet heading style={[styles.letter, { backgroundColor: theme.ground }]}>
-              {section.title}
-            </Txt>
+            <SmallHeading style={{ backgroundColor: theme.ground }}>{section.title}</SmallHeading>
           )
         }
-        renderItem={({ item }) =>
-          isRow(item) ? <ExerciseRow exercise={item} chosen={chosen?.includes(item.id)} onPress={onPress} /> : null
+        renderItem={({ item, index, section }) =>
+          isRow(item) ? (
+            <ListRow index={index} count={section.data.length}>
+              <ExerciseRow exercise={item} chosen={chosen?.includes(item.id)} onPress={onPress} />
+            </ListRow>
+          ) : null
         }
         ListFooterComponent={
           <View style={styles.footer}>
@@ -132,7 +149,7 @@ export function ExerciseList({ onPress, chosen, onMade }: Props) {
             )}
             {typed !== '' && !exists && (
               <Button
-                look="outlined"
+                look="tonal"
                 icon="add"
                 label={`Create “${capital(typed)}”`}
                 onPress={() => setCreating(capital(typed))}
@@ -151,7 +168,7 @@ export function ExerciseList({ onPress, chosen, onMade }: Props) {
             <CheckRow key={kind} label={kind} checked={kinds.includes(kind)} onChange={(on) => choose(kind, on)} />
           ))}
         </View>
-        {kinds.length > 0 && <Button look="outlined" label="Show everything" onPress={showAll} />}
+        {kinds.length > 0 && <Button look="tonal" label="Show everything" onPress={showAll} />}
       </Sheet>
       <NewExercise
         name={creating}
@@ -165,30 +182,6 @@ export function ExerciseList({ onPress, chosen, onMade }: Props) {
   );
 }
 
-type ChipProps = { label: string; on: boolean; opens?: boolean; onPress: () => void };
-
-/** Narrows the list down. `opens` is for one with more to choose from. */
-function Chip({ label, on, opens = false, onPress }: ChipProps) {
-  const theme = useTheme();
-  const colour = on ? theme.ground : theme.ink;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={opens && on ? `Equipment, ${label}` : label}
-      aria-selected={on}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        { borderColor: on ? theme.ink : theme.edge, backgroundColor: on ? theme.ink : 'transparent' },
-      ]}>
-      <Text maxFontSizeMultiplier={1.4} style={[styles.chipLabel, { color: colour }]}>
-        {label}
-      </Text>
-      {opens && <Icon name="chevron-down" size={16} color={colour} />}
-    </Pressable>
-  );
-}
-
 type RowProps = { exercise: Exercise; chosen: boolean | undefined; onPress: (exercise: Exercise) => void };
 
 function ExerciseRow({ exercise, chosen, onPress }: RowProps) {
@@ -199,12 +192,12 @@ function ExerciseRow({ exercise, chosen, onPress }: RowProps) {
     .filter(Boolean)
     .join('. ');
   return (
-    <Pressable
+    <Tap
       accessibilityRole={chosen === undefined ? 'button' : 'checkbox'}
       accessibilityLabel={`${name}, ${about}`}
       aria-checked={chosen}
       onPress={() => onPress(exercise)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      style={[wide, styles.row]}>
       <Thumbnail exerciseId={exercise.id} name={name} />
       <View style={styles.name}>
         <Txt>{name}</Txt>
@@ -215,11 +208,11 @@ function ExerciseRow({ exercise, chosen, onPress }: RowProps) {
       {chosen !== undefined && (
         <Icon
           name={chosen ? 'checkmark-circle' : 'add-circle-outline'}
-          size={26}
+          size={24}
           color={chosen ? theme.ink : theme.quiet}
         />
       )}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -227,21 +220,9 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   sides: { paddingHorizontal: gutter },
   filter: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: 8, paddingHorizontal: gutter, paddingBottom: 8 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1.5,
-  },
-  chipLabel: { fontSize: 15, fontWeight: '600' },
+  chips: { gap: 8, paddingHorizontal: gutter, paddingVertical: 4 },
   list: { paddingHorizontal: gutter, paddingBottom: 48 },
-  letter: { paddingTop: 10, paddingBottom: 4, fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, paddingVertical: 8 },
   name: { flex: 1 },
-  footer: { gap: 12, paddingTop: 20 },
-  pressed: { opacity: 0.6 },
+  footer: { gap: 8, paddingTop: 16 },
 });

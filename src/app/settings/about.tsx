@@ -1,7 +1,8 @@
-import { Linking, Platform, View } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { Section } from '@/components/section';
-import { Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Header, LinkRow, Page, Txt } from '@/components/ui';
 import { appVersion, sourceCode } from '@/lib/about-app';
 import { openPage } from '@/lib/open-page';
 
@@ -38,16 +39,15 @@ export default function About() {
   return (
     <Page header={<Header back title="About" />}>
       <Section title={`OpenFitness ${appVersion}`}>
-        <Txt>
+        <Txt quiet>
           Free software under the GNU Affero General Public License, version 3 or later. It comes with no warranty.
         </Txt>
       </Section>
-      {links.map(({ label, detail, to, leaves }) => (
-        <View key={label}>
-          <Rule />
-          <LinkRow label={label} detail={detail} leaves={leaves} onPress={to} />
-        </View>
-      ))}
+      <Rows>
+        {links.map(({ label, detail, to, leaves }) => (
+          <LinkRow key={label} label={label} detail={detail} leaves={leaves} onPress={to} />
+        ))}
+      </Rows>
     </Page>
   );
 }

@@ -2,11 +2,11 @@ import { useRef, useState } from 'react';
 import { type AccessibilityActionEvent, type GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
-import { Big, Icon, Txt } from '@/components/ui';
+import { Big, big, Icon, Txt } from '@/components/ui';
 import { type Day, dayLabel, dayNumber, fromDayNumber, monthLabel, shortDate, toMonth } from '@/lib/dates';
 import { bandPath, barPath, dateMarks, dotsPath, linePath } from '@/lib/paths';
 import { daysIn, startOf, type Step, stepsBetween } from '@/lib/scale';
-import { type Theme, useTheme, useZoom } from '@/theme';
+import { corner, type Theme, useTheme, useZoom } from '@/theme';
 
 /** `at` counts days, so the middle of a day is its number and a half. */
 type At<T> = { at: number } & T;
@@ -39,9 +39,10 @@ const mostZoom = 1.5;
 /** Room for the numbers along the right side. */
 const usualSide = 50;
 const usualDates = 22;
-const titleHeight = 30;
+/** How high a title is. The top number of the chart sticks out above its line, so large text needs more room there. */
+const titleHeight = (zoom: number) => Math.round(32 * zoom);
 /** For a title that's a button. */
-const buttonHeight = 48;
+const buttonHeight = (zoom: number) => Math.max(48, Math.round(38 * zoom));
 
 type Props = {
   from: Day;
@@ -211,7 +212,7 @@ export function TimeChart({ from, to, step, weekStart, rows, spoken, stops, late
                 styles.marker,
                 styles.untouched,
                 {
-                  top: rows[0]?.open ? buttonHeight : titleHeight,
+                  top: rows[0]?.open ? buttonHeight(zoom) : titleHeight(zoom),
                   bottom: dates,
                   left: Math.min(plot, x(middleOf(day))) - 0.5,
                   backgroundColor: theme.ink,
@@ -258,18 +259,18 @@ function ChartRow({ row, plot, x, day, slot, zoom }: RowProps) {
           onPress={open}
           style={({ pressed }) => pressed && styles.pressed}>
           {/* Lets touches through as well, for dragging from here. */}
-          <View style={[styles.title, styles.button, styles.untouched]}>
+          <View style={[styles.title, styles.untouched, { minHeight: buttonHeight(zoom) }]}>
             <View style={styles.nameButton}>
               <Txt style={styles.strong}>{title}</Txt>
-              <Icon name="chevron-forward" size={18} color={theme.quiet} />
+              <Icon name="chevron-forward" size={20} color={theme.quiet} />
             </View>
-            <Big size={17}>{reading?.text ?? '–'}</Big>
+            <Big size={big.line}>{reading?.text ?? '–'}</Big>
           </View>
         </Pressable>
       ) : (
-        <View style={styles.title}>
+        <View style={[styles.title, { minHeight: titleHeight(zoom) }]}>
           <Txt style={[styles.strong, styles.grow]}>{title}</Txt>
-          <Big size={17}>{reading?.text ?? '–'}</Big>
+          <Big size={big.line}>{reading?.text ?? '–'}</Big>
         </View>
       )}
       {reading?.more !== undefined && (
@@ -290,7 +291,7 @@ function ChartRow({ row, plot, x, day, slot, zoom }: RowProps) {
               <Path
                 d={dotsPath([{ x: x(dot.at!), y: y(dot.value!) }], 5)}
                 fill={theme.ink}
-                stroke={theme.ground}
+                stroke={theme.card}
                 strokeWidth={2}
               />
             )}
@@ -362,7 +363,7 @@ function Shape({ mark, x, y, slot }: ShapeProps) {
           .map(({ at, value, under = 0, capped = true }) => {
             const bottom = y(under) - (under > 0 ? 1 : 0);
             const top = Math.min(bottom, y(value) + (capped ? 0 : 1));
-            return barPath(x(at) - half, x(at) + half, top, bottom, capped ? 3 : 0);
+            return barPath(x(at) - half, x(at) + half, top, bottom, capped ? corner.mark : 0);
           })
           .join('');
       return (
@@ -381,13 +382,12 @@ const styles = StyleSheet.create({
   when: { flexDirection: 'row', alignItems: 'center', minHeight: 24 },
   grow: { flex: 1 },
   latest: { fontWeight: '700' },
-  row: { paddingBottom: 14 },
-  title: { minHeight: titleHeight, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { paddingBottom: 16 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   strong: { fontWeight: '600' },
-  button: { minHeight: buttonHeight },
-  nameButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  nameButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
   pressed: { opacity: 0.6 },
-  more: { marginTop: -6, paddingBottom: 6 },
+  more: { marginTop: -4, paddingBottom: 8 },
   tick: { position: 'absolute', right: 0, textAlign: 'left', fontSize: 12, lineHeight: 18 },
   dates: { marginTop: -8 },
   date: { position: 'absolute', width: 72, textAlign: 'center', fontSize: 12, lineHeight: 18 },

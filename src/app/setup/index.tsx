@@ -2,7 +2,9 @@ import { Redirect, useIsFocused } from 'expo-router';
 import { type RefObject, useRef, useState } from 'react';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { NumberBox } from '@/components/number-box';
+import { Section } from '@/components/section';
 import { Field, SetupPage } from '@/components/setup-page';
 import { Button, Choice, Notices, Txt } from '@/components/ui';
 import { YourData } from '@/components/your-data';
@@ -118,62 +120,63 @@ export default function AboutYou() {
           onChange={changeUnit}
         />
       )}
-      <View style={styles.question}>
-        <Txt kind="section" heading>
-          Sex
-        </Txt>
-        <Choice
-          options={[
-            { value: 'male', label: 'Male' },
-            { value: 'female', label: 'Female' },
-            { value: 'none', label: 'Rather not say' },
-          ]}
-          value={sex}
-          onChange={setSex}
-        />
-      </View>
-      <Field label="Age">
-        <NumberBox
-          kind="whole"
-          label="Age in years"
-          value={age}
-          onChange={setAge}
-          onNext={() => heightBox.current?.focus()}
-          style={styles.box}
-        />
-        <Txt aria-hidden quiet style={styles.unit}>
-          years
-        </Txt>
-      </Field>
+      <Section title="Sex">
+        <Card>
+          <Choice
+            options={[
+              { value: 'male', label: 'Male' },
+              { value: 'female', label: 'Female' },
+              { value: 'none', label: 'Rather not say' },
+            ]}
+            value={sex}
+            onChange={setSex}
+          />
+        </Card>
+      </Section>
+      <Rows>
+        <Field label="Age">
+          <NumberBox
+            kind="whole"
+            label="Age in years"
+            value={age}
+            onChange={setAge}
+            onNext={() => heightBox.current?.focus()}
+            style={styles.box}
+          />
+          <Txt aria-hidden quiet style={styles.unit}>
+            years
+          </Txt>
+        </Field>
+        <Field label="Height">
+          <HeightBoxes
+            key={units.height}
+            unit={units.height}
+            cm={heightCm}
+            onChange={setHeightCm}
+            first={heightBox}
+            onNext={() => weightBox.current?.focus()}
+          />
+        </Field>
+        <Field label="Weight">
+          <NumberBox
+            key={unit}
+            ref={weightBox}
+            label={`Weight in ${unit === 'kg' ? 'kilograms' : 'pounds'}`}
+            value={weight}
+            onChange={setWeight}
+            style={styles.box}
+          />
+          <Txt aria-hidden quiet style={styles.unit}>
+            {unit}
+          </Txt>
+        </Field>
+      </Rows>
       {child && (
         <Txt>
           The calculation is made for people of 19 and over, so you’ll go on without a calorie target. Everything else
           in the app works.
         </Txt>
       )}
-      <Field label="Height">
-        <HeightBoxes
-          key={units.height}
-          unit={units.height}
-          cm={heightCm}
-          onChange={setHeightCm}
-          first={heightBox}
-          onNext={() => weightBox.current?.focus()}
-        />
-      </Field>
-      <Field label="Weight">
-        <NumberBox
-          key={unit}
-          ref={weightBox}
-          label={`Weight in ${unit === 'kg' ? 'kilograms' : 'pounds'}`}
-          value={weight}
-          onChange={setWeight}
-          style={styles.box}
-        />
-        <Txt aria-hidden quiet style={styles.unit}>
-          {unit}
-        </Txt>
-      </Field>
       <Notices>{problem && <Txt style={{ color: theme.problem }}>{problem}</Txt>}</Notices>
     </SetupPage>
   );
@@ -247,10 +250,9 @@ function HeightBoxes({ unit, cm, onChange, first, onNext }: HeightProps) {
 }
 
 const styles = StyleSheet.create({
-  question: { gap: 10 },
   box: { width: 96 },
-  small: { width: 60 },
+  small: { width: 64 },
   // Wide enough to line the boxes up, and wider when the letters are.
-  unit: { minWidth: 42 },
-  others: { gap: 4 },
+  unit: { minWidth: 40 },
+  others: { gap: 8, paddingTop: 16 },
 });

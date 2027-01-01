@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { NutrientRow, showNutrient } from '@/components/nutrient-row';
 import { RichRow } from '@/components/rich-row';
 import { Sheet } from '@/components/sheet';
-import { CheckRow, Header, Page, Rule, Txt } from '@/components/ui';
+import { CheckRow, Header, Page, SmallHeading, Txt } from '@/components/ui';
 import { allNutrients, dayNeeds, daysToAverage, foodsRichIn, nutrientsOn } from '@/db/nutrients';
 import { today } from '@/lib/dates';
 import { nutrientParts } from '@/lib/nutrient-names';
@@ -65,17 +66,16 @@ export default function Rich() {
         />
       }>
       {total && need && (
-        <NutrientRow nutrient={{ ...nutrient, name: 'You, a day this week' }} total={total} need={need} />
+        <Rows>
+          <NutrientRow nutrient={{ ...nutrient, name: 'You, a day this week' }} total={total} need={need} />
+        </Rows>
       )}
-      <Txt quiet style={styles.about}>
-        Everyday foods with the most for their calories:
-      </Txt>
-      {foods.map((food, i) => (
-        <View key={food.id}>
-          {i > 0 && <Rule />}
-          <RichRow food={food} amount={showNutrient(food.amount, unit)} />
-        </View>
-      ))}
+      <SmallHeading>Everyday foods with the most for their calories</SmallHeading>
+      <Rows>
+        {foods.map((food) => (
+          <RichRow key={food.id} food={food} amount={showNutrient(food.amount, unit)} />
+        ))}
+      </Rows>
       {foods.length === 0 && <Txt>No everyday food has much of it.</Txt>}
       <Sheet open={isPicking} onClose={() => setPicking(false)} title="High in what?">
         <View accessibilityRole="radiogroup">
@@ -96,5 +96,3 @@ export default function Rich() {
     </Page>
   );
 }
-
-const styles = StyleSheet.create({ about: { paddingTop: 8, paddingBottom: 4 } });

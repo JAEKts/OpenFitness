@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { ExerciseSets } from '@/components/exercise-sets';
 import { Txt } from '@/components/ui';
 import type { Holder, LoggedExercise, LoggedSet } from '@/db/sets';
@@ -9,7 +10,6 @@ import { nextSet } from '@/lib/rest';
 import { blocksOf } from '@/lib/supersets';
 import type { Units } from '@/lib/units';
 import { useSettings } from '@/state/settings';
-import { gutter, useTheme } from '@/theme';
 
 type Props = {
   holder: Holder;
@@ -22,9 +22,8 @@ type Props = {
   onTick?: (setId: string, done: boolean) => void;
 };
 
-/** Every exercise of a workout or template with its sets. A bar along the side holds a superset together. */
+/** Every exercise of a workout or template with its sets, in a block each. A superset is in one block. */
 export function ExerciseBlocks({ holder, id, exercises, last, units, onTick }: Props) {
-  const theme = useTheme();
   const { effort } = useSettings();
   /** The set that was ticked last. */
   const [ticked, setTicked] = useState<string | null>(null);
@@ -60,15 +59,20 @@ export function ExerciseBlocks({ holder, id, exercises, last, units, onTick }: P
     ));
     // The same kind of wrapper for both, so joining a superset doesn't start the boxes over.
     return (
-      <View key={block[0]!.id} style={isSuperset && [styles.superset, { borderColor: theme.ink }]}>
-        {isSuperset && <Txt style={styles.name}>Superset</Txt>}
+      <Rows key={block[0]!.id} style={styles.block}>
+        {isSuperset && (
+          <Txt kind="small" quiet style={styles.superset}>
+            Superset
+          </Txt>
+        )}
         {sets}
-      </View>
+      </Rows>
     );
   });
 }
 
 const styles = StyleSheet.create({
-  superset: { marginLeft: 8 - gutter, paddingLeft: gutter - 8 - 3, borderLeftWidth: 3, marginTop: 14 },
-  name: { fontWeight: '700' },
+  // A bit less room at the sides than other blocks have, because the boxes need it.
+  block: { paddingHorizontal: 11 },
+  superset: { paddingVertical: 8 },
 });

@@ -1,8 +1,6 @@
-import { Fragment } from 'react';
-import { View } from 'react-native';
-
+import { Rows } from '@/components/card';
 import { Section } from '@/components/section';
-import { CheckRow, Header, Page, Rule, Txt } from '@/components/ui';
+import { CheckRow, Header, Page, Txt } from '@/components/ui';
 import { allNutrients } from '@/db/nutrients';
 import { changeSettings } from '@/db/settings';
 import { nutrientParts } from '@/lib/nutrient-names';
@@ -27,24 +25,21 @@ export default function OnToday() {
   return (
     <Page header={<Header back title="Nutrients on Today" />}>
       <Txt quiet>Under your calories and macros. All the others are one tap away.</Txt>
-      {nutrientParts.map(({ title, codes }, i) => (
-        <Fragment key={title}>
-          {i > 0 && <Rule />}
-          <Section title={title}>
-            <View>
-              {codes
-                .filter((code) => !always.includes(code))
-                .map((code) => (
-                  <CheckRow
-                    key={code}
-                    label={all.find((one) => one.code === code)!.name}
-                    checked={chosen.includes(code)}
-                    onChange={(on) => choose(code, on)}
-                  />
-                ))}
-            </View>
-          </Section>
-        </Fragment>
+      {nutrientParts.map(({ title, codes }) => (
+        <Section key={title} title={title}>
+          <Rows>
+            {codes
+              .filter((code) => !always.includes(code))
+              .map((code) => (
+                <CheckRow
+                  key={code}
+                  label={all.find((one) => one.code === code)!.name}
+                  checked={chosen.includes(code)}
+                  onChange={(on) => choose(code, on)}
+                />
+              ))}
+          </Rows>
+        </Section>
       ))}
     </Page>
   );

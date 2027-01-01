@@ -1,6 +1,7 @@
+import { Card, Rows } from '@/components/card';
 import { RestTime } from '@/components/rest-time';
 import { Section } from '@/components/section';
-import { CheckRow, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Choice, Header, LinkRow, Page, SwitchRow, Txt } from '@/components/ui';
 import { getUnits, getUsualRest, setUsualRest } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
 import { openPage } from '@/lib/open-page';
@@ -17,84 +18,90 @@ export default function WorkoutSettings() {
   return (
     <Page header={<Header back title="Workouts" />}>
       <Section title="Rest between sets">
-        <RestTime
-          label="Usual rest"
-          seconds={rest}
-          onChange={(seconds) => save(({ db }) => setUsualRest(db, seconds))}
-        />
-        <Txt quiet>It starts when you tick a set. Any exercise can have its own.</Txt>
+        <Rows>
+          <RestTime
+            label="Usual rest"
+            seconds={rest}
+            onChange={(seconds) => save(({ db }) => setUsualRest(db, seconds))}
+          />
+        </Rows>
+        <Txt kind="small" quiet>
+          It starts when you tick a set. Any exercise can have its own.
+        </Txt>
       </Section>
-      <Rule />
       <Section title="When a rest is over">
-        <CheckRow
-          label="Vibrate"
-          detail="Also when the phone is silent"
-          checked={restBuzz}
-          onChange={(on) => save(({ db }) => changeSettings(db, { restBuzz: on }))}
-        />
-        <CheckRow
-          label="Play a sound"
-          detail="The one for notifications, unless the phone is silent"
-          checked={restSound}
-          onChange={(on) => save(({ db }) => changeSettings(db, { restSound: on }))}
-        />
+        <Rows>
+          <SwitchRow
+            label="Vibrate"
+            detail="Also when the phone is silent"
+            checked={restBuzz}
+            onChange={(on) => save(({ db }) => changeSettings(db, { restBuzz: on }))}
+          />
+          <SwitchRow
+            label="Play a sound"
+            detail="The one for notifications, unless the phone is silent"
+            checked={restSound}
+            onChange={(on) => save(({ db }) => changeSettings(db, { restSound: on }))}
+          />
+        </Rows>
       </Section>
-      <Rule />
       <Section title="Last time’s numbers">
-        <Txt quiet>What’s next to each set is from the latest:</Txt>
-        <Choice
-          options={[
-            { value: 'any', label: 'Any workout' },
-            { value: 'template', label: 'Same template' },
-          ]}
-          value={lastTime}
-          onChange={(next) => save(({ db }) => changeSettings(db, { lastTime: next }))}
-        />
+        <Card>
+          <Txt quiet>What’s next to each set is from the latest:</Txt>
+          <Choice
+            options={[
+              { value: 'any', label: 'Any workout' },
+              { value: 'template', label: 'Same template' },
+            ]}
+            value={lastTime}
+            onChange={(next) => save(({ db }) => changeSettings(db, { lastTime: next }))}
+          />
+        </Card>
       </Section>
-      <Rule />
       <Section title="How hard a set was">
-        <Txt quiet>Asks after each set how many more reps you had in you. An RPE of 8 is two left.</Txt>
-        <Choice
-          options={[
-            { value: 'off', label: 'Don’t ask' },
-            { value: 'left', label: 'Reps left' },
-            { value: 'rpe', label: 'RPE' },
-          ]}
-          value={effort}
-          onChange={(next) => save(({ db }) => changeSettings(db, { effort: next }))}
-        />
+        <Card>
+          <Txt quiet>Asks after each set how many more reps you had in you. An RPE of 8 is two left.</Txt>
+          <Choice
+            options={[
+              { value: 'off', label: 'Don’t ask' },
+              { value: 'left', label: 'Reps left' },
+              { value: 'rpe', label: 'RPE' },
+            ]}
+            value={effort}
+            onChange={(next) => save(({ db }) => changeSettings(db, { effort: next }))}
+          />
+        </Card>
       </Section>
-      <Rule />
       <Section title="With a barbell">
-        <CheckRow
-          label="Plates for each side"
-          detail="Under the next set"
-          checked={platesShown}
-          onChange={(on) => save(({ db }) => changeSettings(db, { platesShown: on }))}
-        />
-        <LinkRow
-          label="Your plates"
-          detail={`${platesOf(settings, unit).join(', ') || 'None'} ${unit}`}
-          onPress={() => openPage('/settings/plates')}
-        />
+        <Rows>
+          <SwitchRow
+            label="Plates for each side"
+            detail="Under the next set"
+            checked={platesShown}
+            onChange={(on) => save(({ db }) => changeSettings(db, { platesShown: on }))}
+          />
+          <LinkRow
+            label="Your plates"
+            detail={`${platesOf(settings, unit).join(', ') || 'None'} ${unit}`}
+            onPress={() => openPage('/settings/plates')}
+          />
+        </Rows>
       </Section>
-      <Rule />
-      <Section title="Records">
-        <CheckRow
-          label="Say so right away"
-          detail="For your heaviest weight, best one-rep max or most reps"
-          checked={recordNotice}
-          onChange={(on) => save(({ db }) => changeSettings(db, { recordNotice: on }))}
-        />
-      </Section>
-      <Rule />
-      <Section title="The screen">
-        <CheckRow
-          label="Keep it on"
-          detail="During a workout. It uses more battery."
-          checked={screenOn}
-          onChange={(on) => save(({ db }) => changeSettings(db, { screenOn: on }))}
-        />
+      <Section title="More">
+        <Rows>
+          <SwitchRow
+            label="Say it when you beat a record"
+            detail="Your heaviest weight, best one-rep max or most reps"
+            checked={recordNotice}
+            onChange={(on) => save(({ db }) => changeSettings(db, { recordNotice: on }))}
+          />
+          <SwitchRow
+            label="Keep the screen on"
+            detail="During a workout. It uses more battery."
+            checked={screenOn}
+            onChange={(on) => save(({ db }) => changeSettings(db, { screenOn: on }))}
+          />
+        </Rows>
       </Section>
     </Page>
   );

@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Tap, wide } from '@/components/tap';
 import { Txt } from '@/components/ui';
 import type { Nutrient, NutrientTotal } from '@/db/nutrients';
 import { showNumber } from '@/lib/numbers';
 import type { Need } from '@/lib/nutrient-needs';
-import { useTheme } from '@/theme';
+import { useFits, useTheme } from '@/theme';
 
 /** How the app writes the units. Labels say mcg where scientists write µg. */
 export const shownUnits = { kcal: 'kcal', g: 'g', mg: 'mg', ug: 'mcg' };
@@ -49,15 +50,16 @@ export function NutrientRow({ nutrient, total, need, onPress }: Props) {
   const colour = state === 'over' ? theme.problem : state === 'enough' ? theme.green : theme.ink;
 
   const label = `${name}, ${words.join(', ')}`;
+  const has = total ? `${show(amount)}${total.atLeast ? '+' : ''}` : '–';
+  const rest = `${target === null ? '' : isLimit ? `, up to ${show(target)}` : ` of ${show(target)}`} ${shownUnits[unit]}`;
+  const isBeside = useFits(name, has + rest);
   const line = (
     <>
-      <View style={styles.line}>
-        <Txt style={styles.name}>{name}</Txt>
+      <View style={isBeside ? styles.line : styles.lines}>
+        <Txt style={isBeside && styles.name}>{name}</Txt>
         <Txt style={[styles.amount, state === 'over' && { color: theme.problem }]}>
-          {total ? `${show(amount)}${total.atLeast ? '+' : ''}` : '–'}
-          <Txt quiet>
-            {target === null ? '' : isLimit ? `, up to ${show(target)}` : ` of ${show(target)}`} {shownUnits[unit]}
-          </Txt>
+          {has}
+          <Txt quiet>{rest}</Txt>
         </Txt>
       </View>
       {target !== null && total && (
@@ -68,13 +70,9 @@ export function NutrientRow({ nutrient, total, need, onPress }: Props) {
     </>
   );
   return onPress ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[wide, styles.row]}>
       {line}
-    </Pressable>
+    </Tap>
   ) : (
     <View accessible accessibilityLabel={label} style={styles.row}>
       {line}
@@ -83,12 +81,11 @@ export function NutrientRow({ nutrient, total, need, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 48, justifyContent: 'center', gap: 6, paddingVertical: 8 },
-  pressed: { opacity: 0.6 },
-  // With large text, the numbers go below a name that they'd otherwise break in two.
-  line: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12 },
-  name: { flexGrow: 1, flexShrink: 1 },
-  amount: { fontVariant: ['tabular-nums'], textAlign: 'right', marginLeft: 'auto' },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
+  row: { minHeight: 56, justifyContent: 'center', gap: 8, paddingVertical: 8 },
+  line: { flexDirection: 'row', alignItems: 'baseline', gap: 16 },
+  lines: { gap: 0 },
+  name: { flex: 1 },
+  amount: { fontVariant: ['tabular-nums'], textAlign: 'right' },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2 },
 });

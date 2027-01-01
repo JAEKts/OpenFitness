@@ -1,13 +1,16 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
+import { Section } from '@/components/section';
+import { Tap, wide } from '@/components/tap';
 import { ExerciseChart } from '@/components/charts';
 import { MeasureBox } from '@/components/measure-box';
 import { MenuRow } from '@/components/menu-row';
 import { PickDay } from '@/components/pick-day';
 import { Sheet } from '@/components/sheet';
-import { Button, Header, IconButton, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, IconButton, Notices, Page, Txt } from '@/components/ui';
 import {
   changeMeasurement,
   getMeasurements,
@@ -36,6 +39,7 @@ import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { useQuery, useSave } from '@/state/database';
 import { say } from '@/state/toast';
+import { between } from '@/theme';
 
 /** One measurement: a new one, how it went over time, and every one there is. */
 export default function MeasurePage() {
@@ -92,34 +96,31 @@ export default function MeasurePage() {
         }}
       />
       {perDay.length > 1 && (
-        <View style={styles.section}>
+        <Card>
           <ExerciseChart
             title={isPressure ? 'Upper number' : name}
             points={pointsOf('value')}
             show={isPressure ? whole : show}
           />
           {isPressure && <ExerciseChart title="Lower number" points={pointsOf('second')} show={whole} />}
-        </View>
+        </Card>
       )}
       {all.length > 0 && (
-        <View style={styles.section}>
-          <Txt kind="section" heading>
-            So far
-          </Txt>
-          {[...all].reverse().map((one) => (
-            <View key={one.id}>
-              <Pressable
+        <Section title="So far">
+          <Rows>
+            {[...all].reverse().map((one) => (
+              <Tap
+                key={one.id}
                 accessibilityRole="button"
                 accessibilityHint="Changes or removes it"
                 onPress={() => setChanging(one)}
-                style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
+                style={[wide, styles.line]}>
                 <Txt style={styles.grow}>{dayLabel(one.day)}</Txt>
                 <Txt>{showMeasure(one, length)}</Txt>
-              </Pressable>
-              <Rule />
-            </View>
-          ))}
-        </View>
+              </Tap>
+            ))}
+          </Rows>
+        </Section>
       )}
       <Sheet
         open={changing !== null}
@@ -136,22 +137,24 @@ export default function MeasurePage() {
             }}
           />
         )}
-        <Button look="outlined" icon="trash-outline" label="Remove" onPress={() => changing && remove(changing)} />
+        <Button look="tonal" icon="trash-outline" label="Remove" onPress={() => changing && remove(changing)} />
       </Sheet>
       <Sheet open={asking === 'options'} onClose={() => setAsking(null)} title={name}>
-        <MenuRow
-          icon="create-outline"
-          label="Change the name or unit"
-          onPress={() => {
-            setAsking(null);
-            openPage({ pathname: '/measure-kind', params: { id: kind } });
-          }}
-        />
-        <MenuRow
-          icon="trash-outline"
-          label={`Delete ${name}`}
-          onPress={() => (all.length > 0 ? setAsking('delete') : removeAll())}
-        />
+        <View>
+          <MenuRow
+            icon="create-outline"
+            label="Change the name or unit"
+            onPress={() => {
+              setAsking(null);
+              openPage({ pathname: '/measure-kind', params: { id: kind } });
+            }}
+          />
+          <MenuRow
+            icon="trash-outline"
+            label={`Delete ${name}`}
+            onPress={() => (all.length > 0 ? setAsking('delete') : removeAll())}
+          />
+        </View>
       </Sheet>
       <Sheet
         open={asking === 'delete'}
@@ -159,7 +162,7 @@ export default function MeasurePage() {
         title={`Delete ${name}?`}
         text={all.length === 1 ? 'Its one measurement goes too.' : `Its ${all.length} measurements go too.`}>
         <Button icon="trash-outline" label="Delete it" onPress={removeAll} />
-        <Button look="outlined" label="Keep it" onPress={() => setAsking(null)} />
+        <Button look="tonal" label="Keep it" onPress={() => setAsking(null)} />
       </Sheet>
     </Page>
   );
@@ -225,9 +228,7 @@ function Entry({ measure, length, start, autoFocus, onSave }: EntryProps) {
 }
 
 const styles = StyleSheet.create({
-  entry: { gap: 12, paddingBottom: 8 },
-  section: { gap: 8, paddingTop: 20 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  entry: { gap: between, paddingBottom: 8 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 48, paddingVertical: 8 },
   grow: { flex: 1 },
-  pressed: { opacity: 0.6 },
 });

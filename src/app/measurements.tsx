@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
+import { Rows } from '@/components/card';
+import { Tap } from '@/components/tap';
 import { ActionBar } from '@/components/action-bar';
 import { MeasureBox } from '@/components/measure-box';
 import { PickDay } from '@/components/pick-day';
 import { Sheet } from '@/components/sheet';
-import { Button, CheckRow, Header, LinkRow, Notices, Page, Rule, Txt } from '@/components/ui';
+import { Button, CheckRow, Header, LinkRow, Notices, Page, Txt } from '@/components/ui';
 import { latestMeasurements, ownMeasures, saveMeasurement } from '@/db/measurements';
 import { getPhotos } from '@/db/photos';
 import { getUnits } from '@/db/profile';
@@ -45,6 +47,8 @@ export default function Measurements() {
   const all = allMeasurables(own, length);
   const measured = latest.map(({ kind }) => kind);
   const shown = chosenMeasures(settings.measures, measured, all);
+  /** The first box of each measurement. */
+  const boxes = useRef(new Map<string, TextInputInstance>());
   const isFilled = ({ kind, isPressure }: Measurable) => {
     const { value, second } = typed[kind] ?? nothing;
     return value !== null && (!isPressure || second !== null);
@@ -86,23 +90,29 @@ export default function Measurements() {
         )
       }>
       <Button look="plain" icon="calendar-outline" label={dayLabel(day)} onPress={() => setAsking('day')} />
-      {shown.map((one) => {
-        const { kind, name } = one;
-        const last = latest.find((other) => other.kind === kind);
-        return (
-          <View key={kind}>
-            <View style={[styles.line, one.isPressure && styles.stacked]}>
-              <Pressable
+      <Rows>
+        {shown.map((one, i) => {
+          const { kind, name } = one;
+          const last = latest.find((other) => other.kind === kind);
+          const next = shown[i + 1];
+          return (
+            <View key={kind} style={[styles.line, one.isPressure && styles.stacked]}>
+              <Tap
                 accessibilityRole="button"
                 accessibilityHint="Shows how it went over time"
                 onPress={() => openPage({ pathname: '/measure', params: { kind } })}
-                style={({ pressed }) => [styles.name, pressed && styles.pressed]}>
-                <Txt style={styles.bold}>{name}</Txt>
+                style={styles.name}>
+                <Txt kind="strong">{name}</Txt>
                 <Txt kind="small" quiet>
                   {last ? `${showMeasure(last, length)}, ${dayInText(last.day)}` : 'Not measured yet'}
                 </Txt>
-              </Pressable>
+              </Tap>
               <MeasureBox
+                ref={(box) => {
+                  if (box) boxes.current.set(kind, box);
+                  else boxes.current.delete(kind);
+                }}
+                onNext={next && (() => boxes.current.get(next.kind)?.focus())}
                 measure={one}
                 {...(typed[kind] ?? nothing)}
                 {...(!one.isPressure && {
@@ -115,26 +125,24 @@ export default function Measurements() {
                 }}
               />
             </View>
-            <Rule />
-          </View>
-        );
-      })}
-      <View style={styles.choose}>
-        <Button look="outlined" label="Choose what to measure" onPress={() => setAsking('kinds')} />
-      </View>
-      <Rule />
-      <LinkRow
-        label="Photos"
-        detail={
-          photos.length === 0
-            ? 'Take one now and then, and put them side by side'
-            : `The last from ${dayInText(photos[0]!.day)}`
-        }
-        onPress={() => openPage('/photos')}
-      />
+          );
+        })}
+      </Rows>
+      <Button look="tonal" label="Choose what to measure" onPress={() => setAsking('kinds')} />
+      <Rows>
+        <LinkRow
+          label="Photos"
+          detail={
+            photos.length === 0
+              ? 'Take one now and then, and put them side by side'
+              : `The last from ${dayInText(photos[0]!.day)}`
+          }
+          onPress={() => openPage('/photos')}
+        />
+      </Rows>
       <Sheet open={asking === 'kinds'} onClose={() => setAsking(null)} title="What to measure">
         <Button
-          look="outlined"
+          look="tonal"
           icon="add"
           label="Something of your own"
           onPress={() => {
@@ -169,11 +177,8 @@ export default function Measurements() {
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center', columnGap: 12, paddingVertical: 8 },
+  line: { flexDirection: 'row', alignItems: 'center', columnGap: 16, paddingVertical: 8 },
   // A blood pressure has two boxes, which leave no room for its name beside them.
   stacked: { flexDirection: 'column', alignItems: 'stretch', rowGap: 8 },
   name: { flexGrow: 1, flexShrink: 1, minHeight: 48, justifyContent: 'center' },
-  bold: { fontWeight: '600' },
-  choose: { paddingVertical: 16 },
-  pressed: { opacity: 0.6 },
 });

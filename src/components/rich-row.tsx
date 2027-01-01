@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Tap, wide } from '@/components/tap';
 import { Txt } from '@/components/ui';
 import type { RichFood } from '@/db/nutrients';
 import { showNumber } from '@/lib/numbers';
@@ -10,10 +11,10 @@ import { unbroken } from '@/lib/text';
 export function RichRow({ food, amount }: { food: RichFood; amount: string }) {
   const name = food.way === null ? food.name : `${food.name}, ${food.way}`;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       onPress={() => openPage({ pathname: '/amount', params: { food: food.id, portion: String(food.grams) } })}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
+      style={[wide, styles.line]}>
       <View style={styles.grow}>
         <Txt>{name}</Txt>
         <Txt kind="small" quiet>
@@ -21,13 +22,12 @@ export function RichRow({ food, amount }: { food: RichFood; amount: string }) {
         </Txt>
       </View>
       <Txt style={styles.number}>{amount}</Txt>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 6 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, paddingVertical: 8 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.6 },
 });

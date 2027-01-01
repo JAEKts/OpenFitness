@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { MenuRow, MoveRow } from '@/components/menu-row';
 import { Sheet } from '@/components/sheet';
@@ -33,34 +34,36 @@ export function FolderMenu({ folder, count, place, places, onClose }: Props) {
   return (
     <>
       <Sheet open={folder !== null && !isDeleting} onClose={close} title={folder?.name ?? ''}>
-        <MenuRow
-          icon="add"
-          label="New template in here"
-          onPress={() => {
-            close();
-            openPage({ pathname: '/name', params: { of: 'new-template', id: folder?.id } });
-          }}
-        />
-        <MenuRow
-          icon="create-outline"
-          label="Rename"
-          onPress={() => {
-            close();
-            if (folder) openPage({ pathname: '/name', params: { of: 'folder', id: folder.id } });
-          }}
-        />
-        {places > 1 && (
-          <MoveRow
-            canGoUp={place > 1}
-            canGoDown={place < places}
-            onMove={(direction) => folder && save(({ db }) => moveFolder(db, folder.id, direction))}
+        <View>
+          <MenuRow
+            icon="add"
+            label="New template in here"
+            onPress={() => {
+              close();
+              openPage({ pathname: '/name', params: { of: 'new-template', id: folder?.id } });
+            }}
           />
-        )}
-        <MenuRow
-          icon="trash-outline"
-          label="Delete folder"
-          onPress={() => (count > 0 ? setDeleting(true) : remove(false))}
-        />
+          <MenuRow
+            icon="create-outline"
+            label="Rename"
+            onPress={() => {
+              close();
+              if (folder) openPage({ pathname: '/name', params: { of: 'folder', id: folder.id } });
+            }}
+          />
+          {places > 1 && (
+            <MoveRow
+              canGoUp={place > 1}
+              canGoDown={place < places}
+              onMove={(direction) => folder && save(({ db }) => moveFolder(db, folder.id, direction))}
+            />
+          )}
+          <MenuRow
+            icon="trash-outline"
+            label="Delete folder"
+            onPress={() => (count > 0 ? setDeleting(true) : remove(false))}
+          />
+        </View>
       </Sheet>
       <Sheet
         open={folder !== null && isDeleting}
@@ -69,7 +72,7 @@ export function FolderMenu({ folder, count, place, places, onClose }: Props) {
         text="Workouts you’ve already done stay in your history either way.">
         <Button label="Keep its templates" onPress={() => remove(false)} />
         <Button
-          look="outlined"
+          look="tonal"
           icon="trash-outline"
           label={count === 1 ? 'Delete its template too' : `Delete its ${count} templates too`}
           onPress={() => remove(true)}

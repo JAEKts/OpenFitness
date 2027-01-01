@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useLeaveGuard } from '@/components/leave-guard';
 import { TextBox } from '@/components/text-box';
@@ -22,46 +22,43 @@ export default function Note() {
 
   return (
     <Page header={<Header back title={isToday ? 'Note' : `Note, ${dayInText(day)}`} />}>
-      <View style={styles.content}>
-        <TextBox
-          label="Note"
-          value={text}
-          onChange={setText}
-          placeholder="Such as a party, a cold or a short night"
-          autoFocus
-          multiline
-          returnKeyType="default"
-          autoCapitalize="sentences"
-          maxLength={2000}
-          style={styles.box}
-        />
+      <TextBox
+        label="Note"
+        value={text}
+        onChange={setText}
+        placeholder="Such as a party, a cold or a short night"
+        autoFocus
+        multiline
+        returnKeyType="default"
+        autoCapitalize="sentences"
+        maxLength={2000}
+        style={styles.box}
+      />
+      <Button
+        label="Save"
+        disabled={note === (saved ?? '')}
+        onPress={() => {
+          save(({ db }) => saveNote(db, day, note || null));
+          leave(goBack);
+        }}
+      />
+      {saved !== null && (
         <Button
-          label="Save"
-          disabled={note === (saved ?? '')}
+          look="tonal"
+          icon="trash-outline"
+          label="Remove this note"
           onPress={() => {
-            save(({ db }) => saveNote(db, day, note || null));
+            save(({ db }) => saveNote(db, day, null));
+            say('Note removed', () => save(({ db }) => saveNote(db, day, saved)));
             leave(goBack);
           }}
         />
-        {saved !== null && (
-          <Button
-            look="outlined"
-            icon="trash-outline"
-            label="Remove this note"
-            onPress={() => {
-              save(({ db }) => saveNote(db, day, null));
-              say('Note removed', () => save(({ db }) => saveNote(db, day, saved)));
-              leave(goBack);
-            }}
-          />
-        )}
-      </View>
+      )}
       {question}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 16, paddingTop: 8 },
-  box: { minHeight: 140, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, textAlignVertical: 'top' },
+  box: { minHeight: 140, paddingVertical: 12, textAlignVertical: 'top' },
 });

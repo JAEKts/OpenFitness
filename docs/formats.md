@@ -109,9 +109,9 @@ A password can only have letters, digits and signs without accents, since progra
 
 ## Health Connect
 
-The part of Android 14 and newer where health apps share with each other, on the phone itself. Nothing goes in until you tick it, and Android asks you as well. Once it's ticked, everything you've logged goes in, and every change follows within seconds. Untick it, and the app takes it all out again.
+The part of Android 14 and newer where health apps share with each other, on the phone itself. Nothing goes in until you turn it on, and Android asks you as well. Once it's on, everything you've logged goes in, and every change follows within seconds. Turn it off, and the app takes it all out again.
 
-| What you tick | What it becomes there | What's in it |
+| What you turn on | What it becomes there | What's in it |
 | --- | --- | --- |
 | Workouts | Exercise session, as strength training | Name, start and end, and your note with all working sets below it |
 | Food | Nutrition, one for each food | Name, meal, calories, and up to 33 nutrients. One that isn't known stays out |

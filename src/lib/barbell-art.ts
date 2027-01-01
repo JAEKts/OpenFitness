@@ -10,7 +10,7 @@ export type Plate = {
   edge?: string;
   /** How high it is next to the highest one, out of 1. */
   size?: number;
-  /** How full it is, from the bottom up, out of 1. */
+  /** How full it is, from the bottom up, out of 1. What isn't full is plain iron. */
   filled?: number;
   /** What's written on it, and in which color. */
   label?: string;
@@ -83,7 +83,7 @@ export function barbellEnd(plates: Plate[], { steel, ink, ground }: Tones): Shap
   const loaded = plates.flatMap(({ colour, shade: dark = night, edge, size, filled = 1 }, i): Shape[] => {
     const box = plateBox(i, plates.length, size);
     return [
-      ...(filled < 1 ? skin(box, mix(ground, colour, 0.24), mix(ground, colour, 0.17)) : []),
+      ...(filled < 1 ? skin(box, mix(ground, steel, 0.4), mix(ground, steel, 0.28)) : []),
       ...(filled > 0 ? skin(box, colour, mix(colour, dark, 0.24), filled) : []),
       ...(edge ? [{ d: filledPath(box, round), stroke: edge, width: 1.4 }] : []),
     ];

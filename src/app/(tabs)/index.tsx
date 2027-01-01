@@ -1,7 +1,9 @@
 import { Redirect } from 'expo-router';
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 
+import { Rows } from '@/components/card';
+import { Tap, wide } from '@/components/tap';
 import { Goals } from '@/components/goals';
 import { workoutTotals } from '@/components/history';
 import { MealSection } from '@/components/meal-section';
@@ -11,7 +13,7 @@ import { SectionHead } from '@/components/section-head';
 import { Sheet } from '@/components/sheet';
 import { TodaysNutrients } from '@/components/todays-nutrients';
 import { TodaysWater } from '@/components/todays-water';
-import { Button, Header, IconButton, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Big, big, Button, Header, IconButton, LinkRow, Page, Txt } from '@/components/ui';
 import { getWeighIn } from '@/db/body';
 import { checkIsReady } from '@/db/burn';
 import { addTotals, getEntries, lastDayWithFood } from '@/db/diary';
@@ -92,26 +94,20 @@ export default function Today() {
       (workout) => workout.finishedAt !== null && <DoneWorkout key={workout.id} workout={workout} units={units} />,
     ),
     weight: weighIn && (
-      <>
-        <View style={styles.section}>
-          <SectionHead
-            title="Body weight"
-            value={showWeight(weighIn.value, weighIn.unit, units.weight)}
-            action="Change body weight"
-            onPress={() => openPage('/weigh-in')}
-          />
-        </View>
-        <Rule />
-      </>
+      <Rows>
+        <SectionHead
+          title="Body weight"
+          value={showWeight(weighIn.value, weighIn.unit, units.weight)}
+          action="Change body weight"
+          onPress={() => openPage('/weigh-in')}
+        />
+      </Rows>
     ),
     note: note !== null && (
-      <>
-        <View style={styles.section}>
-          <SectionHead title="Note" action="Change your note" onPress={() => openPage('/note')} />
-          <Txt style={styles.note}>{note}</Txt>
-        </View>
-        <Rule />
-      </>
+      <Rows ruled={false}>
+        <SectionHead title="Note" action="Change your note" onPress={() => openPage('/note')} />
+        <Txt style={styles.note}>{note}</Txt>
+      </Rows>
     ),
   };
 
@@ -154,22 +150,15 @@ export default function Today() {
         )
       )}
 
-      <View style={styles.sections}>
-        {checkReady && (
-          <>
-            <LinkRow label="Your four-week check is ready" onPress={() => openPage('/check-in')} />
-            <Rule />
-          </>
-        )}
-        {todayParts.shown(settings.todayParts).map((part) => (
-          <Fragment key={part}>{parts[part]}</Fragment>
-        ))}
-        {isFirst && (
-          <Txt quiet style={styles.first}>
-            Nothing here yet. The plus adds food, workouts, your weight and more.
-          </Txt>
-        )}
-      </View>
+      {checkReady && (
+        <Rows>
+          <LinkRow label="Your four-week check is ready" onPress={() => openPage('/check-in')} />
+        </Rows>
+      )}
+      {todayParts.shown(settings.todayParts).map((part) => (
+        <Fragment key={part}>{parts[part]}</Fragment>
+      ))}
+      {isFirst && <Txt quiet>Nothing here yet. The plus adds food, workouts, your weight and more.</Txt>}
       <PickDay
         open={isPicking}
         onClose={() => setPicking(false)}
@@ -192,7 +181,7 @@ export default function Today() {
           }}
         />
         <Button
-          look="outlined"
+          look="tonal"
           label="Change your training days"
           onPress={() => {
             setAsking(false);
@@ -208,24 +197,21 @@ type DoneProps = { workout: WorkoutSummary & { beaten: number }; units: Units };
 
 function DoneWorkout({ workout, units }: DoneProps) {
   return (
-    <>
-      <Pressable
+    <Rows>
+      <Tap
         accessibilityRole="button"
         onPress={() => openPage({ pathname: '/workout/[id]', params: { id: workout.id } })}
-        style={({ pressed }) => [styles.workout, pressed && styles.pressed]}>
-        <Txt kind="section">{workout.name}</Txt>
-        <Txt quiet>{workoutTotals(workout, workout.beaten, units)}</Txt>
-      </Pressable>
-      <Rule />
-    </>
+        style={[wide, styles.workout]}>
+        <Big size={big.line}>{workout.name}</Big>
+        <Txt kind="small" quiet>
+          {workoutTotals(workout, workout.beaten, units)}
+        </Txt>
+      </Tap>
+    </Rows>
   );
 }
 
 const styles = StyleSheet.create({
-  sections: { marginTop: 10 },
-  section: { paddingVertical: 4 },
-  workout: { gap: 2, paddingVertical: 12 },
-  first: { paddingTop: 8 },
-  note: { paddingBottom: 10 },
-  pressed: { opacity: 0.6 },
+  workout: { gap: 4, paddingVertical: 12 },
+  note: { paddingBottom: 16 },
 });

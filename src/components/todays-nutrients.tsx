@@ -1,7 +1,5 @@
-import { View } from 'react-native';
-
+import { Rows } from '@/components/card';
 import { NutrientRow } from '@/components/nutrient-row';
-import { Rule } from '@/components/ui';
 import { allNutrients, dayNeeds, nutrientsOn } from '@/db/nutrients';
 import type { Day } from '@/lib/dates';
 import { placeOf } from '@/lib/nutrient-names';
@@ -29,19 +27,16 @@ export function TodaysNutrients({ day }: { day: Day }) {
 
   if (shown.length === 0) return null;
   return (
-    <>
-      <View>
-        {shown.map((nutrient) => (
-          <NutrientRow
-            key={nutrient.code}
-            nutrient={nutrient}
-            total={totals?.get(nutrient.code)}
-            need={needs?.get(nutrient.code)}
-            onPress={() => openPage({ pathname: '/nutrient/[code]', params: { code: String(nutrient.code), day } })}
-          />
-        ))}
-      </View>
-      <Rule />
-    </>
+    <Rows ruled={false}>
+      {shown.map((nutrient) => (
+        <NutrientRow
+          key={nutrient.code}
+          nutrient={nutrient}
+          total={totals?.get(nutrient.code)}
+          need={needs?.get(nutrient.code)}
+          onPress={() => openPage({ pathname: '/nutrient/[code]', params: { code: String(nutrient.code), day } })}
+        />
+      ))}
+    </Rows>
   );
 }

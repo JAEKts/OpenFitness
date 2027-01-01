@@ -2,8 +2,10 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { PickDay } from '@/components/pick-day';
-import { Button, Choice, Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Section } from '@/components/section';
+import { Button, Choice, Header, LinkRow, Page } from '@/components/ui';
 import { copyEntries, moveAll, putBack, removeEntry } from '@/db/diary';
 import { getMeals, mealInText } from '@/db/meals';
 import { dayInText, dayLabel, today } from '@/lib/dates';
@@ -52,20 +54,22 @@ export default function CopyFoods() {
 
   return (
     <Page header={<Header back title={`${verb} ${foods}`} />}>
-      <LinkRow label="To which day" detail={dayLabel(day)} onPress={() => setPicking(true)} />
-      <Rule />
-      <View style={styles.content}>
-        <Txt kind="section" heading>
-          Meal
-        </Txt>
-        <Choice
-          options={[
-            { value: 'same', label: 'Same as now' },
-            ...meals.map(({ id, name }) => ({ value: id, label: name })),
-          ]}
-          value={mealId}
-          onChange={setMealId}
-        />
+      <Rows>
+        <LinkRow label="To which day" value={dayLabel(day)} onPress={() => setPicking(true)} />
+      </Rows>
+      <Section title="Meal">
+        <Card>
+          <Choice
+            options={[
+              { value: 'same', label: 'Same as now' },
+              ...meals.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
+            value={mealId}
+            onChange={setMealId}
+          />
+        </Card>
+      </Section>
+      <View style={styles.confirm}>
         <Button label={verb} onPress={confirm} />
       </View>
       <PickDay
@@ -83,5 +87,5 @@ export default function CopyFoods() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 14, paddingTop: 16 },
+  confirm: { paddingTop: 8 },
 });

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { NumberBox } from '@/components/number-box';
-import { Txt } from '@/components/ui';
+import { FieldRow, Txt } from '@/components/ui';
 import type { Range } from '@/db/sets';
 
 type Props = { range: Range | null; onChange: (range: Range | null) => void };
@@ -20,8 +20,7 @@ export function RepRange({ range, onChange }: Props) {
   }
 
   return (
-    <View style={styles.row}>
-      <Txt style={styles.label}>Reps to aim for</Txt>
+    <FieldRow label="Reps to aim for">
       <NumberBox
         kind="whole"
         label="Fewest reps to aim for"
@@ -39,12 +38,10 @@ export function RepRange({ range, onChange }: Props) {
         onChange={(value) => change([from, value])}
         style={styles.box}
       />
-    </View>
+    </FieldRow>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 },
-  label: { flex: 1 },
   box: { width: 64 },
 });

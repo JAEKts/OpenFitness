@@ -1,3 +1,5 @@
+import { unbroken } from './text.ts';
+
 /** A calendar day in the phone's own time zone, as YYYY-MM-DD. Everything logged is filed under one. */
 export type Day = string;
 
@@ -112,8 +114,8 @@ export function duration(startedAt: string, finishedAt: string): string | null {
   const minutes = Math.floor((Date.parse(finishedAt) - Date.parse(startedAt)) / 60_000);
   if (finishedAt === startedAt || minutes < 0) return null;
   if (minutes < 1) return 'Under a minute';
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+  if (minutes < 60) return unbroken(`${minutes} min`);
+  return unbroken(`${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`);
 }
 
 /** A month as YYYY-MM. */

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Empty } from '@/components/art';
+import { Tap } from '@/components/tap';
 import { PhotoImage } from '@/components/photo-image';
 import { Button, Header, Notices, Page, Txt } from '@/components/ui';
 import { addPhoto, comparable, getPhotos, getPicture } from '@/db/photos';
@@ -70,44 +72,43 @@ export default function Photos() {
 
   return (
     <Page header={<Header back title="Photos" />}>
-      <View style={styles.actions}>
-        {photos.length === 0 && (
-          <Txt quiet>
-            Take one every few weeks, in the same light and from the same distance. They’re only in this app and in your
-            copies, not in the phone’s gallery.
-          </Txt>
-        )}
-        {shrink === null && <Txt>Photos need Android 9 or newer.</Txt>}
-        {PhotoCamera !== null && (
-          <Button icon="camera-outline" label="Take a photo" onPress={() => openPage('/photo-camera')} />
-        )}
-        {shrink !== null && (
-          <Button
-            look="outlined"
-            icon="images-outline"
-            label={isBusy ? 'Adding…' : 'Add from the phone'}
-            disabled={isBusy}
-            onPress={pick}
-          />
-        )}
-        {comparable(photos).size > 0 && (
-          <Button
-            look="outlined"
-            icon="swap-horizontal-outline"
-            label="Compare two days"
-            onPress={() => openPage('/compare-photos')}
-          />
-        )}
-        <Notices>{problem && <Txt>{problem}</Txt>}</Notices>
-      </View>
+      {photos.length === 0 && (
+        <Empty
+          art="camera"
+          title="No photos yet"
+          text="Take one every few weeks, in the same light and from the same distance. They’re only in this app and in your copies, not in the phone’s gallery."
+        />
+      )}
+      {shrink === null && <Txt>Photos need Android 9 or newer.</Txt>}
+      {PhotoCamera !== null && (
+        <Button icon="camera-outline" label="Take a photo" onPress={() => openPage('/photo-camera')} />
+      )}
+      {shrink !== null && (
+        <Button
+          look="tonal"
+          icon="images-outline"
+          label={isBusy ? 'Adding…' : 'Add from the phone'}
+          disabled={isBusy}
+          onPress={pick}
+        />
+      )}
+      {comparable(photos).size > 0 && (
+        <Button
+          look="tonal"
+          icon="swap-horizontal-outline"
+          label="Compare two days"
+          onPress={() => openPage('/compare-photos')}
+        />
+      )}
+      <Notices>{problem && <Txt>{problem}</Txt>}</Notices>
       <View style={styles.photos}>
         {photos.slice(0, showAll ? undefined : firstShown).map(({ id, day, pose }) => (
-          <Pressable
+          <Tap
             key={id}
             accessibilityRole="button"
             accessibilityLabel={`${dayLabel(day)}, ${poses[pose].toLowerCase()}`}
             onPress={() => openPage({ pathname: '/photo', params: { id } })}
-            style={({ pressed }) => [styles.photo, pressed && styles.pressed]}>
+            style={styles.photo}>
             <PhotoImage id={id} size="small" />
             <Txt kind="small">{shortDate(day)}</Txt>
             {hasSides && (
@@ -115,11 +116,11 @@ export default function Photos() {
                 {poses[pose]}
               </Txt>
             )}
-          </Pressable>
+          </Tap>
         ))}
       </View>
       {!showAll && photos.length > firstShown && (
-        <Button look="outlined" label={`Show all ${photos.length} photos`} onPress={() => setShowAll(true)} />
+        <Button look="tonal" label={`Show all ${photos.length} photos`} onPress={() => setShowAll(true)} />
       )}
       {photos.length > 0 && (
         <Button look="plain" icon="folder-outline" label="Save them all in a folder" onPress={saveAll} />
@@ -129,8 +130,6 @@ export default function Photos() {
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: 12, paddingBottom: 8 },
-  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, rowGap: 16, paddingVertical: 12 },
-  photo: { width: '31%', gap: 2 },
-  pressed: { opacity: 0.6 },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, rowGap: 16, paddingVertical: 16 },
+  photo: { width: '31%', gap: 4 },
 });

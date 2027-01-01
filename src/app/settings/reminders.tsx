@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { ClockField } from '@/components/clock-field';
-import { Button, CheckRow, Header, Page, Rule, Txt } from '@/components/ui';
+import { Button, Header, Page, SwitchRow, Txt } from '@/components/ui';
 import { Weekdays } from '@/components/weekdays';
 import { getMeals } from '@/db/meals';
 import { changeSettings } from '@/db/settings';
@@ -44,7 +45,7 @@ export default function Reminders() {
     const one = list.find((other) => other.about === about);
     return (
       <View key={about}>
-        <CheckRow
+        <SwitchRow
           label={label}
           checked={one !== undefined}
           onChange={(on) => (on ? start(about) : change(about, null))}
@@ -60,13 +61,14 @@ export default function Reminders() {
       {!allowed && list.length > 0 && (
         <>
           <Txt style={{ color: theme.problem }}>Your phone doesn’t let the app show notifications.</Txt>
-          <Button look="outlined" label="Allow it in the phone’s settings" onPress={() => Linking.openSettings()} />
+          <Button look="tonal" label="Allow it in the phone’s settings" onPress={() => Linking.openSettings()} />
         </>
       )}
-      {row('weight', 'Weigh-in')}
-      {row('workout', 'Workout')}
-      <Rule />
-      {meals.map(({ id, name }) => row(`meal:${id}`, name))}
+      <Rows>
+        {row('weight', 'Weigh-in')}
+        {row('workout', 'Workout')}
+      </Rows>
+      <Rows>{meals.map(({ id, name }) => row(`meal:${id}`, name))}</Rows>
     </Page>
   );
 }
@@ -83,7 +85,7 @@ function When({
 }) {
   const [clock, setClock] = useState(() => toClock(reminder.at));
   return (
-    <View style={{ gap: 10, paddingBottom: 12 }}>
+    <View style={{ paddingBottom: 8 }}>
       <ClockField
         label="Time"
         spoken={`${label}, time`}

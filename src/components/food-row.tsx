@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Tap } from '@/components/tap';
 import { IconButton, Txt } from '@/components/ui';
 import type { FoodResult } from '@/db/foods';
 import { showNumber } from '@/lib/numbers';
 import { unbroken } from '@/lib/text';
-import { useTheme } from '@/theme';
+import { gutter, useTheme } from '@/theme';
 
 type Props = {
   food: FoodResult;
@@ -26,14 +27,15 @@ export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTa
   const detail = about(food.per);
   const kcal = food.kcal === null ? 'calories unknown' : `${showNumber(food.kcal)} calories`;
   const what = `${food.per} of ${food.name}`;
+  const hasButton = onTakeOff !== undefined || onAdd !== undefined;
   return (
     <View style={styles.row}>
-      <Pressable
+      <Tap
         accessibilityRole="button"
         accessibilityLabel={[food.name, detail, showPer ? kcal : `${kcal} in 100 g`].filter(Boolean).join(', ')}
         accessibilityHint={onAdd && 'Opens it, so you can change how much'}
         onPress={onPress}
-        style={({ pressed }) => [styles.food, pressed && styles.pressed]}>
+        style={[styles.food, hasButton && styles.besidePlus]}>
         <View style={styles.grow}>
           <Txt>{food.name}</Txt>
           {detail !== '' && (
@@ -43,8 +45,8 @@ export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTa
           )}
         </View>
         <Txt style={styles.number}>{food.kcal === null ? '–' : showNumber(food.kcal)}</Txt>
-      </Pressable>
-      {(onTakeOff || onAdd) && (
+      </Tap>
+      {hasButton && (
         <IconButton
           label={onTakeOff ? `Added ${what}` : `Add ${what}`}
           accessibilityHint={onTakeOff && 'Takes it off again'}
@@ -59,9 +61,19 @@ export function FoodRow({ food, showPer = true, showSource, onPress, onAdd, onTa
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center' },
-  food: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
+  // All of it can be tapped, out to the edges of the block it's on.
+  row: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -gutter },
+  food: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    minHeight: 56,
+    paddingVertical: 8,
+    paddingHorizontal: gutter,
+  },
+  // The number keeps its place next to the plus.
+  besidePlus: { paddingRight: 4 },
   grow: { flex: 1 },
   number: { fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.6 },
 });

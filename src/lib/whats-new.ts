@@ -8,6 +8,22 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.11',
+    day: '2027-01-01',
+    changes: [
+      'One look for the whole app: what belongs together is in a block, and color only means protein, carbs, fat or done',
+      'The exercise drawings are filled in, and the muscle map is the same figure',
+      'The plates on Today go up as you log',
+      'A medal for every record',
+      'Pages with nothing on them yet have a picture, and say how to start',
+      'Turn your phone on its side, and the app turns along',
+      'Menus slide up from below, and a swipe takes them away again',
+      'Switches for what’s on or off, in place of boxes to tick',
+      'With several measurements, Next on the keyboard goes to the next one',
+      'Fixed: a time or a weight could break off in the middle, with its unit on the next line',
+    ],
+  },
+  {
     name: '0.10',
     day: '2026-12-31',
     changes: [

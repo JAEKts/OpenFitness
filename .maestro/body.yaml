@@ -33,7 +33,7 @@ appId: io.github.jaekts.openfitness
 - inputText: '220'
 - runFlow: steps/close-keyboard.yaml
 - tapOn: Save
-- assertVisible: 'Goal weight: 220 lb, .*'
+- assertVisible: 'Goal weight, 220 lb, .*'
 - takeScreenshot: 164-goal-weight
 - tapOn: Back
 

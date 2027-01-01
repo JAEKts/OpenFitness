@@ -67,9 +67,9 @@ appId: io.github.jaekts.openfitness
     centerElement: true
 - tapOn: Food, .*
 - scrollUntilVisible:
-    element: Show a time for each food, .*
+    element: Show when you ate each food, .*
     centerElement: true
-- tapOn: Show a time for each food, .*
+- tapOn: Show when you ate each food, .*
 - tapOn: Back
 - tapOn: Back
 - tapOn: Go to today

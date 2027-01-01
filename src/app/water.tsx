@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { Card, Rows } from '@/components/card';
 import { NumberBox } from '@/components/number-box';
 import { Section } from '@/components/section';
-import { Big, Button, Choice, Header, Icon, IconButton, Page, Rule, Txt } from '@/components/ui';
+import { Big, big, Button, Choice, FieldRow, Header, Icon, IconButton, Page, Txt } from '@/components/ui';
 import { getAbout, getWeightUnit } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
 import { addWater, getDrinks, removeWater, restoreWater } from '@/db/water';
@@ -14,7 +15,7 @@ import { fromMl, glasses, glassOf, goalOf, showWater, toMl, usualWater, waterUni
 import { useQuery, useSave } from '@/state/database';
 import { useSettings } from '@/state/settings';
 import { say } from '@/state/toast';
-import { useTheme } from '@/theme';
+import { corner, useTheme } from '@/theme';
 
 /** What you drank on a day, how much a glass is, and the goal. */
 export default function WaterPage() {
@@ -44,7 +45,7 @@ export default function WaterPage() {
   return (
     <Page header={<Header back title={day === today() ? 'Water' : `Water, ${dayInText(day)}`} />}>
       <View accessible style={styles.total}>
-        <Big size={44}>{showNumber(round(ml))}</Big>
+        <Big size={big.number}>{showNumber(round(ml))}</Big>
         <Txt quiet>of {showWater(goal, unit)}</Txt>
       </View>
       <View style={[styles.track, { backgroundColor: theme.line }]}>
@@ -56,63 +57,60 @@ export default function WaterPage() {
         />
       </View>
       <Section title="One glass or bottle">
-        <Choice
-          options={sizes.map((size) => ({ value: String(size), label: `${showNumber(size)} ${waterUnit(unit)}` }))}
-          value={String(round(glass))}
-          onChange={(size) => save(({ db }) => changeSettings(db, { waterGlass: String(toMl(Number(size), unit)) }))}
-        />
-        <Button icon="add" label={`Add ${showWater(glass, unit)}`} onPress={add} />
+        <Card>
+          <Choice
+            options={sizes.map((size) => ({ value: String(size), label: `${showNumber(size)} ${waterUnit(unit)}` }))}
+            value={String(round(glass))}
+            onChange={(size) => save(({ db }) => changeSettings(db, { waterGlass: String(toMl(Number(size), unit)) }))}
+          />
+          <Button icon="add" label={`Add ${showWater(glass, unit)}`} onPress={add} />
+        </Card>
       </Section>
       {drinks.length > 0 && (
-        <>
-          <Rule />
-          <Section title={day === today() ? 'So far today' : 'On this day'}>
-            <View>
-              {drinks.map((drink) => (
-                <View key={drink.id} style={styles.drink}>
-                  <Icon name="water-outline" size={20} color={theme.quiet} />
-                  <Txt style={styles.grow}>{showWater(drink.ml, unit)}</Txt>
-                  {day === today() && <Txt quiet>{clockTime(drink.at)}</Txt>}
-                  <IconButton
-                    label={`Remove ${showWater(drink.ml, unit)}`}
-                    icon="close"
-                    color={theme.quiet}
-                    onPress={() => remove(drink.id, drink.ml)}
-                  />
-                </View>
-              ))}
-            </View>
-          </Section>
-        </>
+        <Section title={day === today() ? 'So far today' : 'On this day'}>
+          <Rows>
+            {drinks.map((drink) => (
+              <View key={drink.id} style={styles.drink}>
+                <Icon name="water-outline" size={20} color={theme.quiet} />
+                <Txt style={styles.grow}>{showWater(drink.ml, unit)}</Txt>
+                {day === today() && <Txt quiet>{clockTime(drink.at)}</Txt>}
+                <IconButton
+                  label={`Remove ${showWater(drink.ml, unit)}`}
+                  icon="close"
+                  color={theme.quiet}
+                  onPress={() => remove(drink.id, drink.ml)}
+                />
+              </View>
+            ))}
+          </Rows>
+        </Section>
       )}
-      <Rule />
       <Section title="Goal for a day">
-        <View style={styles.goal}>
-          <NumberBox
-            kind="whole"
-            label={`Goal in ${unit === 'lb' ? 'fluid ounces' : 'milliliters'}`}
-            value={round(goal)}
-            onChange={(value) => {
-              if (value) save(({ db }) => changeSettings(db, { waterGoal: String(toMl(value, unit)) }));
-            }}
-            style={styles.box}
-          />
-          <Txt aria-hidden quiet>
-            {waterUnit(unit)}
-          </Txt>
-        </View>
-        {settings.waterGoal === null ? (
-          <Txt quiet>
-            That’s what {sex === 'female' ? 'women' : sex === 'male' ? 'men' : 'people'} who drink enough usually drink,
-            next to the water in their food. Thirst is a good guide too.
-          </Txt>
-        ) : (
-          <Button
-            look="outlined"
-            label={`Back to the usual ${showWater(usualWater(sex), unit)}`}
-            onPress={() => save(({ db }) => changeSettings(db, { waterGoal: null }))}
-          />
-        )}
+        <Card>
+          <FieldRow label="Goal" unit={waterUnit(unit)}>
+            <NumberBox
+              kind="whole"
+              label={`Goal in ${unit === 'lb' ? 'fluid ounces' : 'milliliters'}`}
+              value={round(goal)}
+              onChange={(value) => {
+                if (value) save(({ db }) => changeSettings(db, { waterGoal: String(toMl(value, unit)) }));
+              }}
+              style={styles.box}
+            />
+          </FieldRow>
+          {settings.waterGoal === null ? (
+            <Txt kind="small" quiet>
+              That’s what {sex === 'female' ? 'women' : sex === 'male' ? 'men' : 'people'} who drink enough usually
+              drink, next to the water in their food. Thirst is a good guide too.
+            </Txt>
+          ) : (
+            <Button
+              look="tonal"
+              label={`Back to the usual ${showWater(usualWater(sex), unit)}`}
+              onPress={() => save(({ db }) => changeSettings(db, { waterGoal: null }))}
+            />
+          )}
+        </Card>
       </Section>
     </Page>
   );
@@ -120,10 +118,9 @@ export default function WaterPage() {
 
 const styles = StyleSheet.create({
   total: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: 4 },
-  fill: { height: 8, borderRadius: 4 },
-  drink: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  track: { height: 8, borderRadius: corner.mark, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: corner.mark },
+  drink: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, marginRight: -12 },
   grow: { flex: 1 },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  box: { width: 120 },
+  box: { width: 96 },
 });

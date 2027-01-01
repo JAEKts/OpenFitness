@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useLeaveGuard } from '@/components/leave-guard';
 import { TextBox } from '@/components/text-box';
-import { Button, Header, Page, Txt } from '@/components/ui';
+import { Button, Header, Page, Heading } from '@/components/ui';
 import { getExercises, type Holder, noteExercise, pinNote } from '@/db/sets';
 import { getWorkout, noteWorkout } from '@/db/workouts';
 import { goBack } from '@/lib/go-back';
@@ -43,46 +43,42 @@ export default function WorkoutNote() {
 
   return (
     <Page header={<Header back title={exercise ? exercise.name : 'Note'} />}>
-      <View style={styles.content}>
-        <Txt kind="section" heading>
-          {!exercise ? 'About this workout' : of === 'workout' ? 'Just this time' : 'In this template'}
-        </Txt>
-        <TextBox
-          label={!exercise ? 'Note' : of === 'workout' ? 'Note for this time' : 'Note for this template'}
-          value={note}
-          onChange={setNote}
-          placeholder={
-            !exercise
-              ? 'Such as slept badly, or a new gym'
-              : of === 'workout'
-                ? 'Such as paused reps, or a sore shoulder'
-                : 'Such as paused reps, or slow on the way down'
-          }
-          autoFocus
-          multiline
-          returnKeyType="default"
-          autoCapitalize="sentences"
-          maxLength={2000}
-          style={styles.box}
-        />
-        {exercise && (
-          <>
-            <Txt kind="section" heading>
-              Every time
-            </Txt>
-            <TextBox
-              label="Note for every time"
-              value={pinned}
-              onChange={setPinned}
-              placeholder="Such as seat at 4, or feet on the edge"
-              multiline
-              returnKeyType="default"
-              autoCapitalize="sentences"
-              maxLength={500}
-              style={styles.box}
-            />
-          </>
-        )}
+      <Heading>{!exercise ? 'About this workout' : of === 'workout' ? 'Just this time' : 'In this template'}</Heading>
+      <TextBox
+        label={!exercise ? 'Note' : of === 'workout' ? 'Note for this time' : 'Note for this template'}
+        value={note}
+        onChange={setNote}
+        placeholder={
+          !exercise
+            ? 'Such as slept badly, or a new gym'
+            : of === 'workout'
+              ? 'Such as paused reps, or a sore shoulder'
+              : 'Such as paused reps, or slow on the way down'
+        }
+        autoFocus
+        multiline
+        returnKeyType="default"
+        autoCapitalize="sentences"
+        maxLength={2000}
+        style={styles.box}
+      />
+      {exercise && (
+        <>
+          <Heading>Every time</Heading>
+          <TextBox
+            label="Note for every time"
+            value={pinned}
+            onChange={setPinned}
+            placeholder="Such as seat at 4, or feet on the edge"
+            multiline
+            returnKeyType="default"
+            autoCapitalize="sentences"
+            maxLength={500}
+            style={styles.box}
+          />
+        </>
+      )}
+      <View style={styles.save}>
         <Button label="Save" disabled={!isChanged} onPress={confirm} />
       </View>
       {question}
@@ -91,6 +87,6 @@ export default function WorkoutNote() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12, paddingTop: 8 },
-  box: { minHeight: 96, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, textAlignVertical: 'top' },
+  box: { minHeight: 96, paddingVertical: 12, textAlignVertical: 'top' },
+  save: { paddingTop: 8 },
 });

@@ -7,12 +7,22 @@ export const shortName = (name: string) => name.replace(/ \([^()]*\)$/, '');
 /** Keeps something short on one line: "300 × 6" doesn't get broken up before the ×. */
 export const unbroken = (text: string) => text.replaceAll(' ', '\u00a0');
 
+/** A date can end a line after "Sat," but not between the month and the day: "Sat, Dec 26". */
+export const unbrokenDate = (text: string) => text.replaceAll(/ (?=\d)/g, '\u00a0');
+
 /** The first few of a list, and how many more there are: "Egg, Banana and 3 more". */
 export function firstFew(names: string[], most = 2): string {
   const more = names.length - most;
   if (more <= 0) return names.join(', ');
   return `${names.slice(0, most).join(', ')} ${unbroken(`and ${more} more`)}`;
 }
+
+/** About how wide something is, as a share of its text size. Good enough to tell whether two things fit side by side. */
+export const roughWidth = (text: string) =>
+  [...text].reduce(
+    (sum, letter) => sum + (/[\s.,:;'’()/|ijlt1]/.test(letter) ? 0.32 : /[mwMW%]/.test(letter) ? 0.88 : 0.58),
+    0,
+  );
 
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

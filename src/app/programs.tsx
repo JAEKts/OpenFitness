@@ -1,6 +1,5 @@
-import { View } from 'react-native';
-
-import { Header, LinkRow, Page, Rule, Txt } from '@/components/ui';
+import { Rows } from '@/components/card';
+import { Header, LinkRow, Page, Txt } from '@/components/ui';
 import { programs } from '@/lib/programs';
 import { openPage } from '@/lib/open-page';
 
@@ -12,16 +11,16 @@ export default function Programs() {
         Pick one by how many days you train and what you have. It goes in your templates, where you can change
         everything.
       </Txt>
-      {programs.map(({ id, name, days, needs }) => (
-        <View key={id}>
+      <Rows>
+        {programs.map(({ id, name, days, needs }) => (
           <LinkRow
+            key={id}
             label={name}
             detail={`${days}. ${needs}`}
             onPress={() => openPage({ pathname: '/program', params: { id } })}
           />
-          <Rule />
-        </View>
-      ))}
+        ))}
+      </Rows>
     </Page>
   );
 }

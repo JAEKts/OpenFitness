@@ -1,10 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Rows } from '@/components/card';
 import { NutrientRow } from '@/components/nutrient-row';
 import { Section } from '@/components/section';
-import { Button, Header, IconButton, LinkRow, Page, Rule, Segments, Txt } from '@/components/ui';
+import { Button, Header, IconButton, LinkRow, Page, Segments, Txt } from '@/components/ui';
 import { allNutrients, dayNeeds, daysToAverage, nutrientsOn } from '@/db/nutrients';
 import { getAbout } from '@/db/profile';
 import { addDays, type Day, dayLabel, shortDate, today } from '@/lib/dates';
@@ -75,33 +76,36 @@ export default function Nutrients() {
       />
       <View style={styles.about}>
         <Txt>{when}</Txt>
-        {hasGaps && <Txt quiet>A plus means there’s more, because a food doesn’t say how much it has.</Txt>}
+        {hasGaps && (
+          <Txt kind="small" quiet>
+            A plus means there’s more, because a food doesn’t say how much it has.
+          </Txt>
+        )}
       </View>
       {age === null && (
-        <LinkRow
-          label="Fill in your age and sex"
-          detail="It takes them to know how much of each you need"
-          onPress={() => openPage('/setup')}
-        />
+        <Rows>
+          <LinkRow
+            label="Fill in your age and sex"
+            detail="It takes them to know how much of each you need"
+            onPress={() => openPage('/setup')}
+          />
+        </Rows>
       )}
       {parts.map(({ title, codes }, i) => (
-        <Fragment key={title}>
-          {i > 0 && <Rule />}
-          <Section title={title}>
-            <View>
-              {codes.map((code) => (
-                <NutrientRow
-                  key={code}
-                  nutrient={all.find((one) => one.code === code)!}
-                  total={totals.get(code)}
-                  need={needs.get(code)}
-                  onPress={() => openPage({ pathname: '/nutrient/[code]', params: { code: String(code), day } })}
-                />
-              ))}
-              {i === 0 && <LinkRow label="Your daily targets" onPress={() => openPage('/targets')} />}
-            </View>
-          </Section>
-        </Fragment>
+        <Section key={title} title={title}>
+          <Rows ruled={false}>
+            {codes.map((code) => (
+              <NutrientRow
+                key={code}
+                nutrient={all.find((one) => one.code === code)!}
+                total={totals.get(code)}
+                need={needs.get(code)}
+                onPress={() => openPage({ pathname: '/nutrient/[code]', params: { code: String(code), day } })}
+              />
+            ))}
+            {i === 0 && <LinkRow label="Your daily targets" onPress={() => openPage('/targets')} />}
+          </Rows>
+        </Section>
       ))}
       {!showAll && rest.length > 0 && (
         <Button look="plain" label="Show single fats and more" onPress={() => setShowAll(true)} />
@@ -110,4 +114,4 @@ export default function Nutrients() {
   );
 }
 
-const styles = StyleSheet.create({ about: { gap: 4, paddingTop: 16 } });
+const styles = StyleSheet.create({ about: { gap: 4, paddingTop: 4 } });

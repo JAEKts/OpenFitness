@@ -36,7 +36,7 @@ jobs:
           - part: food
             tests: one-day food-search packaged-food nutrients diary quick-add
           - part: workouts
-            tests: your-own-way in-workout plans progress rest-timer
+            tests: your-own-way in-workout plans training-week progress rest-timer
           - part: data
             tests: bring-your-data export settings body connections
     name: try (${{ matrix.part }})

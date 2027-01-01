@@ -59,6 +59,15 @@ export function dayInText(day: Day, now: Day = today()): string {
   return /\d/.test(label) ? label : label.toLowerCase();
 }
 
+/** "today", "tomorrow", "yesterday" or "Wednesday", for a day that's less than a week away. */
+export const nearDay = (day: Day, now: Day = today()): string =>
+  Math.abs(dayNumber(day) - dayNumber(now)) <= 1
+    ? dayInText(day, now)
+    : midday(day).toLocaleDateString(undefined, { weekday: 'long' });
+
+/** "M" for a Monday, in the phone's language. */
+export const dayLetter = (day: Day): string => midday(day).toLocaleDateString(undefined, { weekday: 'narrow' });
+
 /** "Dec 25", with the year when that isn't clear. */
 export const shortDate = (day: Day, now: Day = today()): string =>
   midday(day).toLocaleDateString(undefined, {

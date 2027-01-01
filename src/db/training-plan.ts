@@ -1,6 +1,7 @@
 import { addDays, type Day } from '../lib/dates.ts';
 import { guessWeekdays, targetsFor, type TrainingPlan, weekdayOf } from '../lib/training-days.ts';
 import { getAbout } from './profile.ts';
+import { plannedWeekdays } from './planned-days.ts';
 import { targetHistory, type Targets } from './targets.ts';
 import { now, type Db } from './types.ts';
 
@@ -104,8 +105,10 @@ export function targetsByDay(db: Db, from: Day, to: Day): (Targets & { from: Day
   return days;
 }
 
-/** The days to suggest for a new plan. */
+/** The days to suggest for a new plan: the ones of your training week, or else the ones you've trained on lately. */
 export function usualTrainingDays(db: Db, today: Day): number[] {
+  const planned = plannedWeekdays(db);
+  if (planned.length > 0 && planned.length < 7) return planned;
   const trained = db.getAllSync<{ day: Day }>(
     `SELECT DISTINCT log_date AS day FROM workout
      WHERE deleted_at IS NULL AND finished_at IS NOT NULL AND log_date > ? AND log_date <= ?`,

@@ -1,7 +1,10 @@
-import type { Day } from '../lib/dates.ts';
+import { addDays, type Day } from '../lib/dates.ts';
 import type { Reminder } from '../lib/reminders.ts';
+import { weekdayOf } from '../lib/training-days.ts';
 import { getWeighIn } from './body.ts';
 import { getMeals, mealInText } from './meals.ts';
+import { plannedWeekdays } from './planned-days.ts';
+import { trainingWeek } from './training-week.ts';
 import type { Db } from './types.ts';
 
 /** A reminder the way modules/reminders takes it, which can't look anything up by itself. */
@@ -19,7 +22,7 @@ export type PhoneReminder = {
 };
 
 /** Everything to remind someone of, with what's been done today left out for today. */
-export function remindersForPhone(db: Db, reminders: Reminder[], today: Day): PhoneReminder[] {
+export function remindersForPhone(db: Db, reminders: Reminder[], today: Day, weekStart: number): PhoneReminder[] {
   const meals = getMeals(db);
   const has = (sql: string, ...values: string[]) => db.getFirstSync(sql, ...values) !== null;
 
@@ -47,11 +50,34 @@ export function remindersForPhone(db: Db, reminders: Reminder[], today: Day): Ph
     };
   }
 
+  const week = trainingWeek(db, today, weekStart);
+  const planned = plannedWeekdays(db);
+
   return reminders.flatMap(({ about, at, weekdays }) => {
     const described = describe(about);
     if (described === null) return [];
     const { isDone, ...words } = described;
     const bits = weekdays.reduce((sum, weekday) => sum | (1 << weekday), 0);
-    return { id: about, ...words, at, weekdays: bits, doneOn: isDone ? today : null };
+    const doneOn = isDone ? today : null;
+    if (about !== 'workout' || !week) return { id: about, ...words, at, weekdays: bits, doneOn };
+
+    // With a training week, each day has its own workout.
+    return Array.from({ length: 7 }, (_, i) => addDays(today, isDone ? i + 1 : i))
+      .filter((day) => weekdays.includes(weekdayOf(day)))
+      .map((day): PhoneReminder => {
+        const weekday = weekdayOf(day);
+        // When it's been done before its day came, the next one is a week later.
+        const isEarly = planned.includes(weekday) && week(day).next?.day !== day;
+        const on = isEarly ? addDays(day, 7) : day;
+        const { next } = week(on);
+        return {
+          id: `workout:${weekday}`,
+          ...words,
+          ...(next?.day === on && { title: `Time for ${next.plan.name}`, text: 'Planned for today' }),
+          at,
+          weekdays: 1 << weekday,
+          doneOn: isEarly ? day : doneOn,
+        };
+      });
   });
 }

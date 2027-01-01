@@ -17,7 +17,7 @@ app=$1
 results=$2
 shift 2
 flows=$PWD/.maestro
-tests=${*:-one-day food-search bring-your-data packaged-food progress export your-own-way settings nutrients in-workout diary plans body connections quick-add rest-timer}
+tests=${*:-one-day food-search bring-your-data packaged-food progress export your-own-way settings nutrients in-workout diary plans training-week body connections quick-add rest-timer}
 
 mkdir -p "$results"
 

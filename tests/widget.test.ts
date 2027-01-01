@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { addExercise } from '../src/db/sets.ts';
 import { setTargets } from '../src/db/targets.ts';
+import { createTemplate } from '../src/db/templates.ts';
+import { planDay } from '../src/db/training-week.ts';
 import { widgetData } from '../src/db/widget.ts';
+import { forAndroid, workoutWidgetData } from '../src/db/workout-widget.ts';
+import { finishWorkout, startWorkout } from '../src/db/workouts.ts';
 import { barbellEnd } from '../src/lib/barbell-art.ts';
+import { addDays } from '../src/lib/dates.ts';
 import { themeFor } from '../src/lib/palette.ts';
 import { freshPhone } from './helpers.ts';
 import { month, on } from './made-up-month.ts';
@@ -49,20 +56,80 @@ test('without a goal it counts up', () => {
   }
 });
 
+/** What readPath in modules/home-widget understands: these letters, and only round corners that turn right. */
+function assertReadable(d: string) {
+  const steps = [...d.matchAll(/([MLlHhVvAcZz])([^A-Za-z]*)/g)];
+  assert.equal(steps.map(([step]) => step).join(''), d);
+  for (const [, kind, rest] of steps) {
+    const numbers = [...rest!.matchAll(/-?[0-9]*\.?[0-9]+/g)].map(([number]) => Number(number));
+    assert.equal(numbers.join(''), rest!.replaceAll(' ', ''), 'no number gets lost');
+    const size = { M: 2, L: 2, l: 2, H: 1, h: 1, V: 1, v: 1, c: 6, A: 7, Z: 0, z: 0 }[kind!]!;
+    assert.ok(size === 0 ? numbers.length === 0 : numbers.length > 0 && numbers.length % size === 0, d);
+    if (kind === 'A') assert.deepEqual(numbers.slice(2, 5), [0, 0, 1]);
+  }
+}
+
 test('the widget can read every line of the drawing', () => {
   for (const filled of [0, 0.01, 0.04, 0.5, 0.97, 1]) {
     const plates = ['a', 'b', 'c'].map((key) => ({ key, colour: '#D93142', edge: '#8F6A00', filled }));
     for (const { d, fill, stroke, width } of barbellEnd(plates, looks.dark)) {
-      // See readPath in modules/home-widget: these letters, and only round corners that turn right.
-      const steps = [...d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)];
-      assert.equal(steps.map(([step]) => step).join(''), d);
-      for (const [, kind, rest] of steps) {
-        const numbers = rest!.trim().split(' ').filter(Boolean).map(Number);
-        assert.ok(numbers.every(Number.isFinite), d);
-        assert.equal(numbers.length, { M: 2, L: 2, l: 2, H: 1, h: 1, V: 1, v: 1, A: 7, Z: 0 }[kind!], d);
-        if (kind === 'A') assert.deepEqual(numbers.slice(2, 5), [0, 0, 1]);
-      }
+      assertReadable(d);
       assert.ok(fill ? !stroke : stroke && width, 'filled, or drawn with a line');
     }
+  }
+});
+
+test('the workout widget shows what’s next, and the week only for who plans it', () => {
+  const { db, ref, cleanUp } = freshPhone();
+  const monday = '2026-03-02';
+  const data = (day = monday) => workoutWidgetData(db, ref, day, 1, looks);
+  try {
+    assert.deepEqual(data().days[0], {
+      ...{ day: monday, text: '', name: 'Start a workout', figure: 0, page: 'workouts', week: null },
+    });
+    assert.equal(data().figures.length, 1);
+
+    const [push, pull] = ['Push', 'Pull'].map((name, i) => {
+      const id = createTemplate(db, name);
+      addExercise(db, 'template', id, ['fed:Pushups', 'fed:Barbell_Deadlift'][i]!);
+      return id;
+    }) as [string, string];
+    finishWorkout(db, startWorkout(db, addDays(monday, -2), 'Push', { holder: 'template', id: push }));
+    assert.deepEqual([data().days[0]!.text, data().days[0]!.name, data().days[0]!.week], ['Next up', 'Push', null]);
+
+    planDay(db, monday, 1, { templateId: pull, folderId: null });
+    planDay(db, monday, 4, { templateId: push, folderId: null });
+    const { days, figures } = data();
+    assert.deepEqual(
+      days.map(({ text, name }) => `${name}: ${text}`).slice(0, 4),
+      ['Pull: Today', 'Pull: Next up', 'Pull: Next up', 'Push: Today'],
+      'the mornings after it’s right without the app, also when Monday didn’t work out',
+    );
+    assert.equal(days[0]!.week!.letters.join(''), 'MTWTFSS');
+    assert.equal(days[1]!.week!.today, 1);
+    assert.equal(days[0]!.week!.spoken, 'today planned, Thursday planned');
+    assert.ok(figures.length <= 2);
+    for (const { d } of days[0]!.week!.marks.dark) assertReadable(d);
+    const colors = JSON.stringify([data().colors, days, figures]).match(/"(#|rgb|hsl)[^"]*"/g)!;
+    assert.ok(colors.length > 20 && colors.every((color) => /^"#([0-9a-f]{6}|[0-9a-f]{8})"$/i.test(color)), 'only colors that Android can read'); // prettier-ignore
+    assert.equal(forAndroid('rgba(0, 16, 255, 0.2)'), '#330010ff');
+
+    const running = startWorkout(db, monday, 'Pull', { holder: 'template', id: pull });
+    assert.deepEqual([data().days[0]!.text, data().days[0]!.page], ['Going on now', `workout/${running}`]);
+    assert.equal(data().days[1]!.page, 'workouts');
+    finishWorkout(db, running);
+    assert.deepEqual([data().days[0]!.text, data().days[0]!.name], ['Thursday', 'Push']);
+    assert.match(data().days[0]!.week!.spoken, /^today done/);
+  } finally {
+    cleanUp();
+  }
+});
+
+test('the widget can read every drawing of an exercise', () => {
+  const { drawings } = JSON.parse(readFileSync(new URL('../data/drawings.json', import.meta.url), 'utf8')) as {
+    drawings: { paths: string[]; fills: Record<string, string>[] }[];
+  };
+  for (const { paths, fills } of drawings) {
+    for (const d of [...paths, ...fills.flatMap((one) => Object.values(one))]) if (/^M/.test(d)) assertReadable(d);
   }
 });

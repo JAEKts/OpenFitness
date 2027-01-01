@@ -49,7 +49,7 @@ export default function TodaySettings() {
             <LinkRow
               label="Put it on your home screen"
               detail="A widget with what’s left of today"
-              onPress={() => homeWidget?.pin()}
+              onPress={() => homeWidget?.pin('day')}
             />
           )}
         </Rows>

@@ -23,6 +23,9 @@ export function targetsFor<T extends Grams & { kcal: number }>(targets: T, plan:
 /** Taking more than this share of the calories off a rest day leaves too little on it. */
 const mostOff = 0.25;
 export const isTooMuch = (kcal: number, plan: TrainingPlan): boolean => -changeFor(plan, false) > kcal * mostOff;
+/** Whether a plan can be saved: at least one training day and one rest day, and enough left to eat. */
+export const planFits = (plan: TrainingPlan, kcal: number): boolean =>
+  plan.weekdays.length > 0 && plan.weekdays.length < 7 && !isTooMuch(kcal, plan);
 
 /** Days to start from, spread over the week: 0 for Sunday. */
 const spread: Record<number, number[]> = {

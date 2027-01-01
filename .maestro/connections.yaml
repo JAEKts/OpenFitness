@@ -158,3 +158,18 @@ appId: io.github.jaekts.openfitness
     visible: Search foods
     timeout: 30000
 - takeScreenshot: 190-from-widget
+
+# The one for workouts
+- openLink: openfitness:///settings/workouts
+- scrollUntilVisible:
+    element: Put it on your home screen, .*
+    centerElement: true
+- tapOn: Put it on your home screen, .*
+- waitForAnimationToEnd
+- tapOn: Add to home screen|Add automatically|Add
+- pressKey: Home
+- extendedWaitUntil:
+    visible:
+      id: .*:id/workout_name
+    timeout: 30000
+- takeScreenshot: 191-workout-widget

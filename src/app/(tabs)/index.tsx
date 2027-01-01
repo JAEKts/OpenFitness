@@ -9,6 +9,7 @@ import { workoutTotals } from '@/components/history';
 import { MealSection } from '@/components/meal-section';
 import { PickDay } from '@/components/pick-day';
 import { PickedBar } from '@/components/picked-bar';
+import { PlannedWorkout } from '@/components/planned-workout';
 import { SectionHead } from '@/components/section-head';
 import { Sheet } from '@/components/sheet';
 import { TodaysNutrients } from '@/components/todays-nutrients';
@@ -21,7 +22,9 @@ import { records } from '@/db/history';
 import { getMeals } from '@/db/meals';
 import { getNote } from '@/db/notes';
 import { getNetCarbs, getUnits, needsSetup } from '@/db/profile';
+import { getExercises } from '@/db/sets';
 import { getDayTargets, setTrains } from '@/db/training-plan';
+import { trainingWeek } from '@/db/training-week';
 import { hasWorkouts, type WorkoutSummary, workoutsOn } from '@/db/workouts';
 import { addDays, dayLabel, today } from '@/lib/dates';
 import { buzz } from '@/lib/feedback';
@@ -31,31 +34,39 @@ import { type TodayPart, todayParts } from '@/lib/parts';
 import { showWeight, type Units } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { useLogTarget } from '@/state/log-target';
-import { useSettings } from '@/state/settings';
+import { useFirstWeekday, useSettings } from '@/state/settings';
 
 export default function Today() {
   const { day, isToday, setDay, openDay, opened } = useLogTarget();
   const save = useSave();
   const settings = useSettings();
-  const { isNew, meals, entries, workouts, weighIn, note, units, targets, trains, net, checkReady, hasMore } = useQuery(
-    ({ db }) => ({
-      isNew: needsSetup(db),
-      meals: getMeals(db, day),
-      entries: getEntries(db, day),
-      workouts: workoutsOn(db, day).map((workout) => ({
-        ...workout,
-        beaten: records(db, workout.id).get(workout.id)?.size ?? 0,
-      })),
-      weighIn: getWeighIn(db, day),
-      note: getNote(db, day),
-      units: getUnits(db),
-      ...getDayTargets(db, day),
-      net: getNetCarbs(db),
-      checkReady: isToday && checkIsReady(db, day),
-      hasMore: lastDayWithFood(db, day) !== null || hasWorkouts(db),
-    }),
-    [day],
+  const weekStart = useFirstWeekday();
+  const data = useQuery(
+    ({ db }) => {
+      const workouts = workoutsOn(db, day);
+      const isBusy = workouts.some(({ finishedAt }) => finishedAt === null);
+      const next = isToday && !isBusy ? trainingWeek(db, day, weekStart)?.(day).next : null;
+      return {
+        isNew: needsSetup(db),
+        meals: getMeals(db, day),
+        entries: getEntries(db, day),
+        workouts: workouts.map((workout) => ({
+          ...workout,
+          beaten: records(db, workout.id).get(workout.id)?.size ?? 0,
+        })),
+        planned: next?.day === day ? { ...next.plan, exercises: getExercises(db, 'template', next.plan.id) } : null,
+        weighIn: getWeighIn(db, day),
+        note: getNote(db, day),
+        units: getUnits(db),
+        ...getDayTargets(db, day),
+        net: getNetCarbs(db),
+        checkReady: isToday && checkIsReady(db, day),
+        hasMore: lastDayWithFood(db, day) !== null || hasWorkouts(db),
+      };
+    },
+    [day, weekStart],
   );
+  const { isNew, meals, entries, workouts, planned, weighIn, note, units, targets, trains, net } = data;
   const [isAsking, setAsking] = useState(false);
   const [isPicking, setPicking] = useState(false);
   /** The foods that are picked to copy, move or remove together. Null while nobody is picking. */
@@ -76,7 +87,7 @@ export default function Today() {
     setChosen(ids.length > 0 ? ids : null);
   }
   const totals = addTotals(entries, net);
-  const isFirst = !hasMore && entries.length === 0 && weighIn === null && note === null;
+  const isFirst = !data.hasMore && entries.length === 0 && weighIn === null && note === null;
 
   if (isNew) return <Redirect href="/setup" />;
 
@@ -90,8 +101,13 @@ export default function Today() {
       );
     }),
     // One that's still going on is in the bar at the bottom.
-    workout: workouts.map(
-      (workout) => workout.finishedAt !== null && <DoneWorkout key={workout.id} workout={workout} units={units} />,
+    workout: (
+      <>
+        {workouts.map(
+          (workout) => workout.finishedAt !== null && <DoneWorkout key={workout.id} workout={workout} units={units} />,
+        )}
+        {planned && <PlannedWorkout plan={planned} units={units} />}
+      </>
     ),
     weight: weighIn && (
       <Rows>
@@ -150,7 +166,7 @@ export default function Today() {
         )
       )}
 
-      {checkReady && (
+      {data.checkReady && (
         <Rows>
           <LinkRow label="Your four-week check is ready" onPress={() => openPage('/check-in')} />
         </Rows>

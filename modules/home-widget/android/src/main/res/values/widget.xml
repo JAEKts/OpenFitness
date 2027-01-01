@@ -1,6 +1,8 @@
 <resources>
   <string name="widget_name">Today</string>
   <string name="widget_about">The calories, protein, carbs and fat you have left today</string>
+  <string name="workout_widget_name">Next workout</string>
+  <string name="workout_widget_about">What to train next, and your week if you plan one</string>
   <string name="widget_add">Add food</string>
   <string name="widget_first">Open the app first</string>
   <dimen name="widget_corner">16dp</dimen>

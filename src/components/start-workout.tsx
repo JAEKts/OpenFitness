@@ -11,17 +11,20 @@ import { MenuRow } from '@/components/menu-row';
 import { SearchBox } from '@/components/search-box';
 import { Sheet } from '@/components/sheet';
 import { type Plan, TemplateSheet } from '@/components/template-sheet';
-import { Big, big, Button, Heading, Icon, IconButton, LinkRow, Txt } from '@/components/ui';
+import { Big, big, Button, Heading, Icon, IconButton, LinkRow, Rule, Txt } from '@/components/ui';
+import { WeekStrip } from '@/components/week-strip';
 import { getFolders, openFolder } from '@/db/folders';
 import { getUnits } from '@/db/profile';
 import { getExercises } from '@/db/sets';
 import { getTemplates } from '@/db/templates';
+import { getWeeksInARow, upNext } from '@/db/training-week';
 import { currentWorkout, hasWorkouts, lastOf, type StartFrom, startWorkout } from '@/db/workouts';
 import { dayInText, dayLabel, duration, today, workoutName } from '@/lib/dates';
-import { nextUp } from '@/lib/next-up';
 import { openPage } from '@/lib/open-page';
 import { firstFew, plain, shortName, unbrokenDate } from '@/lib/text';
+import { nextText } from '@/lib/training-week';
 import { useListQuery, useSave } from '@/state/database';
+import { useFirstWeekday } from '@/state/settings';
 import { between, gutter, useTheme } from '@/theme';
 
 const open = (id: string) => openPage({ pathname: '/workout/[id]', params: { id } });
@@ -36,28 +39,31 @@ export function StartWorkout() {
   const [folderId, setFolderId] = useState<string | null>(null);
   const [isAdding, setAdding] = useState(false);
   const [text, setText] = useState('');
-  const { running, templates, folders, next, last, units, isNew } = useListQuery(({ db }) => {
-    const list: Plan[] = getTemplates(db).map((template) => ({
-      ...template,
-      exercises: getExercises(db, 'template', template.id),
-    }));
-    const running = currentWorkout(db);
-    const next = running
-      ? null
-      : nextUp(
-          list.filter(({ exercises }) => exercises.length > 0),
-          today(),
-        );
-    return {
-      running,
-      templates: list,
-      folders: getFolders(db),
-      next,
-      last: next && lastOf(db, next.id, next.name),
-      units: getUnits(db),
-      isNew: list.length === 0 && !hasWorkouts(db),
-    };
-  }, []);
+  const weekStart = useFirstWeekday();
+  const { running, templates, folders, next, plannedFor, last, week, streak, units, isNew } = useListQuery(
+    ({ db }) => {
+      const list: Plan[] = getTemplates(db).map((template) => ({
+        ...template,
+        exercises: getExercises(db, 'template', template.id),
+      }));
+      const running = currentWorkout(db);
+      const { next: up, week } = upNext(db, today(), weekStart)(today());
+      const next = (!running && list.find(({ id }) => id === up?.plan.id)) || null;
+      return {
+        running,
+        templates: list,
+        folders: getFolders(db),
+        next,
+        plannedFor: up?.plannedFor ?? null,
+        last: next && lastOf(db, next.id, next.name),
+        week,
+        streak: week ? getWeeksInARow(db, today(), weekStart) : 0,
+        units: getUnits(db),
+        isNew: list.length === 0 && !hasWorkouts(db),
+      };
+    },
+    [weekStart],
+  );
 
   const start = (name: string, from?: StartFrom) => open(save(({ db }) => startWorkout(db, today(), name, from)));
   const startFrom = ({ id, name }: Plan) => {
@@ -65,6 +71,12 @@ export function StartWorkout() {
     start(name, { holder: 'template', id });
   };
   const took = last && duration(last.startedAt, last.finishedAt ?? last.startedAt);
+  const strip = week && (
+    <View>
+      <Rule />
+      <WeekStrip days={week} streak={streak} onPress={() => openPage('/training-week')} />
+    </View>
+  );
   const place = folders.findIndex(({ id }) => id === folderId);
   const words = templates.length > many ? plain(text).split(' ').filter(Boolean) : [];
   const found = templates.filter(({ name, exercises }) => {
@@ -76,7 +88,7 @@ export function StartWorkout() {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
       {running ? (
-        <Card style={styles.top}>
+        <Card style={!week && styles.top}>
           <View style={styles.line}>
             <Txt kind="small" quiet style={styles.grow}>
               Going on now
@@ -87,9 +99,10 @@ export function StartWorkout() {
             {running.name}
           </Big>
           <Button label="Continue workout" onPress={() => open(running.id)} />
+          {strip}
         </Card>
       ) : next ? (
-        <Card style={styles.top}>
+        <Card style={!week && styles.top}>
           <Tap
             accessibilityRole="button"
             accessibilityHint="Shows what’s in it"
@@ -97,7 +110,7 @@ export function StartWorkout() {
             style={[wide, styles.next]}>
             <View style={styles.words}>
               <Txt kind="small" quiet>
-                Next up
+                {nextText(plannedFor, today())}
               </Txt>
               <Big size={big.title}>{next.name}</Big>
               <Txt kind="small" quiet>
@@ -109,8 +122,14 @@ export function StartWorkout() {
             {/* It stands on the button. */}
             <Figure exerciseId={next.exercises[0]!.exerciseId} room={116} />
           </Tap>
-          <Button label={`Start ${next.name}`} onPress={() => startFrom(next)} />
+          {/* With a plan, it only stands out on its own day. */}
+          <Button
+            look={plannedFor === null || plannedFor === today() ? 'filled' : 'tonal'}
+            label={`Start ${next.name}`}
+            onPress={() => startFrom(next)}
+          />
           <Button look="tonal" label="Empty workout" onPress={() => start(workoutName(new Date()))} />
+          {strip}
         </Card>
       ) : (
         <Button
@@ -207,6 +226,13 @@ export function StartWorkout() {
               detail="Whole plans for a week, ready to use"
               onPress={() => openPage('/programs')}
             />
+            {templates.length > 0 && !week && (
+              <LinkRow
+                label="Training week"
+                detail="If you train on fixed days"
+                onPress={() => openPage('/training-week')}
+              />
+            )}
           </Rows>
         </>
       )}

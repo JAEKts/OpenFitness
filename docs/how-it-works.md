@@ -55,6 +55,8 @@ The goal for water starts at 3 liters for men and 2.2 for women. That's what peo
 
 - **Programs.** They're the app's own. Each one trains every big muscle at least twice a week, with several sets. [A comparison of 178 studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC10579494/) found that any lifting beats none, that heavier weights did best for strength, and that several sets did best for muscle. So the big lifts come first with fewer reps, and the smaller ones after them with more. They're in [`src/lib/programs.ts`](../src/lib/programs.ts).
 - **More weight.** With 6 to 8 reps to aim for, you keep a weight until you get to 8 in every set. Then the app suggests the next one: a smallest plate more on each side, or 5 lb or 2.5 kg for dumbbells and machines. Sets with different weights don't count, and nothing goes up by itself.
+- **Next up.** In a program that's the workout you haven't done yet, or else the one you did longest ago. Nothing has to be planned for that.
+- **A training week.** If you train on fixed days, you can put a workout on each of them, or whichever is next in a program. It only changes what the app suggests first. A workout you do on another day counts all the same, and when it takes the place of another one, the two change places. One you didn't get to comes up on the free days after it, for as long as that day is nearer than its next one. Every week starts fresh. The rules are in [`src/lib/training-week.ts`](../src/lib/training-week.ts).
 
 ## Reports, a goal weight and measurements
 

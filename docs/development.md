@@ -110,7 +110,7 @@ Keep `openfitness-key.pem` in your password manager, and never in this repositor
 | `src/state` | Connects screens to the database, and tracks which day and meal you're logging and the rest that's running |
 | `modules/rest-timer` | The phone's side of the rest timer, in Kotlin like the other modules. The phone keeps the countdown going while the app sleeps |
 | `modules/reminders` | Shows the reminders, also when the app isn't running |
-| `modules/home-widget` | The widget for the home screen |
+| `modules/home-widget` | The widgets for the home screen |
 | `modules/health-connect` | Shares with other health apps on the phone |
 | `modules/shared-text` | Takes in what other apps share, such as a workout from Strong or a link to a recipe |
 | `modules/app-window` | The app's picture in the list of recent apps, the color of the phone's own buttons below the app, and where a screen reader goes on when you come back to a page |

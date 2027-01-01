@@ -137,7 +137,7 @@ case $part in
     page /food-form
     # Never two in a row that have the tabs below them, or it stays on the tabs
     for address in /food /pick-foods '/workouts?view=history' /import-recipe '/workouts?view=exercises' /meals /workouts '/add-exercise?holder=template&id=none'; do page "$address" 25; done
-    for address in /rich '/foods?of=recipe' /repeats /programs /program /past-workout /key-lifts; do page "$address"; done
+    for address in /rich '/foods?of=recipe' /repeats /programs /program /training-week /past-workout /key-lifts; do page "$address"; done
     page "/exercise/$(id "select id from exercise where name = 'Squat (Barbell)'")"
     page "/workout/$(id 'select id from workout order by started_at desc limit 1')"
     ;;

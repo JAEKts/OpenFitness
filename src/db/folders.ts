@@ -33,7 +33,10 @@ export function renameFolder(db: Db, id: string, name: string) {
 export function removeFolder(db: Db, id: string, everything = false) {
   if (everything)
     db.runSync('UPDATE template SET deleted_at = ? WHERE folder_id = ? AND deleted_at IS NULL', now(), id);
-  else db.runSync('UPDATE template SET folder_id = NULL WHERE folder_id = ?', id);
+  else {
+    db.runSync('UPDATE template SET folder_id = NULL WHERE folder_id = ?', id);
+    db.runSync('UPDATE planned_day SET folder_id = NULL WHERE folder_id = ?', id); // they still take turns
+  }
   db.runSync('UPDATE folder SET deleted_at = ? WHERE id = ?', now(), id);
 }
 

@@ -5,7 +5,9 @@ import { Rows } from '@/components/card';
 import { ClockField } from '@/components/clock-field';
 import { Button, Header, Page, SwitchRow, Txt } from '@/components/ui';
 import { Weekdays } from '@/components/weekdays';
+import { SameAsWeek } from '@/components/same-as-week';
 import { getMeals } from '@/db/meals';
+import { plannedWeekdays } from '@/db/planned-days';
 import { changeSettings } from '@/db/settings';
 import { getTrainingPlan } from '@/db/training-plan';
 import { fromClock, toClock } from '@/lib/clock';
@@ -21,7 +23,13 @@ export default function Reminders() {
   const theme = useTheme();
   const save = useSave();
   const { reminders } = useSettings();
-  const { meals, plan } = useQuery(({ db }) => ({ meals: getMeals(db), plan: getTrainingPlan(db, today()) }), []);
+  const { meals, trainingDays } = useQuery(({ db }) => {
+    const planned = plannedWeekdays(db);
+    return {
+      meals: getMeals(db),
+      trainingDays: planned.length > 0 ? planned : (getTrainingPlan(db, today())?.weekdays ?? [1, 3, 5]),
+    };
+  }, []);
   const [allowed, setAllowed] = useState(true);
   const list = readReminders(reminders);
 
@@ -37,7 +45,7 @@ export default function Reminders() {
     save(({ db }) => changeSettings(db, { reminders: withReminder(reminders, about, next) }));
 
   async function start(about: Reminder['about']) {
-    change(about, newReminder(about, about === 'workout' ? (plan?.weekdays ?? [1, 3, 5]) : undefined));
+    change(about, newReminder(about, about === 'workout' ? trainingDays : undefined));
     setAllowed((await mayNotify()) || (await askToNotify()));
   }
 
@@ -98,6 +106,9 @@ function When({
       />
       {!reminder.about.startsWith('meal:') && (
         <Weekdays chosen={reminder.weekdays} onChange={(weekdays) => onChange({ ...reminder, weekdays })} />
+      )}
+      {reminder.about === 'workout' && (
+        <SameAsWeek chosen={reminder.weekdays} onUse={(weekdays) => onChange({ ...reminder, weekdays })} />
       )}
     </View>
   );

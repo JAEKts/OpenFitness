@@ -8,6 +8,18 @@ export type Version = { name: string; day: Day; changes: string[] };
  */
 export const versions: Version[] = [
   {
+    name: '0.12',
+    day: '2027-01-01',
+    changes: [
+      'A training week, if you train on fixed days: pick a workout for each, and it comes first on its day',
+      'A day can also have whichever is next, for programs with workouts that take turns',
+      'Do them in another order or skip one, and the rest of the week goes along',
+      'A workout reminder says which one it is, and extra calories can be on the same days',
+      'A second widget for your home screen, with your next workout',
+      'If your days aren’t fixed, leave the week empty: everything works as it did',
+    ],
+  },
+  {
     name: '0.11',
     day: '2027-01-01',
     changes: [

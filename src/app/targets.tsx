@@ -5,7 +5,7 @@ import { ActionBar } from '@/components/action-bar';
 import { Card } from '@/components/card';
 import { useLeaveGuard } from '@/components/leave-guard';
 import { NumberBox } from '@/components/number-box';
-import { planFits, TrainingDays } from '@/components/training-days';
+import { TrainingDays } from '@/components/training-days';
 import { big, Button, Choice, Header, Page, Txt } from '@/components/ui';
 import { getWeighIn, lastWeighIn } from '@/db/body';
 import { getNetCarbs, getWeightUnit } from '@/db/profile';
@@ -28,6 +28,7 @@ import {
 } from '@/lib/macros';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
+import { planFits } from '@/lib/training-days';
 import { convertWeight } from '@/lib/units';
 import { useQuery, useSave } from '@/state/database';
 import { say } from '@/state/toast';

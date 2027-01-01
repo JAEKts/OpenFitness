@@ -658,4 +658,18 @@ CREATE INDEX measurement_kind_date ON measurement(kind, log_date);
 CREATE TRIGGER measurement_touch AFTER UPDATE ON measurement WHEN NEW.updated_at = OLD.updated_at
 BEGIN UPDATE measurement SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = NEW.id; END;
 `,
+  /* 14: which workout goes on which day of the week, for who wants that */ `
+-- A template, or a folder whose templates take turns. Without either, the ones outside of folders take turns.
+CREATE TABLE planned_day (
+  weekday     INTEGER PRIMARY KEY CHECK (weekday BETWEEN 0 AND 6), -- 0 for Sunday
+  template_id TEXT REFERENCES template(id),
+  folder_id   TEXT REFERENCES folder(id),
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  deleted_at  TEXT,
+  CHECK (template_id IS NULL OR folder_id IS NULL)
+) STRICT;
+CREATE TRIGGER planned_day_touch AFTER UPDATE ON planned_day WHEN NEW.updated_at = OLD.updated_at
+BEGIN UPDATE planned_day SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE weekday = NEW.weekday; END;
+`,
 ];

@@ -68,7 +68,8 @@
 ## Workouts
 
 - Over 950 exercises, with a moving drawing for 207 of them and a video search for every one
-- Templates, supersets and programs, with the workout that's next one tap away
+- Templates, supersets and programs, with the workout that's next one tap away, also from your home screen
+- A training week, if you train on fixed days
 - A hint when it's time for more weight
 - Last time's numbers beside every set, and the plates for each side
 - Warm-ups worked out for you, notes, and effort as reps left or RPE

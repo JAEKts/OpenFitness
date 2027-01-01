@@ -1,17 +1,24 @@
+import { homeWidget } from '../../../modules/home-widget';
 import { Card, Rows } from '@/components/card';
 import { RestTime } from '@/components/rest-time';
 import { Section } from '@/components/section';
 import { Choice, Header, LinkRow, Page, SwitchRow, Txt } from '@/components/ui';
+import { plannedWeekdays } from '@/db/planned-days';
 import { getUnits, getUsualRest, setUsualRest } from '@/db/profile';
 import { changeSettings } from '@/db/settings';
 import { openPage } from '@/lib/open-page';
 import { platesOf } from '@/lib/settings';
+import { weekdaysText } from '@/lib/weekdays';
 import { useQuery, useSave } from '@/state/database';
-import { useSettings } from '@/state/settings';
+import { useFirstWeekday, useSettings } from '@/state/settings';
 
 export default function WorkoutSettings() {
   const save = useSave();
-  const { rest, unit } = useQuery(({ db }) => ({ rest: getUsualRest(db), unit: getUnits(db).weight }), []);
+  const weekStart = useFirstWeekday();
+  const { rest, unit, planned } = useQuery(
+    ({ db }) => ({ rest: getUsualRest(db), unit: getUnits(db).weight, planned: plannedWeekdays(db) }),
+    [],
+  );
   const settings = useSettings();
   const { restBuzz, restSound, screenOn, lastTime, effort, platesShown, recordNotice } = settings;
 
@@ -101,6 +108,20 @@ export default function WorkoutSettings() {
             checked={screenOn}
             onChange={(on) => save(({ db }) => changeSettings(db, { screenOn: on }))}
           />
+          <LinkRow
+            label="Training week"
+            detail={
+              planned.length === 0 ? 'Off. Puts your workouts on days of the week' : weekdaysText(planned, weekStart)
+            }
+            onPress={() => openPage('/training-week')}
+          />
+          {homeWidget?.canPin() && (
+            <LinkRow
+              label="Put it on your home screen"
+              detail="A widget with your next workout"
+              onPress={() => homeWidget?.pin('workout')}
+            />
+          )}
         </Rows>
       </Section>
     </Page>

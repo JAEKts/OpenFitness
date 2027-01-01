@@ -2,15 +2,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { Rows } from '@/components/card';
 import { NumberBox } from '@/components/number-box';
+import { SameAsWeek } from '@/components/same-as-week';
 import { FieldRow, SwitchRow, Txt } from '@/components/ui';
 import { Weekdays } from '@/components/weekdays';
 import type { Targets } from '@/db/targets';
 import { showNumber } from '@/lib/numbers';
+import { unbroken } from '@/lib/text';
 import { isTooMuch, targetsFor, type TrainingPlan } from '@/lib/training-days';
-
-/** Whether a plan can be saved: at least one training day and one rest day, and enough left to eat. */
-export const planFits = (plan: TrainingPlan, kcal: number): boolean =>
-  plan.weekdays.length > 0 && plan.weekdays.length < 7 && !isTooMuch(kcal, plan);
 
 type Props = {
   /** The same target every day, which the plan spreads differently over the week. */
@@ -26,7 +24,8 @@ type Props = {
 export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChange }: Props) {
   const { weekdays, extra } = plan;
   const [training, rest] = [true, false].map((trains) => targetsFor(targets, plan, trains));
-  const describe = (day: Targets) => `${showNumber(day.kcal)} kcal, ${showNumber(day.carbs)} g ${carbsName}`;
+  const describe = (day: Targets) =>
+    `${unbroken(`${showNumber(day.kcal)} kcal`)}, ${unbroken(`${showNumber(day.carbs)} g ${carbsName}`)}`;
 
   return (
     <Rows ruled={false}>
@@ -39,6 +38,7 @@ export function TrainingDays({ targets, carbsName, isOn, onSwitch, plan, onChang
       {isOn && (
         <View style={styles.plan}>
           <Weekdays chosen={weekdays} onChange={(next) => onChange({ ...plan, weekdays: next })} />
+          <SameAsWeek chosen={weekdays} onUse={(next) => onChange({ ...plan, weekdays: next })} />
           <FieldRow label="Extra on training days" unit="kcal">
             <NumberBox
               kind="whole"

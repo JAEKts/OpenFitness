@@ -28,7 +28,7 @@ test('turning reminders on and off, and changing one', () => {
 
 test('there’s nothing to remind you of once it’s logged', () => {
   const doneOn = (about: 'weight' | 'workout' | 'meal:lunch') =>
-    remindersForPhone(db, [newReminder(about)], day)[0]!.doneOn;
+    remindersForPhone(db, [newReminder(about)], day, 1)[0]!.doneOn;
   assert.deepEqual([doneOn('weight'), doneOn('workout'), doneOn('meal:lunch')], [null, null, null]);
 
   saveWeighIn(db, day, 90, 'kg');
@@ -39,16 +39,16 @@ test('there’s nothing to remind you of once it’s logged', () => {
 });
 
 test('the phone gets a list it can use by itself', () => {
-  const [one] = remindersForPhone(db, [{ about: 'workout', at: 1020, weekdays: [1, 3, 5] }], day);
+  const [one] = remindersForPhone(db, [{ about: 'workout', at: 1020, weekdays: [1, 3, 5] }], day, 1);
   assert.deepEqual([one!.at, one!.weekdays, one!.page], [1020, 0b101010, 'workouts']);
-  const [lunch] = remindersForPhone(db, [newReminder('meal:lunch')], day);
+  const [lunch] = remindersForPhone(db, [newReminder('meal:lunch')], day, 1);
   assert.deepEqual([lunch!.title, lunch!.page], ['What did you have for lunch?', 'add-food?meal=lunch']);
 });
 
 test('a meal of your own keeps its name, and one that’s gone has no reminder', () => {
   const id = addMeal(db, 'Second Breakfast');
   const own = [newReminder(`meal:${id}`)];
-  assert.equal(remindersForPhone(db, own, day)[0]!.title, 'What did you have for Second Breakfast?');
+  assert.equal(remindersForPhone(db, own, day, 1)[0]!.title, 'What did you have for Second Breakfast?');
   removeMeal(db, id);
-  assert.deepEqual(remindersForPhone(db, own, day), []);
+  assert.deepEqual(remindersForPhone(db, own, day, 1), []);
 });

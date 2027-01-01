@@ -1,0 +1,100 @@
+# Workouts on days of the week, for who wants that. First a program whose workouts take turns goes on two days, with a
+# reminder. Then the day's workout from Today, and everything as it was once the week is clear.
+appId: io.github.jaekts.openfitness
+---
+- runFlow: steps/month-of-data.yaml
+- tapOn: Workouts(, tab.*)?
+- scrollUntilVisible:
+    element: Programs, .*
+    centerElement: true
+- assertNotVisible: Training week, .* # there's nothing to put on a day yet
+- tapOn: Programs, .*
+- tapOn: Full body, .*
+- tapOn: Add to my templates
+- assertNotVisible: Planned for .*
+- scrollUntilVisible:
+    element: Training week, .*
+    centerElement: true
+- takeScreenshot: 201-without-a-week
+- tapOn: Training week, .*
+- evalScript: "${var names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']; var now = new Date().getDay(); output.day = names[now]; output.after = names[(now + 1) % 7]}"
+- scrollUntilVisible:
+    element: ${output.day}, nothing planned
+- tapOn: ${output.day}, nothing planned
+- tapOn: Whichever is next, .*
+- scrollUntilVisible:
+    element: ${output.after}, nothing planned
+- tapOn: ${output.after}, nothing planned
+- tapOn: Full body B
+- assertVisible: ${output.after}, Full body B
+- scrollUntilVisible:
+    element: Remind me, Off
+    centerElement: true
+- takeScreenshot: 202-a-week
+
+# A reminder starts on the same days
+- tapOn: Remind me, Off
+- tapOn: Workout
+- tapOn:
+    text: Allow
+    optional: true
+- assertVisible: The days of your training week.*
+- takeScreenshot: 203-reminder
+- tapOn: Back
+- assertNotVisible: Remind me, Off
+- tapOn: Back
+
+# The made-up month has a workout on today, which counts as what was planned for it. Without that one, it's still to do.
+- scrollUntilVisible:
+    element: Planned for tomorrow
+    direction: UP
+- assertVisible: Your week, .*today done.*
+- takeScreenshot: 204-trained-already
+- tapOn: Today(, tab.*)?
+- scrollUntilVisible:
+    element: .* day, .*lifted.*
+    centerElement: true
+- tapOn: .* day, .*lifted.*
+- tapOn: Workout options
+- tapOn: Delete workout
+- tapOn: Delete workout
+- scrollUntilVisible:
+    element: Full body A.*Planned
+    centerElement: true
+- takeScreenshot: 205-on-today
+- tapOn: Full body A.*Planned
+- tapOn: Start workout
+- extendedWaitUntil:
+    visible: Finish
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    text: Set 1 weight in lb
+    index: 0
+- inputText: '95'
+- runFlow: steps/next-box.yaml
+- inputText: '5'
+- runFlow: steps/close-keyboard.yaml
+- tapOn:
+    text: Set 1 done
+    index: 0
+- tapOn: Skip the rest
+- tapOn: Finish
+- tapOn: Finish workout
+- tapOn: Keep it as it was
+- assertNotVisible: .*Planned
+- tapOn: Workouts(, tab.*)?
+- assertVisible: Planned for tomorrow
+- assertVisible: Your week, .*today done.*
+- takeScreenshot: 206-done
+
+# Without a week it's as before
+- tapOn: Your week, .*
+- scrollUntilVisible:
+    element: Clear the week
+- tapOn: Clear the week
+- assertNotVisible: Clear the week
+- tapOn: Back
+- assertVisible: Next up
+- assertNotVisible: Your week, .*
+- takeScreenshot: 207-clear-again

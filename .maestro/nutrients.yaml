@@ -48,11 +48,9 @@ appId: io.github.jaekts.openfitness
 - scrollUntilVisible:
     element: What else is in it
     direction: UP
+# Not in the middle: the top of this page stays where it is, and one swipe is more than what's left of it
 - scrollUntilVisible:
     element: Vitamin C, .* milligrams, .*% of a day
-    centerElement: true
-    speed: 20 # the top of the page stays, so a quick swipe goes past it
-    timeout: 60000
 - takeScreenshot: 105-what-else
 - tapOn: Add to (breakfast|lunch|dinner|snacks)
 

@@ -67,7 +67,7 @@
 
 ## Workouts
 
-- Over 950 exercises, with a moving drawing for 203 of them and a video search for every one
+- Over 950 exercises, with a moving drawing for 207 of them and a video search for every one
 - Templates, supersets and programs, with the workout that's next one tap away
 - A hint when it's time for more weight
 - Last time's numbers beside every set, and the plates for each side

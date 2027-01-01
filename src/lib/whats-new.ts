@@ -13,6 +13,7 @@ export const versions: Version[] = [
     changes: [
       'One look for the whole app: what belongs together is in a block, and color only means protein, carbs, fat or done',
       'The exercise drawings are filled in, and the muscle map is the same figure',
+      'Drawings for four more exercises: barbell curl, front raise, triceps extension and the plate-loaded shoulder press',
       'The plates on Today go up as you log',
       'A medal for every record',
       'Pages with nothing on them yet have a picture, and say how to start',

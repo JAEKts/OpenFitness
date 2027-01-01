@@ -1,12 +1,13 @@
 """
 Fills in the line drawings of the exercises, after scripts/drawings.py made them:
 
-    python3 scripts/fill-drawings.py
+    python3 scripts/fill-drawings.py [name ...]
 
-A drawing has only lines. This finds the areas between them, also where an outline has a gap, and
-data/drawings-parts.json says by a point in it what an area is: cloth, a weight, steel, a pad or the background.
-Everything else is the body. Some outlines are too open for that, so there are shapes for those too. What doesn't move
-between the positions of an exercise gets the same color in all of them, so a mark in one counts for the others.
+With names, only those are filled in again. A drawing has only lines. This finds the areas between them, also where an
+outline has a gap, and data/drawings-parts.json says by a point in it what an area is: cloth, a weight, steel, a pad or
+the background. Everything else is the body. Some outlines are too open for that, so there are shapes for those too.
+What doesn't move between the positions of an exercise gets the same color in all of them, so a mark in one counts for
+the others.
 What comes out goes into data/drawings.json, next to the lines: a path for every color, and one for the dark side of it
 all. Two go on top of the lines: the lines with nothing beside them, such as a cable, which need another color on a dark
 background, and bars that were drawn as one thick line, by where they start and end.
@@ -17,6 +18,7 @@ rsvg-convert.
 import io
 import json
 import subprocess
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -261,9 +263,10 @@ if __name__ == '__main__':
     file = data / 'drawings.json'
     everything = json.loads(file.read_text())
     parts = json.loads((data / 'drawings-parts.json').read_text())['parts']
-    jobs = [(drawing['paths'], parts.get(drawing['name'], {})) for drawing in everything['drawings']]
+    todo = [drawing for drawing in everything['drawings'] if len(sys.argv) == 1 or drawing['name'] in sys.argv[1:]]
+    jobs = [(drawing['paths'], parts.get(drawing['name'], {})) for drawing in todo]
     with ProcessPoolExecutor() as pool:
-        for drawing, fills in zip(everything['drawings'], pool.map(filled, jobs, chunksize=2)):
+        for drawing, fills in zip(todo, pool.map(filled, jobs, chunksize=2)):
             drawing['fills'] = fills
     lines = ',\n'.join(json.dumps(one, ensure_ascii=False, separators=(',', ':')) for one in everything['drawings'])
     file.write_text(f'{{"about":{json.dumps(everything["about"])},"drawings":[\n{lines}\n]}}\n')

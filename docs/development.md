@@ -134,7 +134,7 @@ A better name for an exercise goes in `scripts/exercise-names.ts`, and a missing
 
 ## The exercise drawings
 
-`data/drawings.json` has up to three drawings for each of 203 exercises, which take turns in the app. They come from [workout-guide](https://github.com/bryllim/workout-guide). [`data/drawings-used.json`](../data/drawings-used.json) says which of its drawings goes with which exercise, and [`scripts/drawings.py`](../scripts/drawings.py) makes their lines equally thick and puts the person in the same spot in all three. To add or change one, edit the first file and run the second, which says at the top what it needs.
+`data/drawings.json` has up to three drawings for each of 207 exercises, which take turns in the app. They come from [workout-guide](https://github.com/bryllim/workout-guide), and a few that it doesn’t have straight from [Everkinetic](https://github.com/everkinetic/data). [`data/drawings-used.json`](../data/drawings-used.json) says which of their drawings goes with which exercise, and [`scripts/drawings.py`](../scripts/drawings.py) makes the lines equally thick and puts the person in the same spot in all of them. To add or change one, edit the first file and run the second, which says at the top what it needs.
 
 Then [`scripts/fill-drawings.py`](../scripts/fill-drawings.py) colors them in. It finds the areas between the lines, and [`data/drawings-parts.json`](../data/drawings-parts.json) says by a point in it which ones are cloth, a weight, steel, a pad or the background. All the rest is the body. What doesn't move between the positions gets the same color in all of them, so a mark in one counts for the others. `python3 docs/pictures/exercises.py` then draws the moving row in the README again.
 

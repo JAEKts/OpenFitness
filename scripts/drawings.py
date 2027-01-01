@@ -1,23 +1,26 @@
 """
-Turns the drawings of Workout Guide into the ones the app shows, for `npm run foods`:
+Turns the drawings of Workout Guide, and some of Everkinetic's own, into the ones the app shows, for `npm run foods`:
 
-    python3 scripts/drawings.py path/to/workout-guide
+    python3 scripts/drawings.py path/to/workout-guide path/to/everkinetic-data [name ...]
 
-They're by Everkinetic and Bryl Lim, under CC BY-SA 4.0, and so is what comes out: data/drawings.json. What this
-changes: in many drawings every line is two thin ones, so those become one again. All lines get the same width,
-the drawings of an exercise get the same size and place, and the result is a small path instead of a big one.
+With names, only those are made again. They're by Everkinetic and Bryl Lim, under CC BY-SA 4.0, and so is what comes
+out: data/drawings.json. What this changes: in many drawings of Workout Guide every line is two thin ones, so those
+become one again. All lines get the same width, the drawings of an exercise get the same size and place, and the result
+is a small path instead of a big one. In a few, data/drawings-used.json closes an outline or leaves out small lines.
 Afterwards, scripts/fill-drawings.py colors them in.
-Needs numpy, scipy, scikit-image, pillow and potracer.
+Needs numpy, scipy, scikit-image, pillow and potracer, and rsvg-convert.
 """
 
+import io
 import json
+import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import potrace
-from PIL import Image
+from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage as nd
 from skimage.morphology import skeletonize
 
@@ -156,11 +159,39 @@ def clean(v: np.ndarray) -> np.ndarray:
             one = v > 0.3
             one = one | (distance(~skeletonize(one)) <= 1.2 * SCALE)
         mask = smooth(one, 0.6)
-    out = even(mask, LINE)
-    lab, n = nd.label(out, np.ones((3, 3)))
-    big = np.bincount(lab.ravel(), minlength=n + 1) >= 30 * SCALE * SCALE  # specks
+    return without_specks(even(mask, LINE))
+
+
+def without_specks(mask: np.ndarray) -> np.ndarray:
+    lab, n = nd.label(mask, np.ones((3, 3)))
+    big = np.bincount(lab.ravel(), minlength=n + 1) >= 30 * SCALE * SCALE
     big[0] = False
     return big[lab]
+
+
+def originals(files: list[Path], without: dict[str, list[list[float]]]) -> list[np.ndarray]:
+    """
+    Everkinetic's own drawings of an exercise, which are black on white and have single lines. All are made smaller
+    by as much, and `without` are the corners around small lines that would run together at this size.
+    """
+    n = SIZE * SCALE
+    inks = []
+    for file in files:
+        if file.suffix == '.svg':
+            png = subprocess.run(['rsvg-convert', '-b', 'white', '-h', str(2 * n), file], capture_output=True, check=True)
+            inks.append(Image.open(io.BytesIO(png.stdout)))
+        else:
+            inks.append(Image.open(file))
+    by = n / max(side for ink in inks for side in ink.size)
+    masks = []
+    for i, ink in zip('123', inks):
+        sheet = Image.new('L', (n, n))
+        ink = ImageOps.invert(ink.convert('L')).resize([round(side * by) for side in ink.size], Image.LANCZOS)
+        sheet.paste(ink, ((n - ink.width) // 2, (n - ink.height) // 2))
+        for corners in without.get(i, []):
+            ImageDraw.Draw(sheet).polygon([side * n for side in corners], fill=0)
+        masks.append(shaved(without_specks(even(np.asarray(sheet) > 127, LINE)), 3.5)[0])
+    return masks
 
 
 def like_first(mask: np.ndarray, first: np.ndarray) -> np.ndarray:
@@ -202,6 +233,15 @@ def inside(part: list[float], n: int) -> tuple[slice, slice]:
     """A part of the original, given as its left, top, right and bottom, in a drawing with room around it."""
     x0, y0, x1, y1 = (round((side + ROOM) / (1 + 2 * ROOM) * n) for side in part)
     return slice(y0, y1), slice(x0, x1)
+
+
+def added(lines: list[list[float]], n: int) -> np.ndarray:
+    """Lines that a drawing misses, such as the end of a bar at its edge: from where to where, like a part of it."""
+    image = Image.new('L', (n, n))
+    for line in lines:
+        at = [(side + ROOM) / (1 + 2 * ROOM) * n for side in line]
+        ImageDraw.Draw(image).line(at, fill=255, width=round(LINE * SCALE))
+    return np.asarray(image) > 0
 
 
 def settle(mask: np.ndarray, onto: np.ndarray, part: list[float]) -> np.ndarray:
@@ -248,22 +288,33 @@ def box_of(masks: list[np.ndarray]) -> tuple[float, float, float]:
     return (x.min() + x.max() - size) / 2, (y.min() + y.max() - size) / 2, size
 
 
-def draw(job: tuple[str, dict]) -> dict:
-    root, use = job
-    name = use['name']
-    given = json.loads((Path(root) / 'manifest.json').read_text())
+def given(root: Path, name: str) -> list[np.ndarray]:
+    """The drawings of an exercise in Workout Guide."""
+    manifest = json.loads((root / 'manifest.json').read_text())
     # Everkinetic's own drawings have a margin that the other two of the same exercise don't.
-    margin = any(one['slug'] == name and 'source' in one['attribution'] for one in given)
-    files = [Path(root) / 'assets' / name / f'frame-{i}.png' for i in (1, 2, 3)]
+    margin = any(one['slug'] == name and 'source' in one['attribution'] for one in manifest)
+    files = [root / 'assets' / name / f'frame-{i}.png' for i in (1, 2, 3)]
     first, *later = [finished(clean(load(file))) for file in files]
     if margin:
         later = [moved(mask, 464 / 512, 0, 0) for mask in later]
     else:
         later = [like_first(mask, first) for mask in later]
-    masks = {i: np.pad(mask, round(ROOM * SIZE * SCALE)) for i, mask in zip('123', [first, *later])}
+    return [first, *later]
+
+
+def draw(job: tuple[str, str, dict]) -> dict:
+    guide, everkinetic, use = job
+    name = use['name']
+    if 'files' in use:
+        found = originals([Path(everkinetic) / file for file in use['files']], use.get('without', {}))
+    else:
+        found = given(Path(guide), name)
+    masks = {i: np.pad(mask, round(ROOM * SIZE * SCALE)) for i, mask in zip('123', found)}
+    for i, lines in use.get('lines', {}).items():
+        masks[i] |= added(lines, masks[i].shape[0])
     for i, scale in use.get('scale', {}).items():
         masks[i] = moved(masks[i], scale, 0, 0)
-    order = use.get('order', '123')
+    order = use.get('order', '123'[: len(found)])
     if 'still' in use:
         main = masks[use.get('to', order[0])]
         masks = {i: masks[i] if masks[i] is main else settle(masks[i], main, use['still']) for i in order}
@@ -286,17 +337,21 @@ def whole(drawings: list[dict]) -> str:
         '(https://github.com/bryllim/workout-guide), licensed under CC BY-SA 4.0 '
         '(https://creativecommons.org/licenses/by-sa/4.0/). Changed for OpenFitness by scripts/drawings.py: every '
         'line is a single one of the same width, and the drawings are lined up, cropped and traced as smaller paths. '
-        'Then scripts/fill-drawings.py colored them in. This file has the same license.'
+        'In a few, an outline was closed or small lines were left out. Then scripts/fill-drawings.py colored them in. '
+        'This file has the same license.'
     )
     lines = ',\n'.join(json.dumps(one, ensure_ascii=False, separators=(',', ':')) for one in drawings)
     return f'{{"about":{json.dumps(about)},"drawings":[\n{lines}\n]}}\n'
 
 
 if __name__ == '__main__':
+    guide, everkinetic, *names = sys.argv[1:]
     data = Path(__file__).resolve().parent.parent / 'data'
-    source = str(Path(sys.argv[1]) / 'packages/workout-guide')
-    uses = json.loads((data / 'drawings-used.json').read_text())
+    uses = {use.get('as', use['name']): use for use in json.loads((data / 'drawings-used.json').read_text())}
+    drawings = {one['name']: one for one in json.loads((data / 'drawings.json').read_text())['drawings']} if names else {}
+    jobs = [(str(Path(guide) / 'packages/workout-guide'), everkinetic, uses[name]) for name in names or uses]
     with ProcessPoolExecutor() as pool:
-        drawings = list(pool.map(draw, [(source, use) for use in uses]))
-    (data / 'drawings.json').write_text(whole(drawings))
-    print(f'{len(drawings)} drawings for {sum(len(one["for"]) for one in drawings)} exercises.')
+        for one in pool.map(draw, jobs):
+            drawings[one['name']] = one
+    (data / 'drawings.json').write_text(whole([drawings[name] for name in uses]))
+    print(f'{len(jobs)} drawings made, {len(uses)} for {sum(len(use["for"]) for use in uses.values())} exercises in all.')

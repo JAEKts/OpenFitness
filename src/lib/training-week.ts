@@ -1,17 +1,12 @@
 import { addDays, type Day, dayNumber, nearDay } from './dates.ts';
-import { turnOf } from './next-up.ts';
+import { type DoneWorkout, type Plan, templateOf, turnOf } from './next-up.ts';
 import { startOf } from './scale.ts';
 import { capital } from './text.ts';
 
-/**
- * What goes on a day of the week: one workout, or whichever is next in a folder. With neither, that's whichever is next
- * of the ones outside of folders.
- */
-export type PlannedDay = { weekday: number; templateId: string | null; folderId: string | null };
-
-type Plan = { id: string; name: string; folderId: string | null; lastDay: Day | null };
-/** A finished workout. Ones from another app only have a name. */
-export type DoneWorkout = { day: Day; templateId: string | null; name: string };
+/** One of someone's templates, or all of the ones in a folder in turn, such as the A and B of a program. */
+export type Planned = { templateId: string; folderId: null } | { templateId: null; folderId: string };
+/** What goes on a day of the week, with 0 for Sunday. */
+export type PlannedDay = { weekday: number } & Planned;
 
 /** A day of this week: whether you trained, or else whether something is still planned for it. */
 export type WeekDay = { day: Day; isDone: boolean; isPlanned: boolean };
@@ -21,11 +16,6 @@ export type Week<T> = {
   /** What to do first, and the day it's for. That day can be over, when it didn't work out. */
   next: { plan: T; day: Day } | null;
 };
-
-/** The template a workout was done with, or one with its name. */
-const templateOf = <T extends Plan>(workout: DoneWorkout, templates: T[]) =>
-  templates.find(({ id }) => id === workout.templateId) ??
-  templates.find(({ name }) => name.toLowerCase() === workout.name.toLowerCase());
 
 /** The templates that a day is about. */
 export const plansFor = <T extends Plan>({ templateId, folderId }: PlannedDay, templates: T[]): T[] =>
@@ -96,7 +86,7 @@ export function weekOf<T extends Plan>(
       const isDone = workouts.some((workout) => workout.day === day);
       return { day, isDone, isPlanned: !isDone && isComing.some((other) => other.day === day) };
     }),
-    next: slot ? { plan: turnOf(plansFor(slot.one, templates), today)!, day: slot.day } : null,
+    next: slot ? { plan: turnOf(plansFor(slot.one, templates), done, today)!, day: slot.day } : null,
   };
 }
 

@@ -672,4 +672,8 @@ CREATE TABLE planned_day (
 CREATE TRIGGER planned_day_touch AFTER UPDATE ON planned_day WHEN NEW.updated_at = OLD.updated_at
 BEGIN UPDATE planned_day SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE weekday = NEW.weekday; END;
 `,
+  /* 15: only the templates in a folder take turns. The other ones belong to nothing, and an old one came up first */ `
+UPDATE planned_day SET deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE template_id IS NULL AND folder_id IS NULL AND deleted_at IS NULL;
+`,
 ];

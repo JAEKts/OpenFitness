@@ -11,13 +11,14 @@ export const versions: Version[] = [
     name: '0.12',
     day: '2027-01-01',
     changes: [
-      'A training week, if you train on fixed days: pick a workout for each, and it comes first on its day',
-      'A day can also have whichever is next, for programs with workouts that take turns',
+      'A training week, if you train on fixed days: pick one of your templates for each, and it comes first on its day',
+      'The workouts of a program can take turns, such as A and B. Your other templates only come up when you pick them',
       'Do them in another order or skip one, and the rest of the week goes along',
       'A workout reminder says which one it is, and extra calories can be on the same days',
       'A second widget for your home screen, with your next workout',
       'If your days aren’t fixed, leave the week empty: everything works as it did',
       'Fixed: a template you rename keeps its history, also when that came from Strong or Hevy',
+      'Fixed: a workout you don’t do any more stops coming up as the next one',
     ],
   },
   {

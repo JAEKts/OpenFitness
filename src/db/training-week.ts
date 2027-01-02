@@ -1,15 +1,8 @@
 import { addDays, type Day } from '../lib/dates.ts';
-import { nextUp } from '../lib/next-up.ts';
+import { type DoneWorkout, lately, nextUp } from '../lib/next-up.ts';
 import { readReminders, withReminder } from '../lib/reminders.ts';
 import { planFits } from '../lib/training-days.ts';
-import {
-  type DoneWorkout,
-  type PlannedDay,
-  type Week,
-  type WeekDay,
-  weekOf,
-  weeksInARow,
-} from '../lib/training-week.ts';
+import { type Planned, type PlannedDay, type Week, type WeekDay, weekOf, weeksInARow } from '../lib/training-week.ts';
 import { getPlannedDays, plannedWeekdays } from './planned-days.ts';
 import { changeSettings, getSettings } from './settings.ts';
 import { getTargets } from './targets.ts';
@@ -42,10 +35,10 @@ function change(db: Db, today: Day, run: () => void) {
 }
 
 /** Puts something on a day of the week, or with null takes it off again. */
-export const planDay = (db: Db, today: Day, weekday: number, what: Omit<PlannedDay, 'weekday'> | null) =>
+export const planDay = (db: Db, today: Day, weekday: number, what: Planned | null) =>
   change(db, today, () => put(db, weekday, what));
 
-function put(db: Db, weekday: number, what: Omit<PlannedDay, 'weekday'> | null) {
+function put(db: Db, weekday: number, what: Planned | null) {
   if (what === null) {
     db.runSync('UPDATE planned_day SET deleted_at = ? WHERE weekday = ? AND deleted_at IS NULL', now(), weekday);
     return;
@@ -56,7 +49,7 @@ function put(db: Db, weekday: number, what: Omit<PlannedDay, 'weekday'> | null) 
        SET template_id = excluded.template_id, folder_id = excluded.folder_id, deleted_at = NULL`,
     weekday,
     what.templateId,
-    what.templateId === null ? what.folderId : null,
+    what.folderId,
   );
 }
 
@@ -68,7 +61,7 @@ export const clearWeek = (db: Db) =>
 export const planWeek = (db: Db, week: PlannedDay[]) => week.forEach((one) => put(db, one.weekday, one));
 
 /** The templates with something in them, which are the ones that can be done. */
-function fullTemplates(db: Db): Template[] {
+export function fullTemplates(db: Db): Template[] {
   const full = new Set(
     db
       .getAllSync<{ id: string }>('SELECT DISTINCT template_id AS id FROM template_exercise WHERE deleted_at IS NULL')
@@ -76,6 +69,14 @@ function fullTemplates(db: Db): Template[] {
   );
   return getTemplates(db).filter(({ id }) => full.has(id));
 }
+
+/** The workouts of the last four weeks, the first one first. */
+const recentWorkouts = (db: Db, today: Day): DoneWorkout[] =>
+  db.getAllSync<DoneWorkout>(
+    `SELECT log_date AS day, template_id AS templateId, name FROM workout
+     WHERE finished_at IS NOT NULL AND deleted_at IS NULL AND log_date > ? ORDER BY log_date, started_at`,
+    addDays(today, -lately),
+  );
 
 /**
  * The week around any day from today on, as if nothing else gets done until then. Null when nothing is planned, so
@@ -85,11 +86,7 @@ export function trainingWeek(db: Db, today: Day, weekStart: number): ((day: Day)
   const planned = getPlannedDays(db);
   if (planned.length === 0) return null;
   const templates = fullTemplates(db);
-  const done = db.getAllSync<DoneWorkout>(
-    `SELECT log_date AS day, template_id AS templateId, name FROM workout
-     WHERE finished_at IS NOT NULL AND deleted_at IS NULL AND log_date > ? ORDER BY log_date, started_at`,
-    addDays(today, -7),
-  );
+  const done = recentWorkouts(db, today);
   const weekFor = (day: Day) => weekOf(planned, templates, done, day, weekStart);
   return weekFor(today).next ? weekFor : null;
 }
@@ -110,8 +107,9 @@ export function upNext(db: Db, today: Day, weekStart: number): (day: Day) => UpN
     };
   }
   const templates = fullTemplates(db);
+  const done = recentWorkouts(db, today);
   return (day) => {
-    const plan = nextUp(templates, day);
+    const plan = nextUp(templates, done, day);
     return { next: plan && { plan, plannedFor: null }, week: null };
   };
 }

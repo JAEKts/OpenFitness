@@ -8,6 +8,8 @@ import { remindersForPhone } from '../src/db/reminders.ts';
 import { addExercise } from '../src/db/sets.ts';
 import { changeSettings, getSettings } from '../src/db/settings.ts';
 import { setTargets } from '../src/db/targets.ts';
+import { migrations } from '../src/db/schema.ts';
+import { setUp } from '../src/db/setup.ts';
 import { createTemplate, getTemplates, removeTemplate } from '../src/db/templates.ts';
 import { getTrainingPlan, setTrainingPlan, usualTrainingDays } from '../src/db/training-plan.ts';
 import { clearWeek, getWeeksInARow, planDay, planWeek, trainingWeek } from '../src/db/training-week.ts';
@@ -16,26 +18,25 @@ import { finishWorkout, startWorkout } from '../src/db/workouts.ts';
 import { addDays, type Day } from '../src/lib/dates.ts';
 import { programs } from '../src/lib/programs.ts';
 import { readReminders, withReminder } from '../src/lib/reminders.ts';
-import { type DoneWorkout, type PlannedDay, weekOf, weeksInARow } from '../src/lib/training-week.ts';
-import { freshPhone } from './helpers.ts';
+import type { DoneWorkout, Plan } from '../src/lib/next-up.ts';
+import { type PlannedDay, weekOf, weeksInARow } from '../src/lib/training-week.ts';
+import { emptyDatabase, freshPhone } from './helpers.ts';
 
 const monday = '2026-03-02';
 const [mon, tue, wed, thu, fri, sat, sun] = [0, 1, 2, 3, 4, 5, 6].map((days) => addDays(monday, days)) as Day[] &
   [Day, Day, Day, Day, Day, Day, Day];
 const nextMon = addDays(monday, 7);
 
-type Plan = { id: string; name: string; folderId: string | null; lastDay: Day | null };
 const plan = (name: string, lastDay: Day | null = null, folderId: string | null = null): Plan => ({
   id: name.toLowerCase(),
   name,
   folderId,
+  madeAt: `${mon}T12:00:00.000Z`,
   lastDay,
 });
-const on = (weekday: number, templateId: string | null, folderId: string | null = null): PlannedDay => ({
-  weekday,
-  templateId,
-  folderId,
-});
+const on = (weekday: number, templateId: string): PlannedDay => ({ weekday, templateId, folderId: null });
+/** All of the templates in a folder, in turn. */
+const turns = (weekday: number, folderId: string): PlannedDay => ({ weekday, templateId: null, folderId });
 const did = (day: Day, name: string, templateId: string | null = name.toLowerCase()): DoneWorkout => ({
   day,
   name,
@@ -97,9 +98,9 @@ test('the same workout on several days just goes on to the next of them', () => 
 });
 
 test('workouts can go by turns', () => {
-  const turns = [on(1, null, 'plan'), on(3, null, 'plan'), on(5, null, 'plan')];
+  const days = [1, 3, 5].map((weekday) => turns(weekday, 'plan'));
   const run = (today: Day, a: Day | null, b: Day | null, ...done: DoneWorkout[]) => {
-    const { next } = weekOf(turns, [plan('A', a, 'plan'), plan('B', b, 'plan'), plan('Loose')], done, today, 1);
+    const { next } = weekOf(days, [plan('Loose'), plan('A', a, 'plan'), plan('B', b, 'plan')], done, today, 1);
     return [next!.plan.name, next!.day];
   };
   assert.deepEqual(run(mon, null, null), ['A', mon], 'a new program starts at its start');
@@ -108,9 +109,6 @@ test('workouts can go by turns', () => {
   const lastFriday = addDays(fri, -7);
   assert.deepEqual(run(mon, lastFriday, addDays(wed, -7)), ['B', mon], 'the next week starts with the other one');
   assert.deepEqual(run(tue, lastFriday, addDays(wed, -7)), ['B', wed], 'a missed day is still that one’s turn');
-
-  const loose = [plan('Push', mon), plan('Pull'), plan('A', null, 'plan')];
-  assert.equal(weekOf([on(3, null)], loose, [did(mon, 'Push')], tue, 1).next!.plan.name, 'Pull');
 });
 
 test('the marks say what’s done and what’s still to come, and nothing about the rest', () => {
@@ -127,7 +125,7 @@ test('the marks say what’s done and what’s still to come, and nothing about 
 
 test('without a plan, or with one that has nothing in it, there’s nothing to say', () => {
   assert.equal(weekOf([], lifts, [did(mon, 'Push')], tue, 1).next, null);
-  assert.equal(weekOf([on(1, 'gone'), on(3, null, 'empty')], lifts, [], tue, 1).next, null);
+  assert.equal(weekOf([on(1, 'gone'), turns(3, 'empty')], lifts, [], tue, 1).next, null);
 });
 
 test('weeks can start on a Sunday', () => {
@@ -154,23 +152,24 @@ const phones: { cleanUp: () => void }[] = [];
 const phone = () => {
   const made = freshPhone();
   phones.push(made);
-  return made.db;
+  return made;
 };
 after(() => phones.forEach((p) => p.cleanUp()));
 
 /** A phone with three templates on it, and nothing planned. */
 function withLifts() {
-  const db = phone();
+  const { db, ref } = phone();
   const [push, pull, legs] = ['Push', 'Pull', 'Legs'].map((name) => {
     const id = createTemplate(db, name);
     addExercise(db, 'template', id, 'fed:Barbell_Squat');
     return id;
   }) as [string, string, string];
-  return { db, push, pull, legs };
+  return { db, ref, push, pull, legs };
 }
 const train = (db: Db, day: Day, name: string, id: string) =>
   finishWorkout(db, startWorkout(db, day, name, { holder: 'template', id }));
 const template = (templateId: string) => ({ templateId, folderId: null });
+const all = (folderId: string) => ({ templateId: null, folderId });
 
 test('until someone plans a day there’s no week, and after clearing it there isn’t one either', () => {
   const { db, push, pull } = withLifts();
@@ -196,7 +195,7 @@ test('what gets deleted leaves the week', () => {
   const { db, push } = withLifts();
   const folder = addFolder(db, 'Plan');
   planDay(db, mon, 1, template(push));
-  planDay(db, mon, 2, { templateId: null, folderId: folder });
+  planDay(db, mon, 2, all(folder));
   removeTemplate(db, push);
   assert.deepEqual(plannedWeekdays(db), [2]);
   assert.equal(trainingWeek(db, mon, 1), null, 'nothing in there can be done');
@@ -204,22 +203,34 @@ test('what gets deleted leaves the week', () => {
   assert.deepEqual(plannedWeekdays(db), []);
 });
 
-test('templates that took turns in a folder still do without it', () => {
-  const db = phone();
-  const folderId = addProgram(db, programs[0]!);
-  planDay(db, mon, 1, { templateId: null, folderId });
-  removeFolder(db, folderId);
-  assert.deepEqual(getPlannedDays(db), [on(1, null)]);
-  assert.equal(trainingWeek(db, mon, 1)!(mon).next!.plan.name, 'Full body A');
+test('templates only take turns in a folder, never the loose ones', () => {
+  const { db, ref, push } = withLifts();
+  const folder = addProgram(db, programs[0]!);
+  const [a] = getTemplates(db).filter(({ folderId }) => folderId === folder);
+  planDay(db, mon, 1, all(folder));
+  planDay(db, mon, 3, template(a!.id));
+  planDay(db, mon, 5, template(push));
+  removeFolder(db, folder);
+  assert.deepEqual(getPlannedDays(db), [on(3, a!.id), on(5, push)], 'without the folder, its turns are over');
+
+  // The first version with a training week let the loose ones take turns too.
+  const old = emptyDatabase();
+  migrations.slice(0, 14).forEach((step) => old.execSync(step));
+  old.execSync(`
+    PRAGMA user_version = 14;
+    INSERT INTO template (id, name) VALUES ('t1', 'Push');
+    INSERT INTO planned_day (weekday, template_id) VALUES (1, 't1'), (3, NULL);`);
+  setUp(old, ref, 'kg');
+  assert.deepEqual(getPlannedDays(old), [on(1, 't1')]);
 });
 
 test('a program that alternates fits in a week', () => {
-  const db = phone();
+  const { db } = phone();
   const folderId = addProgram(
     db,
     programs.find(({ name }) => name === 'Five by five')!,
   );
-  for (const weekday of [1, 3, 5]) planDay(db, mon, weekday, { templateId: null, folderId });
+  for (const weekday of [1, 3, 5]) planDay(db, mon, weekday, all(folderId));
   const [a, b] = getTemplates(db).map(({ name }) => name);
   const next = (day: Day) => trainingWeek(db, day, 1)!(day).next!;
   const done: string[] = [];

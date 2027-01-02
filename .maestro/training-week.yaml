@@ -21,7 +21,8 @@ appId: io.github.jaekts.openfitness
 - scrollUntilVisible:
     element: ${output.day}, nothing planned
 - tapOn: ${output.day}, nothing planned
-- tapOn: Whichever is next, .*
+- tapOn: All of these in turn, .*
+- assertVisible: ${output.day}, Full body, in turn
 - scrollUntilVisible:
     element: ${output.after}, nothing planned
 - tapOn: ${output.after}, nothing planned

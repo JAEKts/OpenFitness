@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { Day } from '../src/lib/dates.ts';
 import { nextUp } from '../src/lib/next-up.ts';
 import { firstFew, roughWidth, shortName, unbrokenDate } from '../src/lib/text.ts';
 
 const today = '2026-03-30';
-const plan = (name: string, lastDay: string | null, folderId: string | null = null) => ({ name, lastDay, folderId });
-const next = (...plans: ReturnType<typeof plan>[]) => nextUp(plans, today)?.name;
+const plan = (name: string, lastDay: Day | null, folderId: string | null = null, madeOn = '2026-01-01') => ({
+  id: name,
+  name,
+  folderId,
+  madeAt: `${madeOn}T12:00:00.000Z`,
+  lastDay,
+});
+const next = (...plans: ReturnType<typeof plan>[]) => nextUp(plans, [], today)?.name;
 
 test('the next workout is the one you did longest ago', () => {
   assert.equal(next(plan('Push', '2026-03-28'), plan('Pull', '2026-03-24'), plan('Legs', '2026-03-26')), 'Pull');
@@ -21,6 +28,33 @@ test('in a program, the day you haven’t done yet comes first', () => {
   assert.equal(next(a!, b!, plan('Loose', '2026-03-10')), 'Day 2', 'it stays in the program');
   const loose = plan('Loose', '2026-03-29');
   assert.equal(next(a!, b!, loose, plan('Other', '2026-03-10')), 'Other', 'unless the last one wasn’t part of it');
+});
+
+test('one you don’t do any more stops coming up', () => {
+  /** What comes next after these workouts, done every other day from March 4 on. */
+  const after = (folderId: string | null, templates: string[], ...names: string[]) => {
+    const done = names.map((name, i) => ({
+      name,
+      templateId: null,
+      day: `2026-03-${String(4 + 2 * i).padStart(2, '0')}`,
+    }));
+    const plans = templates.map((name) => plan(name, done.findLast((one) => one.name === name)?.day ?? null, folderId));
+    return nextUp(plans, done, today)?.name;
+  };
+  const split = ['Push', 'Pull', 'Abs'];
+  assert.equal(after(null, split, 'Abs', 'Push', 'Pull', 'Push', 'Pull'), 'Abs', 'twice without it can just happen');
+  assert.equal(after(null, split, 'Abs', 'Push', 'Pull', 'Push', 'Pull', 'Push'), 'Pull');
+  assert.equal(after(null, split, 'Abs', 'Push', 'Pull', 'Push', 'Pull', 'Push', 'Pull'), 'Push');
+  assert.equal(after(null, split, 'Push', 'Push', 'Push', 'Abs', 'Pull'), 'Push', 'and doing it again brings it back');
+
+  const program = ['Day 1', 'Day 2', 'Day 3'];
+  assert.equal(after('plan', program, 'Day 1', 'Day 2', 'Day 1', 'Day 2'), 'Day 3');
+  assert.equal(after('plan', program, 'Day 1', 'Day 2', 'Day 1', 'Day 2', 'Day 1'), 'Day 2');
+
+  const days = ['2026-03-20', '2026-03-22', '2026-03-24'];
+  const done = days.map((day) => ({ day, name: 'Day 1', templateId: null }));
+  const added = plan('Day 2', null, 'plan', '2026-03-23');
+  assert.equal(nextUp([plan('Day 1', days[2]!, 'plan'), added], done, today)!.name, 'Day 2', 'it was only made later');
 });
 
 test('without a workout in the last four weeks, there’s nothing to go by', () => {

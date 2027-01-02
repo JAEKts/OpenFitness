@@ -5,8 +5,9 @@ import { MenuRow, MoveRow } from '@/components/menu-row';
 import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui';
 import { type Folder, moveFolder, removeFolder } from '@/db/folders';
+import { getPlannedDays } from '@/db/planned-days';
 import { openPage } from '@/lib/open-page';
-import { useSave } from '@/state/database';
+import { useQuery, useSave } from '@/state/database';
 
 type Props = {
   /** Null while it's closed. */
@@ -22,6 +23,8 @@ type Props = {
 export function FolderMenu({ folder, count, place, places, onClose }: Props) {
   const save = useSave();
   const [isDeleting, setDeleting] = useState(false);
+  const id = folder?.id;
+  const isPlanned = useQuery(({ db }) => getPlannedDays(db).some(({ folderId }) => folderId === id), [id]);
   const close = () => {
     setDeleting(false);
     onClose();
@@ -69,7 +72,7 @@ export function FolderMenu({ folder, count, place, places, onClose }: Props) {
         open={folder !== null && isDeleting}
         onClose={close}
         title={`Delete ${folder?.name}?`}
-        text="Workouts you’ve already done stay in your history either way.">
+        text={`Workouts you’ve already done stay in your history either way.${isPlanned ? ' The days of your training week when these take turns get empty.' : ''}`}>
         <Button label="Keep its templates" onPress={() => remove(false)} />
         <Button
           look="tonal"

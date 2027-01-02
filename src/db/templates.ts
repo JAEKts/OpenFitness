@@ -21,12 +21,14 @@ import { newId, now, type Db } from './types.ts';
 export type Template = {
   id: string;
   name: string;
+  /** The moment it was made, in UTC. */
+  madeAt: string;
   /** The last day you did a workout from this template, or one with the same name. */
   lastDay: Day | null;
   folderId: string | null;
 };
 
-const columns = `t.id, t.name,
+const columns = `t.id, t.name, t.created_at AS madeAt,
   (SELECT f.id FROM folder f WHERE f.id = t.folder_id AND f.deleted_at IS NULL) AS folderId,
   (SELECT max(w.log_date) FROM workout w WHERE w.deleted_at IS NULL AND w.finished_at IS NOT NULL
      AND (w.template_id = t.id OR w.name = t.name COLLATE NOCASE)) AS lastDay`;

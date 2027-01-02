@@ -11,26 +11,23 @@ import { getPlannedDays } from '@/db/planned-days';
 import { getTargets } from '@/db/targets';
 import { getTemplates, type Template } from '@/db/templates';
 import { getTrainingPlan } from '@/db/training-plan';
-import { clearWeek, planDay, planWeek } from '@/db/training-week';
+import { clearWeek, fullTemplates, planDay, planWeek } from '@/db/training-week';
 import { clockTime, today } from '@/lib/dates';
 import { showNumber } from '@/lib/numbers';
 import { openPage } from '@/lib/open-page';
 import { readReminders } from '@/lib/reminders';
 import { firstFew } from '@/lib/text';
-import type { PlannedDay } from '@/lib/training-week';
+import type { Planned, PlannedDay } from '@/lib/training-week';
 import { weekdayName, weekdaysText, weekFrom } from '@/lib/weekdays';
 import { useQuery, useSave } from '@/state/database';
 import { useFirstWeekday, useSettings } from '@/state/settings';
 import { say } from '@/state/toast';
 import { useTheme, useZoom } from '@/theme';
 
-const whicheverIsNext = 'Whichever is next';
-
 /** What's on a day of the week, in words. */
 function planText(one: PlannedDay, templates: Template[], folders: Folder[]): string {
   if (one.templateId !== null) return templates.find(({ id }) => id === one.templateId)?.name ?? '';
-  const folder = folders.find(({ id }) => id === one.folderId);
-  return folder ? `${whicheverIsNext} in ${folder.name}` : whicheverIsNext;
+  return `${folders.find(({ id }) => id === one.folderId)?.name ?? ''}, in turn`;
 }
 
 /** Which workout goes on which day of the week. Nobody has to: without it, the app picks what you did longest ago. */
@@ -41,10 +38,11 @@ export default function TrainingWeek() {
   const weekStart = useFirstWeekday();
   const week = weekFrom(weekStart);
   const reminder = readReminders(useSettings().reminders).find(({ about }) => about === 'workout');
-  const { planned, templates, folders, hasTargets, more } = useQuery(
+  const { planned, templates, full, folders, hasTargets, more } = useQuery(
     ({ db }) => ({
       planned: getPlannedDays(db),
       templates: getTemplates(db),
+      full: fullTemplates(db).map(({ id }) => id),
       folders: getFolders(db),
       hasTargets: getTargets(db, today()) !== null,
       more: getTrainingPlan(db, today()),
@@ -58,7 +56,7 @@ export default function TrainingWeek() {
   const on = (weekday: number | null) => planned.find((one) => one.weekday === weekday);
   const chosen = on(open);
 
-  function put(what: Omit<PlannedDay, 'weekday'> | null) {
+  function put(what: Planned | null) {
     if (open !== null) save(({ db }) => planDay(db, today(), open, what));
     setOpen(null);
   }
@@ -66,12 +64,15 @@ export default function TrainingWeek() {
     save(({ db }) => clearWeek(db));
     say('Your week is clear', () => save(({ db }) => planWeek(db, planned)));
   }
+  function makeTemplate() {
+    setOpen(null);
+    openPage({ pathname: '/name', params: { of: 'new-template' } });
+  }
 
-  const groups = [{ id: null, name: null }, ...folders].map(({ id, name }) => ({
-    id,
-    name,
-    plans: templates.filter(({ folderId }) => folderId === id),
-  }));
+  const groups = [{ id: null, name: 'Your templates' }, ...folders].map(({ id, name }) => {
+    const plans = templates.filter(({ folderId }) => folderId === id);
+    return { id, name, plans, turns: plans.filter((plan) => full.includes(plan.id)).map((plan) => plan.name) };
+  });
 
   if (templates.length === 0) {
     return (
@@ -79,7 +80,8 @@ export default function TrainingWeek() {
         <Empty
           art="clipboard"
           title="Nothing to put on a day yet"
-          text="A training week is made of your templates. Make one on the Workouts page first, or pick a program.">
+          text="A training week is made of your templates. Make one first, or pick a program.">
+          <Button look="tonal" icon="add" label="New template" onPress={makeTemplate} />
           <Button look="tonal" label="See the programs" onPress={() => openPage('/programs')} />
         </Empty>
       </Page>
@@ -87,7 +89,7 @@ export default function TrainingWeek() {
   }
   return (
     <Page header={<Header back title="Training week" />}>
-      <Txt quiet>Pick a workout for the days you train. You can always do another one, or none.</Txt>
+      <Txt quiet>Pick one of your templates for each day you train. You can always do another workout.</Txt>
       <Rows>
         {week.map((weekday) => {
           const one = on(weekday);
@@ -136,32 +138,31 @@ export default function TrainingWeek() {
       <Sheet open={open !== null} onClose={() => setOpen(null)} title={open === null ? '' : weekdayName(open, 'long')}>
         <View>
           <CheckRow oneOf label="Nothing" checked={chosen === undefined} onChange={() => put(null)} />
-          {groups.map(({ id, name, plans }) => (
+          {groups.map(({ id, name, plans, turns }) => (
             <View key={id}>
-              {name !== null && plans.length > 0 && <SmallHeading>{name}</SmallHeading>}
+              {plans.length > 0 && <SmallHeading>{name}</SmallHeading>}
               {plans.map((plan) => (
                 <CheckRow
                   key={plan.id}
                   oneOf
                   label={plan.name}
+                  detail={full.includes(plan.id) ? undefined : 'No exercises yet'}
                   checked={chosen?.templateId === plan.id}
                   onChange={() => put({ templateId: plan.id, folderId: null })}
                 />
               ))}
-              {plans.length > 1 && (
+              {id !== null && turns.length > 1 && (
                 <CheckRow
                   oneOf
-                  label={whicheverIsNext}
-                  detail={`${firstFew(
-                    plans.map((plan) => plan.name),
-                    3,
-                  )} in turn`}
-                  checked={chosen !== undefined && chosen.templateId === null && chosen.folderId === id}
+                  label="All of these in turn"
+                  detail={turns.length > 3 ? firstFew(turns, 3) : turns.join(', then ')}
+                  checked={chosen?.folderId === id}
                   onChange={() => put({ templateId: null, folderId: id })}
                 />
               )}
             </View>
           ))}
+          <Button look="plain" icon="add" label="New template" onPress={makeTemplate} />
         </View>
       </Sheet>
     </Page>

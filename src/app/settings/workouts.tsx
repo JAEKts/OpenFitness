@@ -111,7 +111,7 @@ export default function WorkoutSettings() {
           <LinkRow
             label="Training week"
             detail={
-              planned.length === 0 ? 'Off. Puts your workouts on days of the week' : weekdaysText(planned, weekStart)
+              planned.length === 0 ? 'Off. Puts your templates on days of the week' : weekdaysText(planned, weekStart)
             }
             onPress={() => openPage('/training-week')}
           />

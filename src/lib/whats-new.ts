@@ -17,6 +17,7 @@ export const versions: Version[] = [
       'A workout reminder says which one it is, and extra calories can be on the same days',
       'A second widget for your home screen, with your next workout',
       'If your days aren’t fixed, leave the week empty: everything works as it did',
+      'Fixed: a template you rename keeps its history, also when that came from Strong or Hevy',
     ],
   },
   {

@@ -177,14 +177,16 @@ export function lastTime(db: Db, exerciseId: string, before: Workout): LoggedSet
   const wantsTemplate = before.templateId !== null && getSettings(db).lastTime === 'template';
   const row = db.getFirstSync<{ workoutId: string; id: string }>(
     `SELECT w.id AS workoutId, we.id FROM workout_exercise we JOIN workout w ON w.id = we.workout_id
+       LEFT JOIN template t ON t.id = ?
      WHERE we.exercise_id = ? AND we.deleted_at IS NULL AND w.deleted_at IS NULL
        AND w.finished_at IS NOT NULL AND w.started_at < ?
        AND EXISTS (SELECT 1 FROM workout_set s WHERE s.workout_exercise_id = we.id
                    AND s.completed_at IS NOT NULL AND s.deleted_at IS NULL)
-     ORDER BY coalesce(w.template_id = ?, 0) DESC, w.started_at DESC, we.position LIMIT 1`,
+     ORDER BY coalesce(w.template_id = t.id OR w.name = t.name COLLATE NOCASE, 0) DESC, w.started_at DESC, we.position
+     LIMIT 1`,
+    wantsTemplate ? before.templateId : null,
     exerciseId,
     before.startedAt,
-    wantsTemplate ? before.templateId : null,
   );
   if (!row) return [];
   const exercise = getExercises(db, 'workout', row.workoutId).find(({ id }) => id === row.id);

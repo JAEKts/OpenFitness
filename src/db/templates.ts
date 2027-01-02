@@ -54,6 +54,14 @@ export function createTemplate(db: Db, name: string, folderId: string | null = n
 }
 
 export function renameTemplate(db: Db, id: string, name: string) {
+  // Workouts from another app, or from a template that's gone, are only known by its name. So they get tied to it first.
+  db.runSync(
+    `UPDATE workout SET template_id = ?
+     WHERE name = (SELECT name FROM template WHERE id = ?) COLLATE NOCASE
+       AND (template_id IS NULL OR template_id IN (SELECT id FROM template WHERE deleted_at IS NOT NULL))`,
+    id,
+    id,
+  );
   db.runSync('UPDATE template SET name = ? WHERE id = ?', name, id);
 }
 
@@ -61,10 +69,11 @@ export function removeTemplate(db: Db, id: string) {
   db.runSync('UPDATE template SET deleted_at = ? WHERE id = ?', now(), id);
 }
 
-/** Saves what you did in a workout as a new template. */
+/** Saves what you did in a workout as a new template. That was the first time you did it, whatever it was called. */
 export function templateFromWorkout(db: Db, workoutId: string, name: string): string {
   const id = createTemplate(db, name);
   copyExercises(db, 'workout', workoutId, 'template', id);
+  db.runSync('UPDATE workout SET template_id = ? WHERE id = ? AND template_id IS NULL', id, workoutId);
   return id;
 }
 

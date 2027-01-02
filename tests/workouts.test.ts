@@ -304,6 +304,8 @@ test('templates can be made from a workout, renamed, listed and deleted', () => 
     ],
   );
   renameTemplate(db, legs, 'Leg day');
+  renameTemplate(db, pull, 'Back day');
+  assert.equal(getTemplate(db, pull)!.lastDay, '2026-12-20', 'it keeps what was done with it');
   removeTemplate(db, pull);
   assert.deepEqual(
     getTemplates(db).map(({ name }) => name),
@@ -311,6 +313,26 @@ test('templates can be made from a workout, renamed, listed and deleted', () => 
   );
   assert.equal(getTemplate(db, pull), null);
   assert.equal(pastWorkouts(db).length, 1, 'deleting a template keeps its workouts');
+});
+
+test('a template knows the workouts with its name, also after it gets another one', () => {
+  const { db } = phone();
+  const rows = { 'Bent Over Row (Barbell)': [[65, 12]] } satisfies Parameters<typeof log>[3];
+  // As they come in from another app, without a template.
+  log(db, '2026-12-14T18:00:00.000Z', 'PULL', rows);
+  log(db, '2026-12-16T18:00:00.000Z', 'Push', rows);
+  const gone = createTemplate(db, 'Pull');
+  finishWorkout(db, startWorkout(db, '2026-12-18', 'Pull', { holder: 'template', id: gone }));
+  removeTemplate(db, gone);
+
+  const pull = createTemplate(db, 'Pull');
+  assert.equal(getTemplate(db, pull)!.lastDay, '2026-12-18');
+  renameTemplate(db, pull, 'Back day');
+  assert.equal(getTemplate(db, pull)!.lastDay, '2026-12-18');
+  assert.equal(pastWorkouts(db).filter(({ templateId }) => templateId === pull).length, 2);
+
+  const evening = log(db, '2026-12-20T18:00:00.000Z', 'Evening workout', rows);
+  assert.equal(getTemplate(db, templateFromWorkout(db, evening, 'Rows'))!.lastDay, '2026-12-20');
 });
 
 test('a past workout can be done again', () => {
@@ -341,10 +363,13 @@ test('last time can be the latest workout from the same template', () => {
   };
   const last = (id: string) => lastTime(db, bench, getWorkout(db, id)!).map(({ weight }) => weight);
   train(heavy!, '2026-12-19T18:00:00.000Z', 100);
+  const imported = log(db, '2026-12-20T18:00:00.000Z', 'heavy', { 'Bench Press (Barbell)': [[110, 5]] });
   train(light!, '2026-12-22T18:00:00.000Z', 60);
   const now = train(heavy!, '2026-12-23T18:00:00.000Z', null);
   assert.deepEqual(last(now), [60], 'the latest workout, whichever it is');
   changeSettings(db, { lastTime: 'template' });
+  assert.deepEqual(last(now), [110], 'one from another app only has the name');
+  removeWorkout(db, imported);
   assert.deepEqual(last(now), [100]);
   db.runSync('UPDATE workout SET template_id = NULL WHERE id = ?', now);
   assert.deepEqual(last(now), [60], 'without a template, it’s any workout');
